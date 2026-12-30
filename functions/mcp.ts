@@ -1,7 +1,7 @@
 import type { Env } from './_lib/types';
 import { parseTags } from './_lib/http';
 import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items';
-import { EXTERNAL_SKILLS } from '../src/data/skills-catalog';
+import { EXTERNAL_SKILLS, SKILL_CATALOG } from '../src/data/skills-catalog';
 
 const VALID_TYPES = new Set<ItemType>(['bot', 'skill', 'tool', 'mcp', 'prompt']);
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -24,6 +24,9 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
   const bySlug = new Map<string, PlazaItem>();
   const seedUrls = new Set<string>();
   const allSeeds: PlazaItem[] = SEED_ITEMS.map((raw, idx) => normalizeItem(raw, idx));
+  for (const extra of SKILL_CATALOG.filter((s) => s.origin === 'original' && !allSeeds.some((e) => e.slug === s.slug))) {
+    allSeeds.push(extra);
+  }
   allSeeds.forEach((it) => {
     bySlug.set(String(it.slug), it);
     if (it.url) seedUrls.add(String(it.url));
@@ -32,10 +35,19 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
 
   if (env.DB) {
     try {
-      const { results } = await env.DB.prepare(
-        `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
-         FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
-      ).all();
+      let queryResult;
+      try {
+        queryResult = await env.DB.prepare(
+          `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at, icon_seed
+           FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
+        ).all();
+      } catch {
+        queryResult = await env.DB.prepare(
+          `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
+           FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
+        ).all();
+      }
+      const results = queryResult.results;
       let added = 0;
       const d1HasApproved = (results || []).length;
       for (const row of (results || []) as Record<string, unknown>[]) {
@@ -66,6 +78,7 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
             title_en: existing?.title_en,
             summary_en: existing?.summary_en,
             group: existing?.group,
+            icon_seed: row.icon_seed ? String(row.icon_seed) : undefined,
           },
           bySlug.size,
         );
@@ -92,7 +105,7 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];
   if (it.url) lines.push(`- Reference: ${it.url}`);
-  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0 && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))) {
+  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0 && !String(it.code || '').startsWith('EN') && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))) {
     lines.push('- Risk Notice: Third-party community skill. Review source, permissions and network behavior before installing. Do not pass secrets without auditing.');
   }
   if (it.prep) lines.push('', '## Before You Start', it.prep);

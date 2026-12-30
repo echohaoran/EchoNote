@@ -229,6 +229,7 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
     import type { McpCategory, McpTransport } from '../data/public-mcps';
     import { getLang } from '../scripts/i18n';
     import { initDetailDrawer, copyItemText } from '../scripts/plaza-shared';
+    import { generateCardLogoSvg, resolveItemIconSeed } from '../lib/card-logo';
 
     type EnrichedMeta = {
       category: McpCategory;
@@ -534,9 +535,15 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
           badges.appendChild(mb);
           top.replaceChildren(codeSpan, badges);
 
+          const titleRow = document.createElement('div');
+          titleRow.className = 'mcp-card-title-row';
+          const logoBox = document.createElement('div');
+          logoBox.className = 'mcp-card-logo card-logo-box';
+          logoBox.innerHTML = generateCardLogoSvg(resolveItemIconSeed(it), 'mcp');
           const h3 = document.createElement('h3');
           h3.className = 'mcp-card-title';
           h3.textContent = itemTitle(it);
+          titleRow.append(logoBox, h3);
 
           const vendorRow = document.createElement('div');
           vendorRow.className = 'mcp-card-meta';
@@ -586,7 +593,7 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
           }, { signal: ac.signal });
           foot.replaceChildren(link, copyBtn);
 
-          card.replaceChildren(top, h3, vendorRow, p, sec, foot);
+          card.replaceChildren(top, titleRow, vendorRow, p, sec, foot);
           card.addEventListener('click', () => openDetail(it), { signal: ac.signal });
           card.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(it); }

@@ -1,5 +1,6 @@
 import { EXTERNAL_SKILLS } from './skills-external-data';
 import { SEED_ITEMS, normalizeItem, type PlazaItem } from './seed-items';
+import { ORIGINAL_SKILLS } from './original-skills';
 
 export type SkillSourceFilter = 'all' | 'original' | 'skills.sh' | 'clawhub';
 
@@ -43,6 +44,7 @@ export const SKILL_CATEGORY_OPTIONS: { key: string; labelZh: string; labelEn: st
 ];
 
 export interface SkillEntry extends PlazaItem {
+  icon_seed?: string;
   origin: 'original' | 'skills.sh' | 'clawhub';
   originLabel: string;
   originAuthor: string;
@@ -70,7 +72,7 @@ function compactCount(n: number): string {
 }
 
 export function buildSkillCatalog(): SkillEntry[] {
-  const originals: SkillEntry[] = SEED_ITEMS.filter((it) => it.type === 'skill' && ['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))).map((it, idx) => {
+  const legacyOriginals: SkillEntry[] = SEED_ITEMS.filter((it) => it.type === 'skill' && ['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))).map((it, idx) => {
     const norm = normalizeItem(it, idx);
     return {
       ...norm,
@@ -84,6 +86,44 @@ export function buildSkillCatalog(): SkillEntry[] {
       content: norm.content,
     };
   });
+
+  const newOriginals: SkillEntry[] = ORIGINAL_SKILLS.map((skill, idx) => {
+    const raw: PlazaItem = {
+      id: `orig-skill-${skill.code.toLowerCase()}`,
+      slug: skill.slug,
+      type: 'skill',
+      code: skill.code,
+      title: skill.title,
+      title_en: skill.title_en,
+      summary: skill.summary,
+      summary_en: skill.summary_en,
+      content: skill.skillMd,
+      url: '',
+      tags: skill.tags,
+      author_login: 'echohaoran',
+      status: 'approved',
+      featured: false,
+      difficulty: skill.difficulty,
+      prep: skill.prep,
+      verify: skill.verify,
+      scenario: skill.scenario,
+      scenario_en: skill.scenario_en,
+      copies: 120,
+    };
+    const norm = normalizeItem(raw, legacyOriginals.length + idx);
+    return {
+      ...norm,
+      origin: 'original',
+      originLabel: 'EchoNote 原创',
+      originAuthor: 'echohaoran',
+      originUrl: '',
+      installCmd: skill.skillMd,
+      categoryKeys: skill.categoryKeys,
+      content: skill.skillMd,
+    };
+  });
+
+  const originals: SkillEntry[] = [...legacyOriginals, ...newOriginals];
 
   let ssIdx = 0;
   let chIdx = 0;

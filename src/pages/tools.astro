@@ -70,6 +70,7 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
     import type { PlazaItem } from '../data/seed-items';
     import { getLang } from '../scripts/i18n';
     import { renderItemCard, initDetailDrawer } from '../scripts/plaza-shared';
+    import { generateCardLogoSvg } from '../lib/card-logo';
 
     let cleanupHub: (() => void) | null = null;
 
@@ -159,8 +160,8 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
           code.className = 'tool-hub-code';
           code.textContent = `${t.code} // TOOL`;
           const sym = document.createElement('span');
-          sym.className = 'tool-hub-sym';
-          sym.textContent = t.symbol;
+          sym.className = 'tool-hub-sym tool-hub-logo card-logo-box';
+          sym.innerHTML = generateCardLogoSvg(`${t.code}:${t.slug}`, 'tool');
           top.append(code, sym);
 
           const title = document.createElement('h3');

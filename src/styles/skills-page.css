@@ -479,3 +479,52 @@ html[data-theme="dark"] .sk-copy-btn { background: #f3ff00; color: #0a0a0a; bord
   .sk-drawer-scroll { padding: 18px 16px 22px; }
   .sk-d-title { font-size: 19px; }
 }
+
+/* ─── 来源 Favicon 图标与标题排布 ─── */
+.sk-source-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.sk-source-pill-icon {
+  width: 18px; height: 18px; object-fit: contain; flex-shrink: 0;
+  border-radius: 4px;
+}
+.sk-source-pill.active .sk-source-pill-icon {
+  box-shadow: 0 0 0 1px rgba(243,255,0,.35);
+}
+.sk-card-title-row {
+  display: flex; align-items: flex-start; gap: 10px; min-width: 0;
+}
+.sk-card-title-row .sk-card-title {
+  flex: 1; min-width: 0; margin: 0; word-break: break-word;
+}
+.sk-card-source-icon {
+  flex: 0 0 26px; width: 26px; height: 26px; margin-top: 1px;
+  border-radius: 7px; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #ffffff; border: 1px solid var(--m-line, rgba(148,163,184,.3));
+  box-sizing: border-box;
+}
+html[data-theme="dark"] .sk-card-source-icon.sk-source-icon-original {
+  background: rgba(255,255,255,.96);
+}
+.sk-source-icon-img {
+  display: block; width: 20px; height: 20px; object-fit: contain;
+}
+.sk-origin-original .sk-source-icon-img {
+  width: 24px; height: 24px; border-radius: 6px;
+}
+.sk-shuffle-btn { white-space: nowrap; }
+.sk-d-title-row {
+  display: flex; align-items: flex-start; gap: 12px; margin-top: 4px;
+}
+.sk-d-source-icon {
+  flex: 0 0 32px; width: 32px; height: 32px; border-radius: 8px; margin-top: 2px;
+}
+.sk-d-source-icon .sk-source-icon-img { width: 24px; height: 24px; }
+.sk-d-title-row .sk-d-title { flex: 1; min-width: 0; }
+.sk-d-skill-md {
+  max-height: 460px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+  font-size: 12px; line-height: 1.65; user-select: text;
+}

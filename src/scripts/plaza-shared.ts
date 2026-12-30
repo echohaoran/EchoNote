@@ -1,6 +1,12 @@
 import type { PlazaItem } from '../data/seed-items';
 import { TYPE_LABELS, GROUP_META } from '../data/seed-items';
 import { t, getLang, localizeItem } from './i18n';
+import { generateCardLogoSvg, resolveItemIconSeed, type CardLogoType } from '../lib/card-logo';
+
+export function renderCardLogoInto(el: HTMLElement, item: PlazaItem): void {
+  el.classList.add('card-logo-box');
+  el.innerHTML = generateCardLogoSvg(resolveItemIconSeed(item), item.type as CardLogoType);
+}
 
 export const AVATAR_LABEL: Record<string, string> = { prompt: '●', tool: '▬', mcp: '◆', bot: '■', skill: '✦' };
 
@@ -84,8 +90,8 @@ export function renderItemCard(item: PlazaItem, onOpen: (it: PlazaItem) => void)
   const head = document.createElement('div');
   head.className = 'card-head';
   const avatar = document.createElement('div');
-  avatar.className = `avatar-shape avatar-${item.type}`;
-  avatar.textContent = AVATAR_LABEL[item.type] || '●';
+  avatar.className = `avatar-shape avatar-${item.type} card-logo-box`;
+  avatar.innerHTML = generateCardLogoSvg(resolveItemIconSeed(item), item.type);
   const headText = document.createElement('div');
   headText.className = 'card-head-text';
   const codeRow = document.createElement('div');
@@ -152,8 +158,8 @@ function populateDrawer(it: PlazaItem) {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   currentItem = it;
   const loc = localizeItem(it);
-  $('drawer-avatar').className = `avatar-shape avatar-${it.type}`;
-  $('drawer-avatar').textContent = AVATAR_LABEL[it.type] || '●';
+  renderCardLogoInto($('drawer-avatar'), it);
+  $('drawer-avatar').classList.add(`avatar-${it.type}`);
   $('drawer-eyebrow').textContent = `${it.code || ''} · ${GROUP_META[it.type].emoji} ${typeLabel(it.type)}${it.featured ? ' · ' + t('badge.featured') : ''}`;
   $('drawer-title').textContent = loc.title;
   $('drawer-summary').textContent = loc.summary;
