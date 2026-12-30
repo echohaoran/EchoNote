@@ -787,5 +787,5 @@ description: 面对 Linux 服务器进程崩溃、端口不通、CPU/内存/磁�
   },
 ];
 
-// Merge 112 Grok bots + 10 sanitized local presets after original B01–B04 so 3D book preview keeps original picks first.
+// Merge 112 platform-agnostic bot presets after original B01–B04 so 3D book preview keeps original picks first.
 SEED_ITEMS.push(...BOT_ITEMS);

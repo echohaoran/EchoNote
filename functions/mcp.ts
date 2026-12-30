@@ -129,7 +129,7 @@ const TOOLS = [
   },
   {
     name: 'get_item',
-    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, P01, or bot:M01 / grok-chief-orchestrator for Grok bots whose codes overlap Skill/MCP/Tool codes), or id.',
+    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, P01, or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP/Tool codes), or id.',
     inputSchema: {
       type: 'object',
       properties: {
