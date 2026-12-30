@@ -27,6 +27,7 @@ export interface PlazaItem {
   summary_en?: string;
   scenario_en?: string;
   group?: string;
+  icon_seed?: string;
 }
 
 export const CATEGORY_ORDER: ItemType[] = ['bot', 'skill', 'tool', 'mcp', 'prompt'];

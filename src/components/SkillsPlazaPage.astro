@@ -54,12 +54,14 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         </div>
         <div class="sk-select-wrap">
           <select id="sk-sort" aria-label="排序方式">
-            <option value="default">默认排序</option>
+            <option value="default">默认（混排推荐）</option>
             <option value="heat">热度优先</option>
             <option value="stars">Stars / 收藏优先</option>
             <option value="recent">最近更新优先</option>
+            <option value="grouped">来源分组</option>
           </select>
         </div>
+        <button class="sk-feat-btn sk-shuffle-btn" id="sk-shuffle" type="button" title="随机打乱当前技能顺序">🎲 <span id="sk-shuffle-text">随机洗牌</span></button>
         <button class="sk-feat-btn" id="sk-feat" type="button">只看精选</button>
       </div>
 
@@ -109,7 +111,10 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         <span class="sk-d-code" id="sk-d-code"></span>
         <button type="button" class="sk-d-close" id="sk-d-close" aria-label="关闭详情">×</button>
       </div>
-      <h2 class="sk-d-title" id="sk-d-title"></h2>
+      <div class="sk-d-title-row">
+        <span class="sk-card-source-icon sk-d-source-icon" id="sk-d-source-icon"><img class="sk-source-icon-img" id="sk-d-source-img" src="/brand/favicon-meowai.svg" alt="" width="24" height="24" /></span>
+        <h2 class="sk-d-title" id="sk-d-title"></h2>
+      </div>
       <p class="sk-d-summary" id="sk-d-summary"></p>
 
       <div class="sk-d-origin-box" id="sk-d-origin-box">
@@ -132,6 +137,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         <p id="sk-d-notes-text"></p>
       </div>
 
+
       <div class="sk-d-tags" id="sk-d-tags"></div>
     </div>
     <div class="sk-d-nav">
@@ -151,8 +157,12 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
     import { SKILL_CATALOG, SKILL_SOURCE_META } from '../data/skills-catalog';
     import type { SkillEntry, SkillSourceFilter } from '../data/skills-catalog';
     import { getLang } from '../scripts/i18n';
+    import { mixSkillsDeterministic, fisherYatesShuffle } from '../lib/skill-shuffle';
+    import { SOURCE_ICON_PATHS } from '../lib/card-logo';
 
     const ALL_ITEMS: SkillEntry[] = SKILL_CATALOG;
+    const DEFAULT_MIX_SEED = 'echonote-skills-default-mix-2026';
+    const MIXED_DEFAULT: SkillEntry[] = mixSkillsDeterministic(ALL_ITEMS, DEFAULT_MIX_SEED);
     const COUNTS = (window as unknown as { __SK_COUNTS__: { originalCount: number; ssCount: number; chCount: number } }).__SK_COUNTS__;
 
     let cleanupFn: (() => void) | null = null;
@@ -216,6 +226,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
       let query = '';
       let onlyFeatured = false;
       let sortBy = 'default';
+      let shuffleSeed = '';
       let page = 1;
       let pageSize = 24;
       let currentFiltered: SkillEntry[] = [];
@@ -239,7 +250,8 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
           riskMeta: '版权归属原技能作者与仓库 · 本页仅索引标题/简介/安装命令与原站链接，完整 SKILL.md 以原站为准',
           searchPh: '搜索技能名、简介、作者、标签…',
           featBtn: '只看精选',
-          sortOptions: ['默认排序', '热度优先', 'Stars / 收藏优先', '最近更新优先'],
+          sortOptions: ['默认（混排推荐）', '热度优先', 'Stars / 收藏优先', '最近更新优先', '来源分组'],
+          shuffleText: '随机洗牌',
           pageSizeText: '每页显示',
           reset: '重置筛选',
           empty: '没有找到匹配的技能，换个关键词或清除筛选试试？',
@@ -287,7 +299,8 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
           riskMeta: 'Copyright belongs to original authors & repos · Only public metadata and install commands are indexed here.',
           searchPh: 'Search title, summary, author, tags…',
           featBtn: 'Featured only',
-          sortOptions: ['Default order', 'Most popular', 'Highest stars', 'Recently updated'],
+          sortOptions: ['Default (mixed picks)', 'Most popular', 'Highest stars', 'Recently updated', 'Group by source'],
+          shuffleText: 'Shuffle',
           pageSizeText: 'Per page',
           reset: 'Reset',
           empty: 'No matching skills found. Try another keyword or reset filters.',
@@ -346,6 +359,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         searchInput.placeholder = c.searchPh;
         searchInput.setAttribute('aria-label', c.searchPh);
         $('sk-feat').textContent = c.featBtn;
+        $('sk-shuffle-text').textContent = c.shuffleText;
         $('sk-feat').classList.toggle('active', onlyFeatured);
         $('sk-feat').setAttribute('aria-pressed', String(onlyFeatured));
         const sortSel = $<HTMLSelectElement>('sk-sort');
@@ -383,7 +397,10 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
           btn.dataset.source = s.key;
           btn.setAttribute('aria-pressed', String(source === s.key));
           const count = s.key === 'all' ? ALL_ITEMS.length : s.key === 'original' ? COUNTS.originalCount : s.key === 'skills.sh' ? COUNTS.ssCount : COUNTS.chCount;
-          btn.textContent = `${sourceLabel(s.key, en)} (${count})`;
+          const iconHtml = s.key === 'all'
+            ? ''
+            : `<img class="sk-source-pill-icon" src="${SOURCE_ICON_PATHS[s.key as 'skills.sh' | 'clawhub' | 'original']}" alt="" width="18" height="18" decoding="async" />`;
+          btn.innerHTML = `${iconHtml}<span>${esc(sourceLabel(s.key, en))} (${count})</span>`;
           btn.addEventListener('click', () => {
             source = s.key;
             page = 1;
@@ -422,7 +439,8 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
 
       function computeFiltered(): SkillEntry[] {
         const q = query.toLowerCase();
-        const list = ALL_ITEMS.filter((it) => {
+        const base = sortBy === 'default' && !shuffleSeed ? MIXED_DEFAULT : ALL_ITEMS;
+        const list = base.filter((it) => {
           if (source === 'original' && it.origin !== 'original') return false;
           if (source !== 'all' && source !== 'original' && it.origin !== source) return false;
           if (onlyFeatured && !it.featured) return false;
@@ -432,6 +450,10 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
           const hay = `${it.title} ${it.summary} ${it.author_login} ${it.originRepo || ''} ${it.origin === 'clawhub' ? (it.externalSlug || '') : (it.originRepo || '')} ${it.tags.join(' ')} ${it.installCmd}`.toLowerCase();
           return q.split(/\s+/).filter(Boolean).every((term) => hay.includes(term));
         });
+
+        if (shuffleSeed) {
+          return fisherYatesShuffle(list, shuffleSeed);
+        }
 
         if (sortBy !== 'default') {
           const sorted = [...list];
@@ -447,11 +469,17 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
               const db = b.originUpdatedAt || b.originFirstSeenAt || '';
               return db.localeCompare(da);
             }
+            if (sortBy === 'grouped') {
+              const order: Record<string, number> = { original: 0, 'skills.sh': 1, clawhub: 2 };
+              const diff = (order[a.origin] ?? 3) - (order[b.origin] ?? 3);
+              if (diff !== 0) return diff;
+              return String(a.code || '').localeCompare(String(b.code || ''));
+            }
             return 0;
           });
           return sorted;
         }
-        return list;
+        return MIXED_DEFAULT.filter((m) => list.includes(m));
       }
 
       function makeCard(it: SkillEntry, onOpen: () => void): HTMLElement {
@@ -481,9 +509,23 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
           head.appendChild(fb);
         }
 
+        const titleRow = document.createElement('div');
+        titleRow.className = 'sk-card-title-row';
+        const iconBox = document.createElement('span');
+        iconBox.className = `sk-card-source-icon sk-source-icon-${it.origin}`;
+        const iconImg = document.createElement('img');
+        iconImg.className = 'sk-source-icon-img';
+        iconImg.src = SOURCE_ICON_PATHS[it.origin] || SOURCE_ICON_PATHS.original;
+        iconImg.alt = it.origin === 'original' ? 'EchoNote' : it.origin === 'skills.sh' ? 'skills.sh' : 'ClawHub';
+        iconImg.width = 22;
+        iconImg.height = 22;
+        iconImg.loading = 'eager';
+        iconImg.decoding = 'async';
+        iconBox.appendChild(iconImg);
         const title = document.createElement('h3');
         title.className = 'card-title sk-card-title';
         title.textContent = it.title;
+        titleRow.append(iconBox, title);
 
         const summary = document.createElement('p');
         summary.className = 'card-summary sk-card-summary';
@@ -547,7 +589,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         }
         foot.appendChild(stats);
 
-        card.append(head, title, summary, srcLine, risk, cmdRow, foot);
+        card.append(head, titleRow, summary, srcLine, risk, cmdRow, foot);
         card.addEventListener('click', onOpen);
         card.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); }
@@ -639,6 +681,9 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         const c = en ? COPY.en : COPY.zh;
         const isExt = it.origin !== 'original';
         $('sk-d-code').textContent = `${it.code || ''} // ${isExt ? it.originLabel.toUpperCase() : 'ECHONOTE ORIGINAL'}`;
+        const dImg = $<HTMLImageElement>('sk-d-source-img');
+        dImg.src = SOURCE_ICON_PATHS[it.origin] || SOURCE_ICON_PATHS.original;
+        dImg.alt = it.origin === 'original' ? 'EchoNote' : it.originLabel;
         $('sk-d-title').textContent = it.title;
         $('sk-d-summary').textContent = it.summary;
         $('sk-d-origin-label').textContent = isExt
@@ -697,9 +742,23 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         $('sk-d-cmd').textContent = it.installCmd;
         const copyInstallBtn = $<HTMLButtonElement>('sk-d-copy-install');
         copyInstallBtn.onclick = () => copyText(it.installCmd, copyInstallBtn);
+        const installTitleEl = $('sk-d-install-title');
+        const cmdBox = $('sk-d-cmd');
+        if (isExt) {
+          installTitleEl.textContent = c.installTitle;
+          copyInstallBtn.textContent = c.copy;
+          cmdBox.classList.remove('sk-d-skill-md');
+          cmdBox.textContent = it.installCmd;
+        } else {
+          installTitleEl.textContent = en ? 'Full SKILL.md Content' : '完整 SKILL.md 技能文件（可直接保存使用）';
+          copyInstallBtn.textContent = en ? 'Copy SKILL.md' : '复制 SKILL.md';
+          cmdBox.classList.add('sk-d-skill-md');
+          cmdBox.textContent = it.content || it.installCmd;
+        }
 
         $('sk-d-notes-title').textContent = isExt ? c.notesTitleExt : c.notesTitleOriginal;
         $('sk-d-notes-text').textContent = isExt ? `${c.notesExt} ${it.prep || ''}` : `${it.prep || ''} ${it.verify || ''}`;
+
 
         const tagsBox = $('sk-d-tags');
         tagsBox.replaceChildren();
@@ -766,6 +825,16 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
 
       $('sk-sort').addEventListener('change', (e) => {
         sortBy = (e.target as HTMLSelectElement).value;
+        shuffleSeed = '';
+        page = 1;
+        renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-shuffle').addEventListener('click', () => {
+        const seed = typeof crypto !== 'undefined' && crypto.getRandomValues
+          ? String(crypto.getRandomValues(new Uint32Array(1))[0])
+          : String(Math.floor(Math.random() * 1e9));
+        shuffleSeed = `${seed}-${Date.now()}`;
         page = 1;
         renderGrid();
       }, { signal: ac.signal });
@@ -784,7 +853,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
       }, { signal: ac.signal });
 
       $('sk-reset').addEventListener('click', () => {
-        source = 'all'; category = ''; tag = ''; query = ''; onlyFeatured = false; sortBy = 'default'; page = 1;
+        source = 'all'; category = ''; tag = ''; query = ''; onlyFeatured = false; sortBy = 'default'; shuffleSeed = ''; page = 1;
         $<HTMLInputElement>('sk-search').value = '';
         $<HTMLSelectElement>('sk-category').value = '';
         $<HTMLSelectElement>('sk-sort').value = 'default';

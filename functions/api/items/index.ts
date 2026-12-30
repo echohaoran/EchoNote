@@ -40,7 +40,14 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         binds.push(like, like, like);
       }
       sql += ' ORDER BY featured DESC, id DESC LIMIT 2000';
-      const { results } = await env.DB.prepare(sql).bind(...binds).all();
+      let queryResult;
+      try {
+        const withIconSql = sql.replace('SELECT id,', 'SELECT id, icon_seed,');
+        queryResult = await env.DB.prepare(withIconSql).bind(...binds).all();
+      } catch {
+        queryResult = await env.DB.prepare(sql).bind(...binds).all();
+      }
+      const results = queryResult.results;
       const d1Items: Record<string, unknown>[] = (results || []).map((row: Record<string, unknown>) => ({
         ...row,
         tags: parseTags(row.tags),
@@ -104,12 +111,28 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     try { JSON.parse(content); } catch { return json({ error: 'MCP 正文必须是合法的 JSON' }, 400); }
   }
 
+  const iconSeedRaw = typeof body.icon_seed === 'string' ? body.icon_seed.trim() : '';
+  const iconSeed = /^[a-zA-Z0-9_-]{1,64}$/.test(iconSeedRaw) ? iconSeedRaw : '';
   const slug = `${type}-${crypto.randomUUID().slice(0, 8)}`;
-  const result = await env.DB.prepare(
-    `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-     RETURNING id, slug, status`,
-  ).bind(slug, type, title, summary, content, urlStr, JSON.stringify(tags), user.id, user.login).first();
+  let result;
+  if (iconSeed) {
+    try {
+      result = await env.DB.prepare(
+        `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status, icon_seed)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)
+         RETURNING id, slug, status, icon_seed`,
+      ).bind(slug, type, title, summary, content, urlStr, JSON.stringify(tags), user.id, user.login, iconSeed).first();
+    } catch {
+      result = null;
+    }
+  }
+  if (!result) {
+    result = await env.DB.prepare(
+      `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+       RETURNING id, slug, status`,
+    ).bind(slug, type, title, summary, content, urlStr, JSON.stringify(tags), user.id, user.login).first();
+  }
 
   return json({ item: result }, 201);
 };

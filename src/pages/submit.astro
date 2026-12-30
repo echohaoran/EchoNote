@@ -33,6 +33,20 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           <input id="title" name="title" class="field-input" maxlength="80" minlength="2" required placeholder="例如：PRD 转技术方案评审 Prompt" />
         </div>
         <div class="field">
+          <label data-i18n="submit.iconPreviewLabel">卡片图标预览</label>
+          <div class="submit-icon-preview">
+            <div class="submit-icon-box card-logo-box" id="icon-preview-box" aria-live="polite"></div>
+            <div class="submit-icon-meta">
+              <div class="submit-icon-hint" id="icon-preview-hint" data-i18n="submit.iconHintTitle">根据标题与分类确定性生成；相同种子每次图标一致。</div>
+              <div class="submit-icon-actions">
+                <button type="button" class="btn btn-sm" id="icon-random-btn" data-i18n="submit.iconRandom">🎲 随机换一个</button>
+                <button type="button" class="btn btn-sm" id="icon-reset-btn" data-i18n="submit.iconReset">恢复标题图标</button>
+              </div>
+              <code class="submit-icon-seed" id="icon-seed-label"></code>
+            </div>
+          </div>
+        </div>
+        <div class="field">
           <label for="summary" data-i18n="submit.labelSummary">一句话简介 *</label>
           <input id="summary" name="summary" class="field-input" maxlength="200" minlength="4" required placeholder="一句话说明它能解决什么问题" />
         </div>
@@ -62,11 +76,48 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 
   <script>
     import { t } from '../scripts/i18n';
+    import { generateCardLogoSvg, randomIconSeed, type CardLogoType } from '../lib/card-logo';
     function initSubmitPage() {
       const g = document.getElementById('submit-form');
       if (!g || g.dataset.bound === '1') return;
       g.dataset.bound = '1';
 
+    const typeSelect = document.getElementById('type') as HTMLSelectElement;
+    const titleInput = document.getElementById('title') as HTMLInputElement;
+    const previewBox = document.getElementById('icon-preview-box') as HTMLElement;
+    const seedLabel = document.getElementById('icon-seed-label') as HTMLElement;
+    const previewHint = document.getElementById('icon-preview-hint') as HTMLElement;
+    const randomBtn = document.getElementById('icon-random-btn') as HTMLButtonElement;
+    const resetBtn = document.getElementById('icon-reset-btn') as HTMLButtonElement;
+    let customIconSeed = '';
+    let currentIconSeed = '';
+
+    function refreshIconPreview() {
+      const typeVal = typeSelect.value as CardLogoType;
+      const titleVal = titleInput.value.trim();
+      const derived = `${typeVal}:${titleVal || 'untitled'}`;
+      currentIconSeed = customIconSeed || derived;
+      previewBox.innerHTML = generateCardLogoSvg(currentIconSeed, typeVal);
+      seedLabel.textContent = currentIconSeed;
+      previewHint.textContent = t(customIconSeed ? 'submit.iconHintCustom' : 'submit.iconHintTitle');
+      randomBtn.textContent = t('submit.iconRandom');
+      resetBtn.textContent = t('submit.iconReset');
+    }
+    refreshIconPreview();
+    window.addEventListener('echo-lang-change', refreshIconPreview);
+    titleInput.addEventListener('input', refreshIconPreview);
+    typeSelect.addEventListener('change', refreshIconPreview);
+    randomBtn.addEventListener('click', () => {
+      const prev = currentIconSeed;
+      let next = randomIconSeed();
+      if (next === prev) next = randomIconSeed();
+      customIconSeed = next;
+      refreshIconPreview();
+    });
+    resetBtn.addEventListener('click', () => {
+      customIconSeed = '';
+      refreshIconPreview();
+    });
 
     const preType = new URLSearchParams(window.location.search).get('type');
     if (preType && ['prompt', 'skill', 'tool', 'mcp', 'bot'].includes(preType)) {
@@ -134,6 +185,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         content: fd.get('content'),
         url: fd.get('url'),
         tags: String(fd.get('tags') || '').split(/[,，\s]+/).filter(Boolean),
+        icon_seed: currentIconSeed,
       };
       const btn = document.getElementById('submit-btn') as HTMLButtonElement;
       btn.disabled = true;

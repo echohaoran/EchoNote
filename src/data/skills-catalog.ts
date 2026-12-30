@@ -1,5 +1,6 @@
 import { EXTERNAL_SKILLS } from './skills-external-data';
-import type { PlazaItem } from './seed-items';
+import { normalizeItem, type PlazaItem } from './seed-items';
+import { ORIGINAL_SKILLS } from './original-skills';
 
 export type SkillSourceFilter = 'all' | 'original' | 'skills.sh' | 'clawhub';
 
@@ -12,6 +13,7 @@ export interface SkillSourceMeta {
 
 export const SKILL_SOURCE_META: SkillSourceMeta[] = [
   { key: 'all', labelZh: '全部来源', labelEn: 'All Sources', shortLabel: 'ALL' },
+  { key: 'original', labelZh: 'EchoNote 原创', labelEn: 'EchoNote Original', shortLabel: 'ORIGINAL' },
   { key: 'skills.sh', labelZh: 'skills.sh', labelEn: 'skills.sh', shortLabel: 'skills.sh' },
   { key: 'clawhub', labelZh: 'ClawHub', labelEn: 'ClawHub', shortLabel: 'ClawHub' },
 ];
@@ -42,6 +44,7 @@ export const SKILL_CATEGORY_OPTIONS: { key: string; labelZh: string; labelEn: st
 ];
 
 export interface SkillEntry extends PlazaItem {
+  icon_seed?: string;
   origin: 'original' | 'skills.sh' | 'clawhub';
   originLabel: string;
   originAuthor: string;
@@ -69,6 +72,46 @@ function compactCount(n: number): string {
 }
 
 export function buildSkillCatalog(): SkillEntry[] {
+<<<<<<< HEAD
+=======
+  const newOriginals: SkillEntry[] = ORIGINAL_SKILLS.map((skill, idx) => {
+    const raw: PlazaItem = {
+      id: `orig-skill-${skill.code.toLowerCase()}`,
+      slug: skill.slug,
+      type: 'skill',
+      code: skill.code,
+      title: skill.title,
+      title_en: skill.title_en,
+      summary: skill.summary,
+      summary_en: skill.summary_en,
+      content: skill.skillMd,
+      url: '',
+      tags: skill.tags,
+      author_login: 'echohaoran',
+      status: 'approved',
+      featured: false,
+      difficulty: skill.difficulty,
+      prep: skill.prep,
+      verify: skill.verify,
+      scenario: skill.scenario,
+      scenario_en: skill.scenario_en,
+      copies: 120,
+    };
+    const norm = normalizeItem(raw, idx);
+    return {
+      ...norm,
+      origin: 'original',
+      originLabel: 'EchoNote 原创',
+      originAuthor: 'echohaoran',
+      originUrl: '',
+      installCmd: skill.skillMd,
+      categoryKeys: skill.categoryKeys,
+      content: skill.skillMd,
+    };
+  });
+
+  const originals: SkillEntry[] = newOriginals;
+
   let ssIdx = 0;
   let chIdx = 0;
   const external: SkillEntry[] = EXTERNAL_SKILLS.map((rec, idx) => {
@@ -143,7 +186,7 @@ export function buildSkillCatalog(): SkillEntry[] {
     };
   });
 
-  return external;
+  return [...originals, ...external];
 }
 
 export const SKILL_CATALOG: SkillEntry[] = buildSkillCatalog();

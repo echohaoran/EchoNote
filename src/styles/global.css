@@ -2094,3 +2094,39 @@ html[data-theme="light"] .mcp-tab-copy:hover { background: #0c0c0e; color: #fff;
 .cat-zero-state h2 { margin: 0; font-size: 22px; }
 .cat-zero-state p { margin: 0; max-width: 640px; line-height: 1.7; }
 .cat-zero-state a { margin-top: 8px; }
+
+/* ─── 卡片几何 SVG Logo 容器（统一覆盖旧色块底色） ─── */
+.card-logo-box.avatar-shape,
+.avatar-shape.card-logo-box,
+.drawer-top .avatar-shape.card-logo-box {
+  background: transparent !important;
+  border: 1px solid var(--m-line, rgba(148,163,184,.25)) !important;
+  border-radius: 10px !important;
+  padding: 0 !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+.card-logo-box svg {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+}
+.drawer-top .avatar-shape.card-logo-box { width: 52px; height: 52px; }
+.submit-icon-preview .card-logo-box { width: 64px; height: 64px; flex-shrink: 0; }
+
+.submit-icon-preview {
+  display: flex; align-items: center; gap: 16px; padding: 14px 16px;
+  border: 1px solid var(--m-line, #e2e8f0); background: var(--m-hover-fill, rgba(128,136,150,.06));
+}
+.submit-icon-preview .submit-icon-box { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; }
+.submit-icon-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.submit-icon-hint { font-size: 12.5px; color: var(--m-muted, #64748b); line-height: 1.5; }
+.submit-icon-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.submit-icon-seed {
+  font-family: var(--font-mono); font-size: 11px; color: var(--m-muted, #64748b);
+  word-break: break-all;
+}
+@media (max-width: 480px) {
+  .submit-icon-preview { padding: 12px; gap: 12px; }
+  .submit-icon-preview .submit-icon-box { width: 52px; height: 52px; }
+}
