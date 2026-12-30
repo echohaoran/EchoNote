@@ -147,8 +147,9 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
     };
 
     function initPromptGallery() {
-      if (cleanupGallery) { cleanupGallery(); cleanupGallery = null; }
       const root = document.getElementById('pg-root');
+      if (root && (root as HTMLElement).dataset.pgBound === '1' && document.getElementById('pg-grid')?.childElementCount) return;
+      if (cleanupGallery) { cleanupGallery(); cleanupGallery = null; }
       const dataEl = document.getElementById('pg-data');
       if (!root || !dataEl) return;
 
@@ -677,9 +678,12 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         closeModal,
       };
 
+      (document.getElementById('pg-root') as HTMLElement | null)?.setAttribute('data-pg-bound', '1');
       cleanupGallery = () => {
         ac.abort();
-        closeModal();
+        disposeScene();
+        document.querySelectorAll<HTMLVideoElement>('#pg-stage-media video').forEach((v) => v.pause());
+        document.getElementById('pg-root')?.removeAttribute('data-pg-bound');
         delete (window as unknown as { __pgDebug?: unknown }).__pgDebug;
       };
     }
