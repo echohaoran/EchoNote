@@ -2,6 +2,7 @@ export type ItemType = 'prompt' | 'skill' | 'tool' | 'mcp' | 'bot';
 import { BOT_ITEMS } from './bot-items';
 
 import { PUBLIC_MCP_PLAZA_ITEMS } from './public-mcps.ts';
+import { EXTERNAL_SKILLS, type ExternalSkillRecord } from './skills-external-data';
 
 export interface PlazaItem {
   id: number | string;
@@ -75,9 +76,9 @@ export const GROUP_META: Record<ItemType, CategoryMeta> = {
   },
   tool: {
     title: '实用工具', title_en: 'Tools', shortTitle: '工具', short_en: 'Tools', emoji: '▬',
-    desc: '命令速查与调试脚本配方，复制到终端即可运行。', desc_en: 'Handy CLI snippets & debug runbooks — paste & run.',
-    longDesc: '精选 Cloudflare、GitHub OAuth、终端与本地开发高频命令速查，全部附带只读预览与安全提醒，不踩删库坑。',
-    long_en: 'Curated Cloudflare, OAuth and shell one-liners with read-only previews and safety notes.',
+    desc: '23 个纯本地浏览器交互小工具，外加终端与调试命令速查。', desc_en: '23 local-first browser tools plus handy CLI & debug snippets.',
+    longDesc: '23 个纯本地运行的 JSON、进制、计算、加解密、图片二维码与文本处理工具（数据不出浏览器），底部另附 Cloudflare、OAuth 与终端高频命令速查。',
+    long_en: '23 browser-native JSON, base-converter, calculator, crypto, QR and text tools (nothing leaves your browser), plus CLI cheat sheets below.',
     prefix: 'T', path: '/tools/', softBg: '#fff4d1', tileColor: 0xfff0c4, bodyColor: 0xf59e0b, shapeZh: '胶囊 = 工具', shapeEn: 'Capsule = Tool',
   },
   mcp: {
@@ -793,3 +794,80 @@ description: 面对 Linux 服务器进程崩溃、端口不通、CPU/内存/磁�
 
 // Merge 112 platform-agnostic bot presets after original B01–B04 so 3D book preview keeps original picks first.
 SEED_ITEMS.push(...BOT_ITEMS);
+
+// Merge 859 external community skills (skills.sh + ClawHub) after original S01–S04.
+SEED_ITEMS.push(...buildExternalSkillItems());
+
+function compactSkillCount(n: number): string {
+  if (!n) return '';
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`;
+  return String(n);
+}
+
+export function buildExternalSkillItems(): PlazaItem[] {
+  let ssIdx = 0;
+  let chIdx = 0;
+  return EXTERNAL_SKILLS.map((rec: ExternalSkillRecord, idx: number) => {
+    const isSs = rec.source === 'skills.sh';
+    const seq = isSs ? ++ssIdx : ++chIdx;
+    const code = isSs ? `X${String(seq).padStart(3, '0')}` : `C${String(seq).padStart(3, '0')}`;
+    const heat = rec.installs || rec.downloads || 0;
+    const heatStr = compactSkillCount(heat);
+    const updated = rec.updatedAt || rec.firstSeenAt || '';
+    const contentLines = [
+      `# ${rec.title} — Third-party Skill Index Card`,
+      '',
+      'Install command (review before running):',
+      rec.installCmd,
+      '',
+      `Source: ${rec.originName} · ${rec.originUrl}`,
+      rec.repo ? `Repository: https://github.com/${rec.repo}` : '',
+      `Author: @${rec.author}`,
+      rec.version ? `Version: ${rec.version}` : '',
+      rec.license ? `License: ${rec.license}` : '',
+      heatStr ? `${isSs ? 'Installs' : 'Downloads'}: ${heatStr}` : '',
+      updated ? `${rec.updatedAt ? 'Updated' : 'First seen'}: ${updated}` : '',
+      '',
+      'Only public index metadata is mirrored by EchoNote; full SKILL.md lives at the original source.',
+      'Always review source code, permissions, dependencies and network calls before installation.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return normalizeItem(
+      {
+        id: `ext-skill-${idx + 1}`,
+        slug: rec.slug,
+        type: 'skill',
+        code,
+        title: rec.title,
+        title_en: rec.title,
+        summary: rec.summary,
+        summary_en: rec.summary,
+        content: contentLines,
+        url: rec.originUrl,
+        tags: rec.tags,
+        author_login: rec.author,
+        status: 'approved',
+        featured: Boolean(rec.featured),
+        difficulty: 2,
+        prep: isSs
+          ? `来源：skills.sh 第三方社区索引（作者 @${rec.author} / 仓库 ${rec.repo || rec.source}）。使用前请打开原链接阅读完整 SKILL.md 与源码，确认所需文件权限、脚本执行与网络请求范围。`
+          : `来源：ClawHub 第三方社区技能（作者 @${rec.author}，包名 @${rec.author}/${rec.externalSlug}）。安装前请核对 ClawHub 页面安全扫描详情、依赖权限与作者信誉。`,
+        verify:
+          '验收：在原站页面核对作者、安装命令与 SKILL.md 触发描述是否一致；先在隔离测试目录/沙箱环境安装，确认 Agent 仅在预期条件下触发。',
+        scenario: (rec.categories || []).slice(0, 2).join(' / ') || (isSs ? 'Community Skill' : 'OpenClaw Skill'),
+        scenario_en: (rec.categories || []).slice(0, 2).join(' / ') || (isSs ? 'Community Skill' : 'OpenClaw Skill'),
+        copies: Math.min(999999, heat || 120),
+      },
+      idx,
+    );
+  });
+}
+
+export function getAllCatalogItems(): PlazaItem[] {
+  return SEED_ITEMS.map((it, i) => normalizeItem(it, i));
+}
+
+export const INTERACTIVE_TOOL_COUNT = 23;
+

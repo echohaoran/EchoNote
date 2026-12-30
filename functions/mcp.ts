@@ -1,55 +1,7 @@
-<<<<<<< HEAD
 import type { Env } from './_lib/types';
 import { parseTags } from './_lib/http';
 import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items';
 import { EXTERNAL_SKILLS } from '../src/data/skills-catalog';
-
-function buildExternalSkillSeeds(): PlazaItem[] {
-  let ss = 0;
-  let ch = 0;
-  return EXTERNAL_SKILLS.map((rec, idx) => {
-    const code = rec.source === 'skills.sh' ? `X${String(++ss).padStart(3, '0')}` : `C${String(++ch).padStart(3, '0')}`;
-    const content = [
-      `Install command (review source before running): ${rec.installCmd}`,
-      `Original source: ${rec.originName} · ${rec.originUrl}`,
-      rec.repo ? `GitHub repository: https://github.com/${rec.repo}` : '',
-      `Author: @${rec.author}`,
-      rec.version ? `Version: ${rec.version}` : '',
-      rec.license ? `License: ${rec.license}` : '',
-      'Third-party community skill index entry. EchoNote indexes public metadata only and does not endorse security, legality or stability.',
-    ]
-      .filter(Boolean)
-      .join('\n');
-    return normalizeItem(
-      {
-        id: `ext-skill-${idx + 1}`,
-        slug: rec.slug,
-        type: 'skill',
-        title: rec.title,
-        summary: rec.summary,
-        content,
-        url: rec.originUrl,
-        tags: rec.tags,
-        author_login: rec.author,
-        status: 'approved',
-        featured: Boolean(rec.featured),
-        code,
-        difficulty: 2,
-        prep: `Third-party skill from ${rec.originName} (@${rec.author}). Review the full SKILL.md and source code at the original URL before installing or granting permissions.`,
-        verify: 'Confirm the author, install command and trigger description on the linked original page before running.',
-        scenario: rec.categories.slice(0, 2).join(' / ') || 'Community Skill',
-      },
-      idx,
-    );
-  });
-}
-
-const EXTERNAL_SKILL_SEEDS = buildExternalSkillSeeds();
-=======
-import type { Env } from './_lib/types.ts';
-import { parseTags } from './_lib/http.ts';
-import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items.ts';
->>>>>>> refs/remotes/local-sources/feat-public-mcps
 
 const VALID_TYPES = new Set<ItemType>(['bot', 'skill', 'tool', 'mcp', 'prompt']);
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -70,31 +22,26 @@ function jsonResp(body: unknown, status = 200): Response {
 
 async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'seed' | 'seed+d1' }> {
   const bySlug = new Map<string, PlazaItem>();
-  const externalUrls = new Set<string>();
-  const allSeeds: PlazaItem[] = [
-    ...SEED_ITEMS.map((raw, idx) => normalizeItem(raw, idx)),
-    ...EXTERNAL_SKILL_SEEDS,
-  ];
-  const externalSeedSlugs = new Set(EXTERNAL_SKILL_SEEDS.map((s) => s.slug));
+  const seedUrls = new Set<string>();
+  const allSeeds: PlazaItem[] = SEED_ITEMS.map((raw, idx) => normalizeItem(raw, idx));
   allSeeds.forEach((it) => {
     bySlug.set(String(it.slug), it);
-    if (it.type === 'skill' && it.url && externalSeedSlugs.has(it.slug)) {
-      externalUrls.add(String(it.url));
-    }
+    if (it.url) seedUrls.add(String(it.url));
   });
+  for (const it of allSeeds) if (it.type === 'skill' && it.url) seedUrls.add(String(it.url));
 
   if (env.DB) {
     try {
       const { results } = await env.DB.prepare(
         `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
-         FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 300`,
+         FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
       ).all();
       let added = 0;
       for (const row of (results || []) as Record<string, unknown>[]) {
         const slug = String(row.slug || '');
         if (!slug || bySlug.has(slug)) continue;
         const rowUrl = row.url ? String(row.url) : '';
-        if (rowUrl && externalUrls.has(rowUrl)) continue;
+        if (rowUrl && seedUrls.has(rowUrl)) continue;
         bySlug.set(
           slug,
           normalizeItem(
@@ -116,7 +63,7 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
         );
         added++;
       }
-      if (added > 0) return { items: Array.from(bySlug.values()), source: 'seed+d1' };
+      return { items: Array.from(bySlug.values()), source: added > 0 ? 'seed+d1' : 'seed' };
     } catch {
       // D1 unavailable or unmigrated: stay on built-in seed items
     }
@@ -135,7 +82,7 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];
   if (it.url) lines.push(`- Reference: ${it.url}`);
-  if (it.type === 'skill' && (/^X\d{3}$/.test(String(it.code || '')) || /^C\d{3}$/.test(String(it.code || '')))) {
+  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0 && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))) {
     lines.push('- Risk Notice: Third-party community skill. Review source, permissions and network behavior before installing. Do not pass secrets without auditing.');
   }
   if (it.prep) lines.push('', '## Before You Start', it.prep);
@@ -147,6 +94,14 @@ function formatItemMarkdown(it: PlazaItem): string {
 
 function findItem(items: PlazaItem[], ref: string): PlazaItem | undefined {
   const key = ref.trim().toLowerCase();
+  const colonIdx = key.indexOf(':');
+  if (colonIdx > 0) {
+    const t = key.slice(0, colonIdx).trim();
+    const code = key.slice(colonIdx + 1).trim();
+    if (VALID_TYPES.has(t as ItemType)) {
+      return items.find((it) => it.type === t && String(it.code).toLowerCase() === code);
+    }
+  }
   const bySlugOrId = items.find(
     (it) => String(it.slug).toLowerCase() === key || String(it.id).toLowerCase() === key || it.title.toLowerCase() === key,
   );

@@ -16,7 +16,7 @@
 </div>
 
 <script>
-  import { SEED_ITEMS, GROUP_META, CATEGORY_ORDER, normalizeItem } from '../data/seed-items';
+  import { SEED_ITEMS, GROUP_META, CATEGORY_ORDER, normalizeItem, INTERACTIVE_TOOL_COUNT } from '../data/seed-items';
   import type { ItemType, PlazaItem } from '../data/seed-items';
   import { t, getLang, localizeItem, applyStaticTranslations } from '../scripts/i18n';
   import { typeLabel } from '../scripts/plaza-shared';
@@ -121,7 +121,9 @@
 
   function openItem(it: PlazaItem) {
     closeSearch();
-    if (typeof window.__openPlazaDrawer === 'function') {
+    if (it.type === 'skill' && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || '')) && !location.pathname.startsWith('/skills')) {
+      window.location.href = `/skills/?item=${encodeURIComponent(String(it.slug))}`;
+    } else if (typeof window.__openPlazaDrawer === 'function') {
       window.__openPlazaDrawer(it);
     } else {
       window.location.href = `${GROUP_META[it.type].path}?item=${encodeURIComponent(String(it.slug))}`;

@@ -14,6 +14,7 @@ export function GET() {
     { loc: 'https://note.echohaoran.top/prompts/', priority: '0.9', changefreq: 'weekly' },
     { loc: 'https://note.echohaoran.top/links/', priority: '0.7', changefreq: 'monthly' },
     { loc: 'https://note.echohaoran.top/submit/', priority: '0.6', changefreq: 'monthly' },
+    ...toolUrls,
   ];
   const body = urls
     .map(

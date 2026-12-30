@@ -53,9 +53,9 @@ const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== t
       本地模式已激活：所有输入、文件与密钥仅在当前浏览器标签页内处理，绝不发送网络请求
     </div>
 
-    <main class="tl-workbench" id="tool-workbench-root" data-tool-slug={tool.slug} aria-label={`${tool.nameZh} 工作台`}>
+    <div class="tl-workbench" id="tool-workbench-root" data-tool-slug={tool.slug} aria-label={`${tool.nameZh} 工作台`}>
       <noscript><p class="tl-note">此工具需要启用 JavaScript 才能在浏览器本地运行。</p></noscript>
-    </main>
+    </div>
 
     <section class="tl-related" aria-label="相关工具">
       <h3 class="tl-panel-title" style="margin-bottom:16px" data-zh="相关工具推荐" data-en="Related Tools">相关工具推荐</h3>

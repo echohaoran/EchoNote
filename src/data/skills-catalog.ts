@@ -1,4 +1,4 @@
-import rawExternal from './skills-external.json';
+import { EXTERNAL_SKILLS } from './skills-external-data';
 import { SEED_ITEMS, normalizeItem, type PlazaItem } from './seed-items';
 
 export type SkillSourceFilter = 'all' | 'original' | 'skills.sh' | 'clawhub';
@@ -59,37 +59,8 @@ export interface SkillEntry extends PlazaItem {
   isOfficial?: boolean;
 }
 
-export interface ExternalSkillRecord {
-  slug: string;
-  type: string;
-  source: 'skills.sh' | 'clawhub';
-  originName: string;
-  originUrl: string;
-  repoUrl?: string;
-  author: string;
-  repo?: string;
-  externalSlug: string;
-  title: string;
-  summary: string;
-  installCmd: string;
-  categories: string[];
-  tags: string[];
-  license?: string;
-  version?: string;
-  installs?: number;
-  downloads?: number;
-  stars?: number;
-  featured?: boolean;
-  isOfficial?: boolean;
-  auditSummary?: string;
-  updatedAt?: string;
-  firstSeenAt?: string;
-  fetchedAt?: string;
-}
 
-export const EXTERNAL_SKILLS = (rawExternal as ExternalSkillRecord[]).filter(
-  (it) => it && it.type === 'skill' && (it.source === 'skills.sh' || it.source === 'clawhub') && it.originUrl && it.installCmd,
-);
+export { EXTERNAL_SKILLS };
 
 function compactCount(n: number): string {
   if (!n) return '';
@@ -99,7 +70,7 @@ function compactCount(n: number): string {
 }
 
 export function buildSkillCatalog(): SkillEntry[] {
-  const originals: SkillEntry[] = SEED_ITEMS.filter((it) => it.type === 'skill').map((it, idx) => {
+  const originals: SkillEntry[] = SEED_ITEMS.filter((it) => it.type === 'skill' && ['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))).map((it, idx) => {
     const norm = normalizeItem(it, idx);
     return {
       ...norm,

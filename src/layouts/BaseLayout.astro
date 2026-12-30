@@ -46,7 +46,7 @@ if (listForSchema && listForSchema.length) {
     isPartOf: { '@id': `${siteOrigin}/#website` },
     mainEntity: {
       '@type': 'ItemList', name: 'EchoNote 精选目录', numberOfItems: listForSchema.length,
-      itemListElement: listForSchema.map((it, idx) => ({
+      itemListElement: listForSchema.slice(0, 40).map((it, idx) => ({
         '@type': 'ListItem', position: idx + 1, name: `${it.code} ${it.title} / ${it.title_en || it.title}`,
         url: `${siteOrigin}${GROUP_META[it.type].path}`, description: `${it.summary}（${it.scenario}）`,
       })),
