@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <title>MCP · Recursive Neural Bus Icon</title>
+  <defs>
+    <linearGradient id="mc-ti" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8f9fb"/>
+      <stop offset="100%" stop-color="#d8e1eb"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 2H40L46 8V40L40 46H8L2 40V8L8 2Z" fill="url(#mc-ti)" stroke="#98a4b5" stroke-width="1.4"/>
+  <!-- RSI orbit ring -->
+  <circle cx="24" cy="24" r="13" stroke="#3778e5" stroke-width="1.3" stroke-dasharray="6 4"/>
+  <path d="M14 24L33 15M14 24L33 33M33 15V33" stroke="#242933" stroke-width="2"/>
+  <rect x="10" y="20" width="8" height="8" fill="#242933" stroke="#4ea1d9" stroke-width="1.5"/>
+  <rect x="29" y="11" width="8" height="8" fill="#3778e5"/>
+  <rect x="29" y="29" width="8" height="8" fill="#4ea1d9"/>
+</svg>

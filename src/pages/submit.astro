@@ -1,0 +1,163 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="EchoNote · Submit">
+  <div class="container" style="padding-top:40px;">
+    <p class="eyebrow" data-i18n="submit.eyebrow">SUBMIT / 用户投稿</p>
+    <h1 class="page-title" data-i18n="submit.title">投稿到 EchoNote</h1>
+    <p class="submit-note" data-i18n="submit.note">审核通过后，你的精选会自动收录到首页 3D 书页的对应板块 ✨</p>
+    <p style="color:var(--muted);max-width:680px;" data-i18n="submit.desc">分享你打磨过的 Prompt、实用小工具、MCP 配置或 Bot 预设。投稿提交后进入人工审核，通过后公开展示。</p>
+
+    <div id="login-panel" class="panel" hidden>
+      <h2 style="margin-top:0;font-size:20px;" data-i18n="submit.loginH2">需要先登录 GitHub</h2>
+      <p style="color:var(--muted);" data-i18n="submit.loginP">使用 GitHub 账号登录后即可投稿，并查看自己投稿的审核进度。不会获取你的公开资料以外的权限。</p>
+      <a class="cta-skew" href="/api/auth/github"><span>使用 GitHub 登录</span></a>
+      <p id="login-hint" class="field-hint" style="margin-top:12px;"></p>
+    </div>
+
+    <div id="submit-panel" class="submit-grid" hidden>
+      <form id="submit-form" class="panel">
+        <div class="field">
+          <label for="type" data-i18n="submit.labelType">分类 *</label>
+          <select id="type" name="type" class="field-input" required>
+            <option value="bot" data-i18n="subnav.bot">BOT 机器人</option>
+            <option value="skill" data-i18n="subnav.skill">Skill</option>
+            <option value="tool" data-i18n="subnav.tool">工具</option>
+            <option value="mcp" data-i18n="subnav.mcp">MCP 服务</option>
+            <option value="prompt" data-i18n="subnav.prompt">Prompt</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="title" data-i18n="submit.labelTitle">标题 *</label>
+          <input id="title" name="title" class="field-input" maxlength="80" minlength="2" required placeholder="例如：PRD 转技术方案评审 Prompt" />
+        </div>
+        <div class="field">
+          <label for="summary" data-i18n="submit.labelSummary">一句话简介 *</label>
+          <input id="summary" name="summary" class="field-input" maxlength="200" minlength="4" required placeholder="一句话说明它能解决什么问题" />
+        </div>
+        <div class="field">
+          <label for="content" data-i18n="submit.labelContent">正文内容</label>
+          <textarea id="content" name="content" class="field-textarea" minlength="10" maxlength="20000" required placeholder="粘贴 Prompt 正文、MCP 配置 JSON、Bot 预设或工具说明…"></textarea>
+          <div class="field-hint">MCP 类型会校验 JSON 格式；最长 20000 字符。</div>
+        </div>
+        <div class="field">
+          <label for="url" data-i18n="submit.labelUrl">外部链接（可选）</label>
+          <input id="url" name="url" type="url" class="field-input" placeholder="https://github.com/..." />
+        </div>
+        <div class="field">
+          <label for="tags" data-i18n="submit.labelTags">标签（逗号分隔，最多 6 个）</label>
+          <input id="tags" name="tags" class="field-input" placeholder="编程, 效率, Claude" />
+        </div>
+        <div id="form-msg"></div>
+        <button type="submit" class="cta-skew" id="submit-btn"><span data-i18n="submit.btn">提交审核</span></button>
+      </form>
+
+      <div class="panel" style="padding:20px;">
+        <h2 style="margin:0 0 12px;font-size:18px;" data-i18n="submit.mineH2">我的投稿</h2>
+        <div id="mine-list" style="display:flex;flex-direction:column;gap:12px;font-size:14px;">加载中…</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    import { t } from '../scripts/i18n';
+    function initSubmitPage() {
+      const g = document.getElementById('submit-form');
+      if (!g || g.dataset.bound === '1') return;
+      g.dataset.bound = '1';
+
+
+    const preType = new URLSearchParams(window.location.search).get('type');
+    if (preType && ['prompt', 'skill', 'tool', 'mcp', 'bot'].includes(preType)) {
+      (document.getElementById('type') as HTMLSelectElement).value = preType;
+    }
+    const loginPanel = document.getElementById('login-panel') as HTMLElement;
+    const submitPanel = document.getElementById('submit-panel') as HTMLElement;
+
+    async function loadMine() {
+      const mineEl = document.getElementById('mine-list')!;
+      try {
+        const res = await fetch('/api/items/mine');
+        if (!res.ok) { mineEl.textContent = '暂时无法获取投稿列表。'; return; }
+        const data = (await res.json()) as { items: Array<{ title: string; status: string; created_at?: string }> };
+        mineEl.replaceChildren();
+        if (!data.items.length) { mineEl.textContent = '还没有投稿，来发第一条吧。'; return; }
+        for (const it of data.items) {
+          const row = document.createElement('div');
+          row.style.cssText = 'border-bottom:1px solid var(--border);padding-bottom:10px;';
+          const title = document.createElement('div');
+          title.style.fontWeight = '600';
+          title.textContent = it.title;
+          const meta = document.createElement('div');
+          meta.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;';
+          const pill = document.createElement('span');
+          pill.className = `status-pill status-${it.status}`;
+          pill.textContent = t("status." + it.status);
+          const date = document.createElement('span');
+          date.style.cssText = 'font-size:12px;color:var(--muted);';
+          date.textContent = (it.created_at || '').slice(0, 10);
+          meta.append(pill, date);
+          row.append(title, meta);
+          mineEl.appendChild(row);
+        }
+      } catch {
+        mineEl.textContent = '网络异常，稍后再试。';
+      }
+    }
+
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = (await res.json()) as { user?: unknown };
+        if (data.user) {
+          submitPanel.hidden = false;
+          submitPanel.style.display = '';
+          loadMine();
+          return;
+        }
+      } catch {}
+      loginPanel.hidden = false;
+      document.getElementById('login-hint')!.textContent = '提示：若线上点击登录报 503，说明还未在 Cloudflare Pages 配置 GITHUB_CLIENT_ID 等环境变量。';
+    })();
+
+    const form = document.getElementById('submit-form') as HTMLFormElement;
+    const msg = document.getElementById('form-msg')!;
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      msg.innerHTML = '';
+      const fd = new FormData(form);
+      const payload = {
+        type: fd.get('type'),
+        title: fd.get('title'),
+        summary: fd.get('summary'),
+        content: fd.get('content'),
+        url: fd.get('url'),
+        tags: String(fd.get('tags') || '').split(/[,，\s]+/).filter(Boolean),
+      };
+      const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+      btn.disabled = true;
+      try {
+        const res = await fetch('/api/items', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = (await res.json()) as { error?: string };
+        const div = document.createElement('div');
+        div.className = `notice ${res.ok ? 'notice-ok' : 'notice-err'}`;
+        div.textContent = res.ok ? t('submit.ok') : (data.error || t('submit.fail'));
+        msg.appendChild(div);
+        if (res.ok) { form.reset(); loadMine(); }
+      } catch {
+        msg.textContent = ''; const d = document.createElement('div'); d.className = 'notice notice-err'; d.textContent = t('submit.netErr'); msg.appendChild(d);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  
+    }
+    document.addEventListener('astro:page-load', () => initSubmitPage());
+    initSubmitPage();
+  </script>
+</BaseLayout>

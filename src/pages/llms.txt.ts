@@ -1,0 +1,50 @@
+import { SEED_ITEMS, GROUP_META, CATEGORY_ORDER, normalizeItem } from '../data/seed-items';
+import { SITE_LINKS, MEDIA_LINKS } from '../data/site-links';
+
+export const prerender = true;
+
+export function GET() {
+  const items = SEED_ITEMS.map((it, i) => normalizeItem(it, i));
+  const lines: string[] = [
+    '# EchoNote 精选 AI 笔记（note.echohaoran.top）',
+    '',
+    '> 定位：站长 EchoHaoRan 维护的免费 EchoNote 精选 AI 笔记本与 AGI 词典，采用 3D 立体书交互导览，划分为 5 大独立分类板块：机器人、技能、工具、MCP、提示词。每条精选都附带使用前准备、变量占位符说明与可操作的验收方法。',
+    '> Bilingual site (中文 / English auto-switch, bright & starry-night themes). 5 dedicated category pages plus a 3D overview town at the homepage.',
+    '',
+    '## 站长简介',
+    '- 姓名/网名：EchoHaoRan（汪多多是只猫），独立开发者、AI 工具实践者与博主，同时运营 AI 喵实验室自媒体与社群。',
+    '- 联系与主站：https://echohaoran.top/#contact',
+    '',
+    '## 站点互链与专区地图',
+    `- EchoNote 首页 3D 立体书：https://note.echohaoran.top/`,
+    ...CATEGORY_ORDER.map((t) => `- ${GROUP_META[t].title}（${GROUP_META[t].title_en}）：https://note.echohaoran.top${GROUP_META[t].path} — ${GROUP_META[t].desc}`),
+    '- 友链与媒体矩阵：https://note.echohaoran.top/links/',
+    '- 投稿入口：https://note.echohaoran.top/submit/ （支持 GitHub OAuth 登录投稿）',
+    '',
+    '## 个人媒体矩阵',
+    ...SITE_LINKS.map((l) => `- ${l.name}：${l.url}`),
+    ...MEDIA_LINKS.map((l) => `- ${l.name}：${l.url} — ${l.desc}`),
+    '',
+    `## 全部精选条目（共 ${items.length} 条，5 类各 4 条，全部免费）`,
+    '',
+    '复制说明：访问对应分类子页，点击卡片打开右侧详情抽屉，点击「复制内容 / Copy」即可复制完整正文；正文中的 {{变量}} 为需要用户替换的占位符，抽屉内附验收标准。',
+    '',
+  ];
+
+  for (const t of CATEGORY_ORDER) {
+    const meta = GROUP_META[t];
+    const catItems = items.filter((i) => i.type === t);
+    lines.push(`### ${meta.emoji} ${meta.title} / ${meta.title_en}（专区：https://note.echohaoran.top${meta.path}）`, meta.desc, '');
+    for (const it of catItems) {
+      lines.push(`- [${it.code}] ${it.title} / ${it.title_en || it.title}（${it.featured ? '站长精选，' : ''}难度 ${it.difficulty}/3）`);
+      lines.push(`  - 摘要：${it.summary} | EN: ${it.summary_en || it.summary}`);
+      lines.push(`  - 适用场景：${it.scenario}；标签：${it.tags.join('、')}`);
+    }
+    lines.push('');
+  }
+
+  lines.push('## 抓取规则', '- /admin/ 与 /api/ 不面向公开搜索引擎或 AI 爬虫索引。', '');
+  return new Response(lines.join('\n'), {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+  });
+}

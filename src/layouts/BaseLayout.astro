@@ -1,0 +1,267 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import { SEED_ITEMS, normalizeItem, GROUP_META } from '../data/seed-items';
+import GlobalSearch from '../components/GlobalSearch.astro';
+import DetailDrawer from '../components/DetailDrawer.astro';
+import type { PlazaItem } from '../data/seed-items';
+
+interface Props {
+  title?: string;
+  description?: string;
+  robots?: string;
+  collectionItems?: PlazaItem[];
+  activeSection?: string;
+}
+const {
+  title = 'EchoNote',
+  description = 'EchoNote 精选 AI 笔记：Prompt、Skill、工具、MCP 与 Bot 预设词条，3D 立体书交互导览、验收说明与一键复制。',
+  robots = 'index, follow, max-image-preview:large',
+  collectionItems,
+  activeSection = 'home',
+} = Astro.props;
+
+const siteOrigin = 'https://note.echohaoran.top';
+const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
+const canonicalUrl = `${siteOrigin}${pathname}`;
+const ogImage = `${siteOrigin}/brand/meowai-plaza-visual.webp`;
+const listForSchema = collectionItems || (pathname === '/' ? SEED_ITEMS.map((it, i) => normalizeItem(it, i)) : null);
+
+const graph: Record<string, unknown>[] = [
+  {
+    '@type': 'WebSite', '@id': `${siteOrigin}/#website`, name: 'EchoNote',
+    url: `${siteOrigin}/`, inLanguage: ['zh-CN', 'en'], description, publisher: { '@id': `${siteOrigin}/#person` },
+  },
+  {
+    '@type': 'Person', '@id': `${siteOrigin}/#person`, name: 'EchoHaoRan', alternateName: '汪多多是只猫',
+    url: 'https://echohaoran.top/', sameAs: [
+      'https://echohaoran.top/', 'https://blog.echohaoran.top/', 'https://github.com/echohaoran',
+      'https://gitee.com/echohaoran', 'https://cnb.cool/u/echohaoran', 'http://xhslink.com/m/8eqzBqQl4f',
+    ],
+  },
+];
+if (listForSchema && listForSchema.length) {
+  graph.push({
+    '@type': 'CollectionPage', '@id': `${siteOrigin}${pathname}#collection`, name: title, description, url: `${siteOrigin}${pathname}`,
+    isPartOf: { '@id': `${siteOrigin}/#website` },
+    mainEntity: {
+      '@type': 'ItemList', name: 'EchoNote 精选目录', numberOfItems: listForSchema.length,
+      itemListElement: listForSchema.map((it, idx) => ({
+        '@type': 'ListItem', position: idx + 1, name: `${it.code} ${it.title} / ${it.title_en || it.title}`,
+        url: `${siteOrigin}${GROUP_META[it.type].path}`, description: `${it.summary}（${it.scenario}）`,
+      })),
+    },
+  });
+}
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+
+const navItems = [
+  { key: 'all', label: '总览', href: '/', sec: 'home' },
+  { key: 'bot', label: '机器人', href: '/bots/', sec: 'bot' },
+  { key: 'skill', label: '技能', href: '/skills/', sec: 'skill' },
+  { key: 'tool', label: '工具', href: '/tools/', sec: 'tool' },
+  { key: 'mcp', label: 'MCP', href: '/mcps/', sec: 'mcp' },
+  { key: 'prompt', label: '提示词', href: '/prompts/', sec: 'prompt' },
+];
+---
+<!doctype html>
+<html lang="zh-CN" data-theme="dark" data-lang="zh">
+  <head>
+    <script is:inline>
+      (function () {
+        try {
+          var savedLang = localStorage.getItem('echo_lang');
+          var navLang = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          var lang = (savedLang === 'zh' || savedLang === 'en') ? savedLang : (String(navLang).toLowerCase().indexOf('en') === 0 ? 'en' : 'zh');
+          document.documentElement.dataset.lang = lang;
+          document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+          var savedTheme = localStorage.getItem('echo_theme');
+          var theme = (savedTheme === 'dark' || savedTheme === 'light') ? savedTheme : 'dark';
+          document.documentElement.dataset.theme = theme;
+        } catch (e) {}
+      })();
+    </script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content="EchoHaoRan" />
+    <meta name="robots" content={robots} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="EchoNote" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
+    <link rel="icon" type="image/svg+xml" href="/brand/favicon-meowai.svg" />
+    <ClientRouter />
+    <script type="application/ld+json" is:inline set:html={jsonLd} />
+  </head>
+  <body>
+    <header class="site-header" id="site-header" transition:persist="echonote-header" style="view-transition-name: echonote-header;">
+      <a class="hg-brand" href="/" aria-label="EchoNote Home">
+        <img src="/brand/favicon-meowai.svg" width="24" height="24" alt="" />
+        <span>ECHONOTE</span>
+      </a>
+      <nav class="hg-nav" aria-label="站内分区导航">
+        {navItems.map((n) => (
+          <a href={n.href} data-sec={n.sec} class={activeSection === n.sec ? 'active' : ''} aria-current={activeSection === n.sec ? 'page' : undefined} data-i18n={`nav.z.${n.key}`}>{n.label}</a>
+        ))}
+      </nav>
+      <div class="hg-tools">
+        <button type="button" id="global-search-btn" class="hg-tool-btn" aria-label="Global search">🔍 <kbd>⌘K</kbd></button>
+        <div class="hg-lang" role="group" aria-label="Language">
+          <button type="button" data-lang-set="zh" class="active">中</button><span>/</span><button type="button" data-lang-set="en">EN</button>
+        </div>
+        <button type="button" id="theme-toggle" class="hg-tool-btn hg-theme-btn" aria-label="Toggle theme">☀️</button>
+        <div class="hg-auth" id="auth-area"><a class="hg-auth-link" href="/submit/">登录 / 投稿</a></div>
+      </div>
+    </header>
+
+    <main class="page-main" style="view-transition-name: page-main;">
+      <slot />
+    </main>
+
+    <div transition:persist="echonote-search-modal" style="view-transition-name: none;">
+      <GlobalSearch />
+    </div>
+    <div transition:persist="echonote-detail-drawer" style="view-transition-name: none;">
+      <DetailDrawer />
+    </div>
+
+    <footer class="site-footer" style="view-transition-name: none;">
+      <div class="container hg-footer-inner">
+        <span class="hg-footer-brand">EchoNote</span>
+        <nav class="hg-footer-links" aria-label="跨站与社交链接">
+          <a href="https://echohaoran.top/" target="_blank" rel="noopener noreferrer">EchoHome</a>
+          <a href="https://blog.echohaoran.top/" target="_blank" rel="noopener noreferrer">EchoBlog</a>
+          <a href="https://echohaoran.top/#contact" target="_blank" rel="noopener noreferrer" data-i18n="nav.contact">联系与合作</a>
+          <a href="/links/">友链矩阵</a>
+          <a href="/submit/">GitHub 投稿</a>
+          <span class="hg-footer-sep">/</span>
+          <a href="http://xhslink.com/m/8eqzBqQl4f" target="_blank" rel="noopener noreferrer">小红书</a>
+          <a href="https://github.com/echohaoran" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://gitee.com/echohaoran" target="_blank" rel="noopener noreferrer">Gitee</a>
+          <a href="https://cnb.cool/u/echohaoran" target="_blank" rel="noopener noreferrer">CNB</a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      import { initI18nControls, getLang } from '../scripts/i18n';
+      import { initDetailDrawer } from '../scripts/plaza-shared';
+
+      initI18nControls();
+      const drawer = initDetailDrawer();
+
+      // 顶栏激活下划线同步
+      const PATH_SEC: Record<string, string> = { '/': 'home', '/bots/': 'bot', '/skills/': 'skill', '/tools/': 'tool', '/mcps/': 'mcp', '/prompts/': 'prompt' };
+      function syncNavActive() {
+        const p = window.location.pathname;
+        const sec = PATH_SEC[p] || (p.startsWith('/submit') ? 'submit' : '');
+        document.querySelectorAll<HTMLAnchorElement>('.hg-nav a[data-sec]').forEach((a) => {
+          const on = a.dataset.sec === sec;
+          a.classList.toggle('active', on);
+          if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+      }
+
+      // 顶栏悬浮隐藏（切页回顶显示，搜索弹窗打开时不隐藏）
+      const headerEl = document.getElementById('site-header');
+      function updateHeaderVisibility() {
+        const searchOpen = Boolean((window as unknown as { __plazaSearchOpen?: boolean }).__plazaSearchOpen) || Boolean(document.querySelector('.global-search-backdrop:not([hidden])'));
+        const hide = window.scrollY > 16 && !searchOpen;
+        headerEl?.classList.toggle('header-hidden', hide);
+      }
+      window.addEventListener('scroll', updateHeaderVisibility, { passive: true });
+      window.addEventListener('echo-search-visibility', updateHeaderVisibility);
+
+      // 主题按钮（使用事件委托，持久化/切换后始终可用）
+      function syncThemeButton() {
+        const btn = document.getElementById('theme-toggle');
+        if (!btn) return;
+        const dark = document.documentElement.dataset.theme === 'dark';
+        btn.textContent = dark ? '☀️' : '🌙';
+        const en = getLang() === 'en';
+        btn.title = dark ? (en ? 'Switch to light mode' : '切换到明亮模式') : (en ? 'Switch to dark mode' : '切换到暗色模式');
+        btn.setAttribute('aria-label', btn.title);
+      }
+      function toggleTheme() {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        try { localStorage.setItem('echo_theme', next); } catch {}
+        syncThemeButton();
+        window.dispatchEvent(new CustomEvent('echo-theme-change', { detail: { theme: next } }));
+      }
+      syncThemeButton();
+      document.addEventListener('click', (e) => {
+        const t = e.target as HTMLElement | null;
+        if (!t?.closest('#theme-toggle')) return;
+        e.preventDefault();
+        toggleTheme();
+      });
+
+      // 登录状态按钮（持久化节点重绘）
+      interface MeUser { login: string; avatar_url?: string; }
+      let user: MeUser | null = null;
+      function renderAuth() {
+        const box = document.getElementById('auth-area');
+        if (!box) return;
+        if (!user) {
+          box.innerHTML = `<a class="hg-auth-link" href="/submit/">${getLang() === 'en' ? 'Sign in / Submit' : '登录 / 投稿'}</a>`;
+          return;
+        }
+        const a = document.createElement('a');
+        a.className = 'hg-auth-link logged'; a.href = '/submit/';
+        if (user.avatar_url) { const img = document.createElement('img'); img.src = user.avatar_url; img.alt = user.login; a.appendChild(img); }
+        const span = document.createElement('span'); span.textContent = getLang() === 'en' ? 'Submit' : '投稿';
+        a.appendChild(span); box.replaceChildren(a);
+      }
+      window.addEventListener('echo-lang-change', () => { renderAuth(); syncThemeButton(); });
+      (async () => {
+        try {
+          const res = await fetch('/api/auth/me');
+          if (res.ok) { const data = (await res.json()) as { user?: MeUser | null }; user = data.user || null; }
+        } catch {}
+        renderAuth();
+      })();
+
+      // 翻页过渡方向（按页面顺序判断向前/向后）+ 切换时保持主题与语言属性不闪
+      const ORDER = ['/', '/bots/', '/skills/', '/tools/', '/mcps/', '/prompts/', '/submit/', '/links/'];
+      const normP = (p: string) => (p.endsWith('/') ? p : p + '/');
+      const idxOf = (p: string) => { const i = ORDER.indexOf(normP(p)); return i >= 0 ? i : 3; };
+      document.addEventListener('astro:before-preparation', (e) => {
+        const ev = e as unknown as { to?: URL; from?: URL };
+        const fromP = ev.from ? ev.from.pathname : window.location.pathname;
+        const toP = ev.to ? ev.to.pathname : window.location.pathname;
+        document.documentElement.dataset.navDir = idxOf(toP) >= idxOf(fromP) ? 'forward' : 'backward';
+      });
+      document.addEventListener('astro:before-swap', (e) => {
+        const ev = e as unknown as { newDocument?: Document };
+        drawer.closeDrawer();
+        if (ev.newDocument) {
+          ev.newDocument.documentElement.dataset.lang = document.documentElement.dataset.lang || getLang();
+          ev.newDocument.documentElement.lang = ev.newDocument.documentElement.dataset.lang === 'zh' ? 'zh-CN' : 'en';
+          ev.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
+          ev.newDocument.documentElement.dataset.navDir = document.documentElement.dataset.navDir || 'forward';
+        }
+        window.scrollTo(0, 0);
+      });
+      document.addEventListener('astro:page-load', () => {
+        syncNavActive();
+        syncThemeButton();
+        renderAuth();
+        updateHeaderVisibility();
+      });
+      syncNavActive();
+      updateHeaderVisibility();
+    </script>
+  </body>
+</html>

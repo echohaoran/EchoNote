@@ -1,0 +1,18 @@
+# 复制为 wrangler.toml 后填写自己的 D1 database_id（wrangler.toml 已被 .gitignore 忽略）
+name = "meowai-plaza"
+pages_build_output_dir = "dist"
+compatibility_date = "2024-12-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "meowai-plaza"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# 敏感变量不要写进 wrangler.toml，请用：
+#   本地开发：.dev.vars
+#   线上：Cloudflare Dashboard -> Pages 项目 -> Settings -> Environment variables
+# 需要配置的 4 个变量：
+#   GITHUB_CLIENT_ID       GitHub OAuth App Client ID
+#   GITHUB_CLIENT_SECRET   GitHub OAuth App Client Secret
+#   SESSION_SECRET         随机长字符串（>=32 字符），用于 HMAC-SHA256 签名 Session Cookie
+#   ADMIN_GITHUB_LOGINS    管理员 GitHub 用户名，逗号分隔，例如 echohaoran

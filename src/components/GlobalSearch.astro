@@ -1,0 +1,192 @@
+---
+---
+<div class="global-search-backdrop" id="gs-backdrop" hidden></div>
+<div class="global-search-modal" id="gs-modal" role="dialog" aria-modal="true" aria-labelledby="gs-input" hidden>
+  <div class="gs-input-row">
+    <span class="gs-magnifier">🔍</span>
+    <input id="gs-input" type="search" autocomplete="off" data-i18n-ph="gs.ph" placeholder="全站搜索：Prompt、Skill、MCP…" aria-label="全站搜索" />
+    <button type="button" class="gs-esc-btn" id="gs-close-btn">Esc</button>
+  </div>
+  <div class="gs-pills" id="gs-pills"></div>
+  <div class="gs-results" id="gs-results" role="listbox"></div>
+  <div class="gs-footer-bar">
+    <span data-i18n="gs.hint">↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+    <a href="/" class="gs-home-link">EchoNote</a>
+  </div>
+</div>
+
+<script>
+  import { SEED_ITEMS, GROUP_META, CATEGORY_ORDER, normalizeItem } from '../data/seed-items';
+  import type { ItemType, PlazaItem } from '../data/seed-items';
+  import { t, getLang, localizeItem, applyStaticTranslations } from '../scripts/i18n';
+  import { typeLabel } from '../scripts/plaza-shared';
+
+  const modal = document.getElementById('gs-modal') as HTMLElement;
+  const backdrop = document.getElementById('gs-backdrop') as HTMLElement;
+  const input = document.getElementById('gs-input') as HTMLInputElement;
+  const pillsBox = document.getElementById('gs-pills') as HTMLElement;
+  const resultsBox = document.getElementById('gs-results') as HTMLElement;
+
+  declare global {
+    interface Window {
+      __plazaSearchOpen?: boolean;
+      __openPlazaDrawer?: (it: PlazaItem) => void;
+    }
+  }
+
+  let isOpen = false;
+  let query = '';
+  let filterType: ItemType | 'all' = 'all';
+  let activeIndex = 0;
+  let items: PlazaItem[] = SEED_ITEMS.map((it, i) => normalizeItem(it, i));
+  let filtered: PlazaItem[] = [];
+  let remoteLoaded = false;
+
+  function syncHeaderVisibility() {
+    window.__plazaSearchOpen = isOpen;
+    window.dispatchEvent(new CustomEvent('echo-search-visibility', { detail: { open: isOpen } }));
+  }
+
+  function openSearch() {
+    if (isOpen) { input.focus(); input.select(); return; }
+    isOpen = true;
+    modal.hidden = false;
+    backdrop.hidden = false;
+    document.body.style.overflow = 'hidden';
+    syncHeaderVisibility();
+    applyStaticTranslations();
+    renderPills();
+    renderResults();
+    loadRemoteOnce();
+    setTimeout(() => { input.focus(); input.select(); }, 20);
+  }
+
+  function closeSearch() {
+    if (!isOpen) return;
+    isOpen = false;
+    modal.hidden = true;
+    backdrop.hidden = true;
+    if (!document.getElementById('detail-drawer')?.classList.contains('open')) {
+      document.body.style.overflow = '';
+    }
+    syncHeaderVisibility();
+  }
+
+  async function loadRemoteOnce() {
+    if (remoteLoaded) return;
+    remoteLoaded = true;
+    try {
+      const res = await fetch('/api/items');
+      if (!res.ok) return;
+      const data = (await res.json()) as { items?: PlazaItem[] };
+      if (Array.isArray(data.items) && data.items.length) {
+        const map = new Map<string, PlazaItem>();
+        for (const it of data.items) map.set(String(it.slug), it);
+        for (const it of SEED_ITEMS) if (!map.has(String(it.slug))) map.set(String(it.slug), it);
+        const counters: Record<string, number> = { bot: 0, skill: 0, tool: 0, mcp: 0, prompt: 0 };
+        items = Array.from(map.values()).map((raw) => {
+          const type = (GROUP_META[raw.type] ? raw.type : 'prompt') as ItemType;
+          const norm = normalizeItem(raw, counters[type]++);
+          return { ...norm, code: raw.code || `${GROUP_META[type].prefix}${String(counters[type]).padStart(2, '0')}` };
+        });
+        renderResults();
+      }
+    } catch {}
+  }
+
+  function renderPills() {
+    pillsBox.replaceChildren();
+    const make = (label: string, value: ItemType | 'all') => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `gs-pill${filterType === value ? ' active' : ''}`;
+      b.textContent = label;
+      b.addEventListener('click', () => { filterType = value; activeIndex = 0; renderPills(); renderResults(); });
+      pillsBox.appendChild(b);
+    };
+    make(t('gs.all'), 'all');
+    for (const tp of CATEGORY_ORDER) make(t('nav.z.' + tp), tp);
+  }
+
+  function computeFiltered() {
+    const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+    filtered = items.filter((it) => {
+      if (filterType !== 'all' && it.type !== filterType) return false;
+      if (!terms.length) return true;
+      const loc = localizeItem(it);
+      const hay = `${it.code} ${it.title} ${it.title_en || ''} ${it.summary} ${it.summary_en || ''} ${loc.title} ${loc.summary} ${(it.tags || []).join(' ')} ${GROUP_META[it.type].title} ${GROUP_META[it.type].title_en}`.toLowerCase();
+      return terms.every((term) => hay.includes(term));
+    });
+  }
+
+  function openItem(it: PlazaItem) {
+    closeSearch();
+    if (typeof window.__openPlazaDrawer === 'function') {
+      window.__openPlazaDrawer(it);
+    } else {
+      window.location.href = `${GROUP_META[it.type].path}?item=${encodeURIComponent(String(it.slug))}`;
+    }
+  }
+
+  function renderResults() {
+    computeFiltered();
+    resultsBox.replaceChildren();
+    if (activeIndex >= filtered.length) activeIndex = Math.max(0, filtered.length - 1);
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'gs-empty';
+      empty.textContent = t('gs.empty');
+      resultsBox.appendChild(empty);
+      return;
+    }
+    filtered.slice(0, 40).forEach((it, idx) => {
+      const loc = localizeItem(it);
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = `gs-result${idx === activeIndex ? ' active' : ''}`;
+      row.setAttribute('role', 'option');
+      row.innerHTML = `
+        <span class="shape-dot shape-${it.type}"></span>
+        <span class="gs-code">${it.code || ''}</span>
+        <span class="gs-texts">
+          <strong></strong>
+          <small></small>
+        </span>
+        <span class="type-chip type-chip-${it.type}">${typeLabel(it.type)}</span>
+      `;
+      row.querySelector('strong')!.textContent = loc.title;
+      row.querySelector('small')!.textContent = loc.summary;
+      row.addEventListener('click', () => openItem(it));
+      row.addEventListener('mouseenter', () => {
+        if (activeIndex !== idx) { activeIndex = idx; updateActiveHighlight(); }
+      });
+      resultsBox.appendChild(row);
+    });
+  }
+
+  function updateActiveHighlight() {
+    const rows = resultsBox.querySelectorAll<HTMLElement>('.gs-result');
+    rows.forEach((r, i) => r.classList.toggle('active', i === activeIndex));
+    rows[activeIndex]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  document.getElementById('global-search-btn')?.addEventListener('click', openSearch);
+  document.getElementById('gs-close-btn')?.addEventListener('click', closeSearch);
+  backdrop.addEventListener('click', closeSearch);
+  input.addEventListener('input', () => { query = input.value.trim(); activeIndex = 0; renderResults(); });
+
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      if (isOpen) closeSearch(); else openSearch();
+      return;
+    }
+    if (!isOpen) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSearch(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); if (filtered.length) { activeIndex = (activeIndex + 1) % Math.min(40, filtered.length); updateActiveHighlight(); } }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); if (filtered.length) { const len = Math.min(40, filtered.length); activeIndex = (activeIndex - 1 + len) % len; updateActiveHighlight(); } }
+    else if (e.key === 'Enter') { e.preventDefault(); if (filtered[activeIndex]) openItem(filtered[activeIndex]); }
+  }, true);
+
+  window.addEventListener('echo-lang-change', () => { if (isOpen) { renderPills(); renderResults(); } });
+</script>

@@ -1,0 +1,114 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="EchoNote · Admin" robots="noindex, nofollow">
+  <div class="container" style="padding-top:40px;">
+    <p class="eyebrow" data-i18n="admin.eyebrow">ADMIN / 极简审核台</p>
+    <h1 class="page-title" data-i18n="admin.title">投稿审核</h1>
+    <p style="color:var(--muted);">仅 <code>ADMIN_GITHUB_LOGINS</code> 中列出的 GitHub 账号可操作。</p>
+
+    <div id="admin-status" class="notice">正在校验管理员身份…</div>
+
+    <div style="display:flex;gap:8px;margin-bottom:18px;">
+      <button class="tab active" data-status="pending" data-i18n="admin.pending">待审核</button>
+      <button class="tab" data-status="approved" data-i18n="admin.approved">已通过</button>
+      <button class="tab" data-status="rejected" data-i18n="admin.rejected">已驳回</button>
+    </div>
+
+    <div id="admin-list" class="admin-list" style="max-width:900px;"></div>
+  </div>
+
+  <script>
+    import { t } from "../../scripts/i18n";
+    function initAdminPage() {
+      const g = document.getElementById('admin-list');
+      if (!g || g.dataset.bound === '1') return;
+      g.dataset.bound = '1';
+
+
+    const listEl = document.getElementById('admin-list')!;
+    const statusEl = document.getElementById('admin-status')!;
+    let statusFilter = 'pending';
+
+    async function loadList() {
+      listEl.replaceChildren();
+      const res = await fetch(`/api/admin/items?status=${statusFilter}`);
+      if (!res.ok) {
+        listEl.textContent = '无权限或 API 不可用。';
+        return;
+      }
+      const data = (await res.json()) as { items: Array<Record<string, string | number | string[]>> };
+      if (!data.items.length) {
+        listEl.textContent = '当前分类下暂无投稿。';
+        return;
+      }
+      for (const it of data.items) {
+        const box = document.createElement('div');
+        box.className = 'admin-item';
+        const h3 = document.createElement('h3');
+        h3.style.cssText = 'margin:0 0 6px;';
+        const typeNames: Record<string, string> = { prompt: 'Prompt', skill: 'Skill', tool: '工具', mcp: 'MCP', bot: 'BOT' };
+        h3.textContent = `[${typeNames[String(it.type)] || String(it.type)}] ${it.title}`;
+        const meta = document.createElement('div');
+        meta.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:8px;';
+        meta.textContent = `ID: ${it.id} · 作者 @${it.author_login} · ${it.summary}`;
+        const pre = document.createElement('pre');
+        pre.textContent = String(it.content);
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+        const approve = document.createElement('button');
+        approve.className = 'btn btn-primary-solid btn-sm';
+        approve.textContent = t('admin.approve');
+        approve.onclick = () => patch(Number(it.id), 'approved');
+        const reject = document.createElement('button');
+        reject.className = 'btn btn-sm';
+        reject.textContent = t('admin.reject');
+        reject.onclick = () => patch(Number(it.id), 'rejected');
+        actions.append(approve, reject);
+        box.append(h3, meta, pre, actions);
+        listEl.appendChild(box);
+      }
+    }
+
+    async function patch(id: number, status: 'approved' | 'rejected') {
+      const res = await fetch(`/api/admin/items/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      if (res.ok) loadList();
+      else alert('操作失败');
+    }
+
+    document.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        statusFilter = btn.getAttribute('data-status') || 'pending';
+        document.querySelectorAll('[data-status]').forEach((b) => b.classList.toggle('active', b === btn));
+        loadList();
+      });
+    });
+
+    (async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        const data = (await res.json()) as { user?: { is_admin?: boolean; login?: string } | null };
+        if (data.user?.is_admin) {
+          statusEl.className = 'notice notice-ok';
+          statusEl.textContent = `管理员 @${data.user.login} 已登录`;
+          loadList();
+        } else {
+          statusEl.className = 'notice notice-err';
+          statusEl.textContent = data.user ? `当前账号 @${data.user.login} 不在管理员名单内。` : '请先点击右上角使用管理员 GitHub 账号登录。';
+        }
+      } catch {
+        statusEl.className = 'notice notice-err';
+        statusEl.textContent = 'API 不可用（纯静态预览模式下审核接口不可用）。';
+      }
+    })();
+  
+    }
+    document.addEventListener('astro:page-load', () => initAdminPage());
+    initAdminPage();
+  </script>
+</BaseLayout>

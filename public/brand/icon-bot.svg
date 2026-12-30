@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <title>Bot · Embodied Cat Core Icon</title>
+  <defs>
+    <linearGradient id="b-ti" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8f9fb"/>
+      <stop offset="100%" stop-color="#d8e1eb"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 2H40L46 8V40L40 46H8L2 40V8L8 2Z" fill="url(#b-ti)" stroke="#98a4b5" stroke-width="1.4"/>
+  <!-- Angular embodied Li Hua cat bot chassis -->
+  <path d="M12 18L15 10L21 15H27L33 10L36 18L38 26L34 36H14L10 26L12 18Z" fill="#242933"/>
+  <!-- Forehead M optical sensor -->
+  <path d="M19.5 17.5L21.8 21L24 18.5L26.2 21L28.5 17.5" stroke="#3778e5" stroke-width="1.8" stroke-linecap="square"/>
+  <!-- Cold optical visor -->
+  <path d="M14 25H34L32 30H16L14 25Z" fill="#11151d"/>
+  <rect x="17" y="26.3" width="5" height="2.4" fill="#4ea1d9"/>
+  <rect x="26" y="26.3" width="5" height="2.4" fill="#4ea1d9"/>
+</svg>

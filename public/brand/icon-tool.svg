@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <title>Tools · Machined Actuator Module Icon</title>
+  <defs>
+    <linearGradient id="t-ti" x1="0" y1="0" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8f9fb"/>
+      <stop offset="100%" stop-color="#d8e1eb"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 2H40L46 8V40L40 46H8L2 40V8L8 2Z" fill="url(#t-ti)" stroke="#98a4b5" stroke-width="1.4"/>
+  <path d="M24 10L36 17V31L24 38L12 31V17L24 10Z" fill="#242933" stroke="#3778e5" stroke-width="1.5"/>
+  <path d="M18.5 20L14.5 24L18.5 28M29.5 20L33.5 24L29.5 28M25.5 18.5L22.5 29.5" stroke="#4ea1d9" stroke-width="2" stroke-linecap="square"/>
+</svg>

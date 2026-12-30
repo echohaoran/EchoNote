@@ -1,0 +1,171 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SEED_ITEMS, GROUP_META, TYPE_LABELS, normalizeItem, type ItemType } from '../data/seed-items';
+
+interface Props { type: ItemType; }
+const { type } = Astro.props;
+const meta = GROUP_META[type];
+const idxNum = String(['bot', 'skill', 'tool', 'mcp', 'prompt'].indexOf(type) + 1).padStart(2, '0');
+const initialItems = SEED_ITEMS.filter((i) => i.type === type).map((it, idx) => normalizeItem(it, idx));
+const TITLE_MAP: Record<ItemType, string> = {
+  bot: 'EchoNote · Bots', skill: 'EchoNote · Skills', tool: 'EchoNote · Tools', mcp: 'EchoNote · Mcps', prompt: 'EchoNote · Prompts',
+};
+const pageDesc = `${meta.desc} 共收录 ${initialItems.length} 条实测精选，支持一键复制、变量高亮与验收说明。`;
+const zhTitle = TYPE_LABELS[type];
+---
+<BaseLayout title={TITLE_MAP[type]} description={pageDesc} activeSection={type} collectionItems={initialItems}>
+  <div class="container cat-page-wrap" id="cat-page-root" data-cat-type={type}>
+    <section class="cat-min-head">
+      <div class="cat-min-text">
+        <p class="cat-eyebrow-mono">{idxNum} // {type.toUpperCase()}</p>
+        <h1 class="cat-min-h1"><span id="cat-hero-title">{zhTitle}</span></h1>
+        <div class="cat-yellow-bar"></div>
+        <p class="cat-min-desc" id="cat-hero-desc">{meta.longDesc}</p>
+      </div>
+      <div class="cat-min-actions">
+        <a class="hg-cta-outline" href={`/submit/?type=${type}`} data-i18n="cat.submitThis">+ 投稿此类</a>
+        <a class="hg-text-link" href={`/?focus=${type}`} data-i18n="cat.focus3d">在 3D 书页看这区 ↑</a>
+      </div>
+    </section>
+
+    <div class="cat-filter-row">
+      <div class="search-box">
+        <input id="cat-search" type="search" data-i18n-ph="cat.searchPh" placeholder="搜索本分类：关键词…" aria-label="搜索本分类精选" />
+      </div>
+      <button class="cat-feat-min" id="cat-feat" type="button" data-i18n="cat.onlyFeat">只看精选</button>
+    </div>
+    <div class="cat-tag-row" id="cat-tags"></div>
+
+    <div class="cat-result-line">
+      <span id="cat-showing"></span>
+      <span class="cat-total-hint"><span id="cat-total">{initialItems.length}</span> 条精选</span>
+    </div>
+
+    <div class="card-grid cat-card-grid" id="cat-grid"></div>
+    <div class="empty-state" id="cat-empty" hidden data-i18n="cat.empty">没有找到匹配的精选，换个关键词或清除标签筛选试试？</div>
+  </div>
+
+  <script>
+    import { SEED_ITEMS, GROUP_META, normalizeItem } from '../data/seed-items';
+    import type { ItemType, PlazaItem } from '../data/seed-items';
+    import { renderItemCard, initDetailDrawer } from '../scripts/plaza-shared';
+    import { t, getLang, localizeItem } from '../scripts/i18n';
+
+    const PATH_TO_TYPE: Record<string, ItemType> = {
+      '/bots/': 'bot', '/bots': 'bot', '/skills/': 'skill', '/skills': 'skill',
+      '/tools/': 'tool', '/tools': 'tool', '/mcps/': 'mcp', '/mcps': 'mcp',
+      '/prompts/': 'prompt', '/prompts': 'prompt',
+    };
+    let cleanupFn: (() => void) | null = null;
+
+    function initCategoryPage() {
+      if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+      const root = document.getElementById('cat-page-root');
+      if (!root || !root.isConnected) return;
+      const catType = PATH_TO_TYPE[window.location.pathname];
+      if (!catType) return;
+      const meta = GROUP_META[catType];
+      const drawer = initDetailDrawer();
+      const ac = new AbortController();
+      let items: PlazaItem[] = SEED_ITEMS.filter((i) => i.type === catType).map((it, idx) => normalizeItem(it, idx));
+      let query = '', onlyFeatured = false, activeTag = '', autoOpened = false, alive = true;
+
+      const $ = (id: string) => document.getElementById(id) as HTMLElement;
+
+      function allTags(): string[] {
+        const s = new Set<string>();
+        for (const it of items) (it.tags || []).forEach((tag) => s.add(tag));
+        return Array.from(s);
+      }
+      function renderTags() {
+        const box = $('cat-tags');
+        if (!box) return;
+        box.replaceChildren();
+        const mk = (label: string, value: string) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = `cat-tag-pill${activeTag === value ? ' active' : ''}`;
+          b.textContent = label;
+          b.addEventListener('click', () => { activeTag = value; renderTags(); renderGrid(); }, { signal: ac.signal });
+          box.appendChild(b);
+        };
+        mk(t('cat.allTags'), '');
+        allTags().forEach((tag) => mk(tag, tag));
+      }
+      function filteredItems() {
+        const q = query.toLowerCase();
+        return items.filter((it) => {
+          if (onlyFeatured && !it.featured) return false;
+          if (activeTag && !(it.tags || []).includes(activeTag)) return false;
+          if (!q) return true;
+          const loc = localizeItem(it);
+          return `${it.code} ${loc.title} ${loc.summary} ${it.title} ${it.summary} ${(it.tags || []).join(' ')} ${it.content}`.toLowerCase().includes(q);
+        });
+      }
+      function renderGrid() {
+        if (!alive) return;
+        const list = filteredItems(), grid = $('cat-grid');
+        if (!grid) return;
+        grid.replaceChildren();
+        ($('cat-empty') as HTMLElement).hidden = list.length > 0;
+        $('cat-total').textContent = String(items.length);
+        $('cat-showing').textContent = getLang() === 'en' ? `Showing ${list.length} of ${items.length}` : `显示 ${list.length} / ${items.length}`;
+        for (const it of list) grid.appendChild(renderItemCard(it, (chosen) => drawer.openDrawer(chosen, list)));
+      }
+      function renderHero() {
+        const en = getLang() === 'en';
+        $('cat-hero-title').textContent = en ? meta.title_en : meta.title.replace(' 技能包', '').replace(' 提示词', '');
+        if (!en && catType === 'bot') $('cat-hero-title').textContent = 'BOT 机器人';
+        if (!en && catType === 'mcp') $('cat-hero-title').textContent = 'MCP 服务';
+        $('cat-hero-desc').textContent = en ? meta.desc_en : meta.longDesc;
+      }
+
+      $('cat-search').addEventListener('input', (e) => { query = (e.target as HTMLInputElement).value.trim(); renderGrid(); }, { signal: ac.signal });
+      $('cat-feat').addEventListener('click', () => {
+        onlyFeatured = !onlyFeatured;
+        $('cat-feat').classList.toggle('active', onlyFeatured);
+        renderGrid();
+      }, { signal: ac.signal });
+      window.addEventListener('echo-lang-change', () => { if (alive) { renderHero(); renderTags(); renderGrid(); } }, { signal: ac.signal });
+
+      (window as unknown as { __openPlazaDrawer?: (it: PlazaItem) => void }).__openPlazaDrawer = (it: PlazaItem) => drawer.openDrawer(it, items);
+
+      renderHero(); renderTags(); renderGrid();
+
+      function tryAutoOpen() {
+        if (autoOpened) return;
+        const slug = new URLSearchParams(window.location.search).get('item');
+        if (!slug) return;
+        const found = items.find((it) => String(it.slug) === slug);
+        if (found) { autoOpened = true; drawer.openDrawer(found, items); }
+      }
+      tryAutoOpen();
+
+      (async () => {
+        try {
+          const res = await fetch('/api/items?type=' + catType);
+          if (!res.ok || !alive) return;
+          const data = (await res.json()) as { items?: PlazaItem[]; source?: string };
+          if (Array.isArray(data.items) && data.items.length && data.source === 'd1' && alive) {
+            const map = new Map<string, PlazaItem>();
+            for (const it of items) map.set(String(it.slug), it);
+            for (const raw of data.items) if (!map.has(String(raw.slug))) map.set(String(raw.slug), raw);
+            let idx = items.length;
+            items = Array.from(map.values()).map((raw) => raw.code ? normalizeItem(raw) : normalizeItem(raw, idx++));
+            renderTags(); renderGrid();
+          }
+        } catch {}
+        if (alive) tryAutoOpen();
+      })();
+
+      cleanupFn = () => {
+        alive = false; ac.abort();
+        const w = window as unknown as { __openPlazaDrawer?: unknown };
+        if (w.__openPlazaDrawer) delete w.__openPlazaDrawer;
+      };
+    }
+
+    document.addEventListener('astro:before-swap', () => { if (cleanupFn) { cleanupFn(); cleanupFn = null; } });
+    document.addEventListener('astro:page-load', () => initCategoryPage());
+    initCategoryPage();
+  </script>
+</BaseLayout>

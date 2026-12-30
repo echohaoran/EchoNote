@@ -1,0 +1,44 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE_LINKS, MEDIA_LINKS } from '../data/site-links';
+---
+
+<BaseLayout
+  title="EchoNote · Links"
+  description="汪多多是只猫（EchoHaoRan）的个人主站、EchoBlog 博客、小红书与微信公众号 AI 喵实验室，以及 GitHub / Gitee / CNB 代码主页导航。"
+  activeSection="links"
+>
+  <div class="container" style="padding-top:36px;">
+    <p class="eyebrow" data-i18n="links.eyebrow">LINKS / 友链与媒体矩阵</p>
+    <h1 class="page-title" data-i18n="links.title">在这里找到我和我的其他站点</h1>
+    <p style="color:var(--muted);max-width:680px;margin:0 0 26px;" data-i18n="links.desc">从 EchoNote 出发，去主站认识我、去博客看深度教程与视频文案，或在各大平台关注「AI 喵实验室」。</p>
+
+    <section aria-label="我的其他站点" style="margin-bottom:32px;">
+      <div class="section-head"><h2 data-i18n="links.sites">🏠 我的其他站点</h2><p data-i18n="links.sitesSub">三站互链，教程与工具配套更新</p></div>
+      <div class="links-grid">
+        {SITE_LINKS.map((l) => (
+          <a class="friend-card" href={l.url} target="_blank" rel="noopener noreferrer">
+            <div class="friend-top"><span class="type-chip type-chip-prompt">{l.badge}</span><span class="friend-arrow">↗</span></div>
+            <h3>{l.name}</h3>
+            <p>{l.desc}</p>
+            <span class="friend-url">{l.url.replace(/^https?:\/\//, '')}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section aria-label="个人媒体与代码主页">
+      <div class="section-head"><h2 data-i18n="links.media">📡 个人媒体与代码主页</h2><p data-i18n="links.mediaSub">关注 AI 喵实验室，或围观我的开源仓库</p></div>
+      <div class="links-grid links-grid-3">
+        {MEDIA_LINKS.map((l) => (
+          <a class="friend-card" href={l.url} target="_blank" rel="noopener noreferrer">
+            <div class="friend-top"><span class="type-chip type-chip-bot">{l.badge}</span><span class="friend-arrow">↗</span></div>
+            <h3>{l.name}</h3>
+            <p>{l.desc}</p>
+            <span class="friend-url">{l.url.replace(/^https?:\/\//, '')}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</BaseLayout>

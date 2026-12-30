@@ -1,0 +1,50 @@
+---
+---
+<div class="toast" id="toast" role="status" aria-live="polite">已复制到剪贴板 ✓</div>
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="detail-drawer" id="detail-drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+  <div class="drawer-scroll">
+    <div class="drawer-top">
+      <div class="avatar-shape" id="drawer-avatar"></div>
+      <div class="drawer-top-text">
+        <div class="drawer-eyebrow" id="drawer-eyebrow"></div>
+        <h2 class="drawer-title" id="drawer-title"></h2>
+      </div>
+      <button class="drawer-close" id="drawer-close" type="button" aria-label="关闭详情">×</button>
+    </div>
+    <p class="drawer-summary" id="drawer-summary"></p>
+
+    <div class="meta-grid">
+      <div class="meta-box"><span class="mk" data-i18n="d.diff">上手难度</span><span class="mv diff-dots" id="meta-diff"></span></div>
+      <div class="meta-box"><span class="mk" data-i18n="d.type">分类</span><span class="mv" id="meta-type"></span></div>
+      <div class="meta-box"><span class="mk" data-i18n="d.scenario">适用场景</span><span class="mv" id="meta-scenario"></span></div>
+      <div class="meta-box"><span class="mk" data-i18n="d.author">作者</span><span class="mv" id="meta-author"></span></div>
+    </div>
+
+    <div class="prep-box">
+      <h4 data-i18n="d.prep">📋 使用前准备 / 适用说明</h4>
+      <p id="drawer-prep"></p>
+    </div>
+
+    <div class="step-head-row">
+      <h4 class="step-label"><span class="step-pill-num">1</span> <span data-i18n="d.step1">一键复制内容</span> <span class="step-sub-hint" data-i18n="d.step1Hint">（替换黄色高亮占位符）</span></h4>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="drawer-copies-inline"><span data-i18n="d.copiesPrefix">🔥 累计</span> <span data-copy-count-inline id="drawer-copies-num">0</span> <span data-i18n="d.copiesSuffix">次复制</span></span>
+        <button class="copy-pill" id="drawer-copy" type="button" data-i18n="btn.copy">复制内容</button>
+      </div>
+    </div>
+    <pre class="code-box" id="drawer-code"></pre>
+
+    <div class="verify-box">
+      <h4><span class="step-pill-num step-pill-green">2</span> <span data-i18n="d.step2">验收 / 效果验证</span></h4>
+      <p id="drawer-verify"></p>
+      <a class="drawer-ext-link" id="drawer-url" href="#" target="_blank" rel="noopener noreferrer" hidden data-i18n="d.extLink">查看原文 / 相关文档 ↗</a>
+    </div>
+  </div>
+
+  <div class="drawer-nav">
+    <button id="drawer-prev" type="button" data-i18n="d.prev">‹ 上一条</button>
+    <span class="nav-pos" id="drawer-pos"></span>
+    <button id="drawer-next" type="button" data-i18n="d.next">下一条 ›</button>
+  </div>
+</aside>
