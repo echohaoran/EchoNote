@@ -25,7 +25,7 @@ export function GET() {
     ...SITE_LINKS.map((l) => `- ${l.name}：${l.url}`),
     ...MEDIA_LINKS.map((l) => `- ${l.name}：${l.url} — ${l.desc}`),
     '',
-    `## 全部精选条目（共 ${items.length} 条，5 类各 4 条，全部免费）`,
+    `## 全部精选条目（共 ${items.length} 条：Bot ${items.filter((i) => i.type === 'bot').length} 条、Skill ${items.filter((i) => i.type === 'skill').length} 条、工具 ${items.filter((i) => i.type === 'tool').length} 条、MCP ${items.filter((i) => i.type === 'mcp').length} 条、Prompt ${items.filter((i) => i.type === 'prompt').length} 条，全部免费）`,
     '',
     '复制说明：访问对应分类子页，点击卡片打开右侧详情抽屉，点击「复制内容 / Copy」即可复制完整正文；正文中的 {{变量}} 为需要用户替换的占位符，抽屉内附验收标准。',
     '',

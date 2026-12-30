@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { SEED_ITEMS, GROUP_META, TYPE_LABELS, normalizeItem, type ItemType } from '../data/seed-items';
+import { BOT_GROUP_ORDER, BOT_GROUP_LABELS_EN } from '../data/bot-items';
 
 interface Props { type: ItemType; }
 const { type } = Astro.props;
@@ -71,6 +72,9 @@ const zhTitle = TYPE_LABELS[type];
       </div>
       <button class="cat-feat-min" id="cat-feat" type="button" data-i18n="cat.onlyFeat">只看精选</button>
     </div>
+    {type === 'bot' && (
+      <div class="bot-group-row" id="bot-group-row" role="tablist" aria-label="Bot 分类筛选"></div>
+    )}
     <div class="cat-tag-row" id="cat-tags"></div>
 
     <div class="cat-result-line">
@@ -80,11 +84,15 @@ const zhTitle = TYPE_LABELS[type];
 
     <div class="card-grid cat-card-grid" id="cat-grid"></div>
     <div class="empty-state" id="cat-empty" hidden data-i18n="cat.empty">没有找到匹配的精选，换个关键词或清除标签筛选试试？</div>
+    {type === 'bot' && (
+      <nav class="bot-pager" id="bot-pager" aria-label="分页导航"></nav>
+    )}
   </div>
 
   <script>
     import { SEED_ITEMS, GROUP_META, normalizeItem } from '../data/seed-items';
     import type { ItemType, PlazaItem } from '../data/seed-items';
+    import { BOT_GROUP_ORDER, BOT_GROUP_LABELS_EN, type BotGroup } from '../data/bot-items';
     import { renderItemCard, initDetailDrawer } from '../scripts/plaza-shared';
     import { t, getLang, localizeItem } from '../scripts/i18n';
 
@@ -93,6 +101,8 @@ const zhTitle = TYPE_LABELS[type];
       '/tools/': 'tool', '/tools': 'tool', '/mcps/': 'mcp', '/mcps': 'mcp',
       '/prompts/': 'prompt', '/prompts': 'prompt',
     };
+    const PAGE_SIZE = 24;
+    const TAG_PREVIEW_COUNT = 28;
     let cleanupFn: (() => void) | null = null;
 
     function initCategoryPage() {
@@ -105,48 +115,143 @@ const zhTitle = TYPE_LABELS[type];
       const drawer = initDetailDrawer();
       const ac = new AbortController();
       let items: PlazaItem[] = SEED_ITEMS.filter((i) => i.type === catType).map((it, idx) => normalizeItem(it, idx));
-      let query = '', onlyFeatured = false, activeTag = '', autoOpened = false, alive = true;
+      let query = '', onlyFeatured = false, activeTag = '', activeGroup = '', currentPage = 1;
+      let showAllTags = false, autoOpened = false, alive = true;
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
+      const itemGroup = (it: PlazaItem) => it.group || '原创精选';
 
-      function allTags(): string[] {
+      function scopedItems(): PlazaItem[] {
+        return catType === 'bot' && activeGroup
+          ? items.filter((it) => itemGroup(it) === activeGroup)
+          : items;
+      }
+      function allTags(): { tag: string; count: number }[] {
         const s = new Set<string>();
-        for (const it of items) (it.tags || []).forEach((tag) => s.add(tag));
-        return Array.from(s);
+        for (const it of scopedItems()) (it.tags || []).forEach((tag) => s.add(tag));
+        return Array.from(s).sort((a, b) => {
+          const ai = BOT_GROUP_ORDER.indexOf(a as BotGroup);
+          const bi = BOT_GROUP_ORDER.indexOf(b as BotGroup);
+          if (ai !== -1 || bi !== -1) return ai === -1 ? 1 : bi === -1 ? -1 : ai - bi;
+          return a.localeCompare(b, 'zh');
+        }).map((tag) => ({ tag, count: scopedItems().filter((it) => (it.tags || []).includes(tag)).length }));
+      }
+      function renderGroupTabs() {
+        if (catType !== 'bot') return;
+        const box = $('bot-group-row');
+        if (!box) return;
+        box.replaceChildren();
+        const en = getLang() === 'en';
+        const mk = (label: string, value: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', activeGroup === value ? 'true' : 'false');
+          b.className = `bot-group-pill${activeGroup === value ? ' active' : ''}`;
+          b.textContent = label;
+          b.addEventListener('click', () => {
+            activeGroup = value;
+            activeTag = '';
+            currentPage = 1;
+            renderGroupTabs();
+            renderTags();
+            renderGrid();
+          }, { signal: ac.signal });
+          box.appendChild(b);
+        };
+        mk(en ? 'All Bots' : '全部', '');
+        BOT_GROUP_ORDER.forEach((g) => {
+          const count = items.filter((it) => itemGroup(it) === g).length;
+          mk(`${en ? BOT_GROUP_LABELS_EN[g] : g} (${count})`, g);
+        });
       }
       function renderTags() {
         const box = $('cat-tags');
         if (!box) return;
         box.replaceChildren();
-        const mk = (label: string, value: string) => {
+        const en = getLang() === 'en';
+        const mk = (label: string, value: string, extraClass = '') => {
           const b = document.createElement('button');
-          b.type = 'button'; b.className = `cat-tag-pill${activeTag === value ? ' active' : ''}`;
+          b.type = 'button'; b.className = `cat-tag-pill${activeTag === value && !extraClass ? ' active' : ''} ${extraClass}`.trim();
           b.textContent = label;
-          b.addEventListener('click', () => { activeTag = value; renderTags(); renderGrid(); }, { signal: ac.signal });
+          b.addEventListener('click', () => {
+            if (extraClass) {
+              showAllTags = !showAllTags;
+            } else {
+              activeTag = activeTag === value ? '' : value;
+              currentPage = 1;
+            }
+            renderTags();
+            renderGrid();
+          }, { signal: ac.signal });
           box.appendChild(b);
         };
         mk(t('cat.allTags'), '');
-        allTags().forEach((tag) => mk(tag, tag));
+        const tags = allTags();
+        const visible = showAllTags ? tags : tags.slice(0, TAG_PREVIEW_COUNT);
+        visible.forEach(({ tag, count }) => mk(`${tag} ${count}`, tag));
+        if (tags.length > TAG_PREVIEW_COUNT) {
+          mk(showAllTags ? (en ? 'Show fewer ↑' : `收起标签 ↑`) : (en ? `All tags (${tags.length}) ↓` : `展开全部标签（${tags.length}）↓`), '', 'tag-more-pill');
+        }
       }
       function filteredItems() {
         const q = query.toLowerCase();
-        return items.filter((it) => {
+        return scopedItems().filter((it) => {
           if (onlyFeatured && !it.featured) return false;
           if (activeTag && !(it.tags || []).includes(activeTag)) return false;
           if (!q) return true;
           const loc = localizeItem(it);
-          return `${it.code} ${loc.title} ${loc.summary} ${it.title} ${it.summary} ${(it.tags || []).join(' ')} ${it.content}`.toLowerCase().includes(q);
+          return `${it.code} ${loc.title} ${loc.summary} ${it.title} ${it.title_en || ''} ${it.summary} ${it.summary_en || ''} ${(it.tags || []).join(' ')} ${it.content}`.toLowerCase().includes(q);
         });
       }
       function renderGrid() {
         if (!alive) return;
         const list = filteredItems(), grid = $('cat-grid');
         if (!grid) return;
+        const isBot = catType === 'bot';
+        const totalPages = isBot ? Math.max(1, Math.ceil(list.length / PAGE_SIZE)) : 1;
+        if (currentPage > totalPages) currentPage = totalPages;
+        const pageList = isBot ? list.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE) : list;
         grid.replaceChildren();
         ($('cat-empty') as HTMLElement).hidden = list.length > 0;
         $('cat-total').textContent = String(items.length);
-        $('cat-showing').textContent = getLang() === 'en' ? `Showing ${list.length} of ${items.length}` : `显示 ${list.length} / ${items.length}`;
-        for (const it of list) grid.appendChild(renderItemCard(it, (chosen) => drawer.openDrawer(chosen, list)));
+        $('cat-showing').textContent = getLang() === 'en'
+          ? (isBot ? `Showing ${pageList.length} of ${list.length} matching (page ${currentPage}/${totalPages})` : `Showing ${list.length} of ${items.length}`)
+          : (isBot ? `本页 ${pageList.length} 条 · 共 ${list.length} 条匹配（第 ${currentPage}/${totalPages} 页）` : `显示 ${list.length} / ${items.length}`);
+        for (const it of pageList) grid.appendChild(renderItemCard(it, (chosen) => drawer.openDrawer(chosen, list)));
+        renderPager(totalPages);
+      }
+      function renderPager(totalPages: number) {
+        const pager = $('bot-pager');
+        if (!pager || catType !== 'bot') return;
+        pager.replaceChildren();
+        if (totalPages <= 1) return;
+        const en = getLang() === 'en';
+        const mkBtn = (label: string, page: number, disabled: boolean, active = false) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `bot-page-btn${active ? ' active' : ''}`;
+          b.textContent = label;
+          b.disabled = disabled;
+          b.addEventListener('click', () => {
+            if (page < 1 || page > totalPages || page === currentPage) return;
+            currentPage = page;
+            renderGrid();
+            document.getElementById('bot-group-row')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, { signal: ac.signal });
+          pager.appendChild(b);
+        };
+        mkBtn(en ? '‹ Prev' : '‹ 上一页', currentPage - 1, currentPage === 1);
+        const nums: (number | '…')[] = [];
+        for (let p = 1; p <= totalPages; p++) {
+          if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2) nums.push(p);
+          else if (nums[nums.length - 1] !== '…') nums.push('…');
+        }
+        for (const n of nums) {
+          if (n === '…') mkBtn('…', -1, true);
+          else mkBtn(String(n), n, false, n === currentPage);
+        }
+        mkBtn(en ? 'Next ›' : '下一页 ›', currentPage + 1, currentPage === totalPages);
       }
       function renderHero() {
         const en = getLang() === 'en';
@@ -156,17 +261,22 @@ const zhTitle = TYPE_LABELS[type];
         $('cat-hero-desc').textContent = en ? meta.desc_en : meta.longDesc;
       }
 
-      $('cat-search').addEventListener('input', (e) => { query = (e.target as HTMLInputElement).value.trim(); renderGrid(); }, { signal: ac.signal });
+      $('cat-search').addEventListener('input', (e) => { query = (e.target as HTMLInputElement).value.trim(); currentPage = 1; renderGrid(); }, { signal: ac.signal });
       $('cat-feat').addEventListener('click', () => {
         onlyFeatured = !onlyFeatured;
+        currentPage = 1;
         $('cat-feat').classList.toggle('active', onlyFeatured);
         renderGrid();
       }, { signal: ac.signal });
-      window.addEventListener('echo-lang-change', () => { if (alive) { renderHero(); renderTags(); renderGrid(); } }, { signal: ac.signal });
+      window.addEventListener('echo-lang-change', () => { if (alive) { renderHero(); renderGroupTabs(); renderTags(); renderGrid(); } }, { signal: ac.signal });
 
       (window as unknown as { __openPlazaDrawer?: (it: PlazaItem) => void }).__openPlazaDrawer = (it: PlazaItem) => drawer.openDrawer(it, items);
 
-      renderHero(); renderTags(); renderGrid();
+      const initialGroup = new URLSearchParams(window.location.search).get('group');
+      if (catType === 'bot' && initialGroup && (BOT_GROUP_ORDER as readonly string[]).includes(initialGroup)) {
+        activeGroup = initialGroup;
+      }
+      renderHero(); renderGroupTabs(); renderTags(); renderGrid();
 
       // EchoNote MCP 一键接入面板（仅 /mcps/ 页面存在）
       const mcpHub = document.getElementById('echonote-mcp-hub');
@@ -248,10 +358,10 @@ const zhTitle = TYPE_LABELS[type];
           if (Array.isArray(data.items) && data.items.length && data.source === 'd1' && alive) {
             const map = new Map<string, PlazaItem>();
             for (const it of items) map.set(String(it.slug), it);
-            for (const raw of data.items) if (!map.has(String(raw.slug))) map.set(String(raw.slug), raw);
+            for (const raw of data.items) if (!map.has(String(raw.slug))) map.set(String(raw.slug), { ...raw, group: raw.group || '社区投稿' });
             let idx = items.length;
             items = Array.from(map.values()).map((raw) => raw.code ? normalizeItem(raw) : normalizeItem(raw, idx++));
-            renderTags(); renderGrid();
+            renderGroupTabs(); renderTags(); renderGrid();
           }
         } catch {}
         if (alive) tryAutoOpen();

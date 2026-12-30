@@ -85,13 +85,19 @@ function formatItemMarkdown(it: PlazaItem): string {
 
 function findItem(items: PlazaItem[], ref: string): PlazaItem | undefined {
   const key = ref.trim().toLowerCase();
-  return items.find(
-    (it) =>
-      String(it.slug).toLowerCase() === key ||
-      String(it.code).toLowerCase() === key ||
-      String(it.id).toLowerCase() === key ||
-      it.title.toLowerCase() === key,
+  const bySlugOrId = items.find(
+    (it) => String(it.slug).toLowerCase() === key || String(it.id).toLowerCase() === key || it.title.toLowerCase() === key,
   );
+  if (bySlugOrId) return bySlugOrId;
+  const colon = key.indexOf(':');
+  if (colon > 0) {
+    const t = key.slice(0, colon);
+    const code = key.slice(colon + 1);
+    return items.find((it) => it.type === t && String(it.code).toLowerCase() === code);
+  }
+  const codeMatches = items.filter((it) => String(it.code).toLowerCase() === key);
+  if (codeMatches.length > 1) return codeMatches.find((it) => it.type !== 'bot') || codeMatches[0];
+  return codeMatches[0];
 }
 
 const TOOLS = [
@@ -123,7 +129,7 @@ const TOOLS = [
   },
   {
     name: 'get_item',
-    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, S01, T01, M01, P01), or id.',
+    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, P01, or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP/Tool codes), or id.',
     inputSchema: {
       type: 'object',
       properties: {
