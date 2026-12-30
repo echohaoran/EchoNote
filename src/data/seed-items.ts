@@ -1,5 +1,6 @@
 export type ItemType = 'prompt' | 'skill' | 'tool' | 'mcp' | 'bot';
 import { BOT_ITEMS } from './bot-items';
+import { PROMPT_GALLERY_PLAZA_ITEMS } from './prompt-gallery';
 
 import { PUBLIC_MCP_PLAZA_ITEMS } from './public-mcps.ts';
 import { EXTERNAL_SKILLS, type ExternalSkillRecord } from './skills-external-data';
@@ -793,6 +794,7 @@ description: 面对 Linux 服务器进程崩溃、端口不通、CPU/内存/磁�
 ];
 
 // Merge 112 platform-agnostic bot presets after original B01–B04 so 3D book preview keeps original picks first.
+SEED_ITEMS.push(...PROMPT_GALLERY_PLAZA_ITEMS);
 SEED_ITEMS.push(...BOT_ITEMS);
 
 // Merge 859 external community skills (skills.sh + ClawHub) after original S01–S04.
