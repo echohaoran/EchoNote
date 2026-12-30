@@ -1,6 +1,7 @@
 import type { Env } from './_lib/types';
 import { parseTags } from './_lib/http';
 import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items';
+import { EXTERNAL_SKILLS } from '../src/data/skills-catalog';
 
 const VALID_TYPES = new Set<ItemType>(['bot', 'skill', 'tool', 'mcp', 'prompt']);
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -21,21 +22,26 @@ function jsonResp(body: unknown, status = 200): Response {
 
 async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'seed' | 'seed+d1' }> {
   const bySlug = new Map<string, PlazaItem>();
-  SEED_ITEMS.forEach((raw, idx) => {
-    const it = normalizeItem(raw, idx);
+  const seedUrls = new Set<string>();
+  const allSeeds: PlazaItem[] = SEED_ITEMS.map((raw, idx) => normalizeItem(raw, idx));
+  allSeeds.forEach((it) => {
     bySlug.set(String(it.slug), it);
+    if (it.url) seedUrls.add(String(it.url));
   });
+  for (const it of allSeeds) if (it.type === 'skill' && it.url) seedUrls.add(String(it.url));
 
   if (env.DB) {
     try {
       const { results } = await env.DB.prepare(
         `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
-         FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 300`,
+         FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
       ).all();
       let added = 0;
       for (const row of (results || []) as Record<string, unknown>[]) {
         const slug = String(row.slug || '');
         if (!slug || bySlug.has(slug)) continue;
+        const rowUrl = row.url ? String(row.url) : '';
+        if (rowUrl && seedUrls.has(rowUrl)) continue;
         bySlug.set(
           slug,
           normalizeItem(
@@ -57,7 +63,7 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
         );
         added++;
       }
-      if (added > 0) return { items: Array.from(bySlug.values()), source: 'seed+d1' };
+      return { items: Array.from(bySlug.values()), source: added > 0 ? 'seed+d1' : 'seed' };
     } catch {
       // D1 unavailable or unmigrated: stay on built-in seed items
     }
@@ -76,6 +82,9 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];
   if (it.url) lines.push(`- Reference: ${it.url}`);
+  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0 && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))) {
+    lines.push('- Risk Notice: Third-party community skill. Review source, permissions and network behavior before installing. Do not pass secrets without auditing.');
+  }
   if (it.prep) lines.push('', '## Before You Start', it.prep);
   lines.push('', '## Content', it.type === 'mcp' ? '```json\n' + it.content + '\n```' : '```\n' + it.content + '\n```');
   if (it.verify) lines.push('', '## Verification', it.verify);
@@ -85,13 +94,27 @@ function formatItemMarkdown(it: PlazaItem): string {
 
 function findItem(items: PlazaItem[], ref: string): PlazaItem | undefined {
   const key = ref.trim().toLowerCase();
-  return items.find(
-    (it) =>
-      String(it.slug).toLowerCase() === key ||
-      String(it.code).toLowerCase() === key ||
-      String(it.id).toLowerCase() === key ||
-      it.title.toLowerCase() === key,
+  const colonIdx = key.indexOf(':');
+  if (colonIdx > 0) {
+    const t = key.slice(0, colonIdx).trim();
+    const code = key.slice(colonIdx + 1).trim();
+    if (VALID_TYPES.has(t as ItemType)) {
+      return items.find((it) => it.type === t && String(it.code).toLowerCase() === code);
+    }
+  }
+  const bySlugOrId = items.find(
+    (it) => String(it.slug).toLowerCase() === key || String(it.id).toLowerCase() === key || it.title.toLowerCase() === key,
   );
+  if (bySlugOrId) return bySlugOrId;
+  const colon = key.indexOf(':');
+  if (colon > 0) {
+    const t = key.slice(0, colon);
+    const code = key.slice(colon + 1);
+    return items.find((it) => it.type === t && String(it.code).toLowerCase() === code);
+  }
+  const codeMatches = items.filter((it) => String(it.code).toLowerCase() === key);
+  if (codeMatches.length > 1) return codeMatches.find((it) => it.type !== 'bot') || codeMatches[0];
+  return codeMatches[0];
 }
 
 const TOOLS = [
@@ -123,7 +146,7 @@ const TOOLS = [
   },
   {
     name: 'get_item',
-    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, S01, T01, M01, P01), or id.',
+    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, P01, or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP/Tool codes), or id.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -196,6 +219,7 @@ async function handleRpc(msg: JsonRpcReq, env: Env): Promise<Record<string, unkn
       const summary = list.map((it) => ({
         code: it.code, slug: it.slug, type: it.type, title: it.title,
         title_en: it.title_en, summary: it.summary, tags: it.tags, featured: Boolean(it.featured),
+        ...(it.url && it.type === 'skill' && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || '')) ? { origin_url: it.url, third_party: true } : {}),
       }));
       return ok({ content: [{ type: 'text', text: JSON.stringify({ source, count: summary.length, items: summary }, null, 2) }] });
     }

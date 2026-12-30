@@ -1,0 +1,844 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { GROUP_META } from '../data/seed-items';
+import { SKILL_CATALOG, SKILL_SOURCE_META, SKILL_CATEGORY_OPTIONS } from '../data/skills-catalog';
+import '../styles/skills-page.css';
+
+const meta = GROUP_META.skill;
+const originalCount = SKILL_CATALOG.filter((s) => s.origin === 'original').length;
+const ssCount = SKILL_CATALOG.filter((s) => s.origin === 'skills.sh').length;
+const chCount = SKILL_CATALOG.filter((s) => s.origin === 'clawhub').length;
+const externalCount = ssCount + chCount;
+const pageDesc = `Skill 技能包目录：收录 EchoNote 原创 ${originalCount} 个与来自 skills.sh、ClawHub 的 ${externalCount} 个社区技能公开索引（仅元数据，附来源与风险提示）。`;
+
+// Cap JSON-LD item list to first 40 to keep HTML size reasonable
+const schemaItems = SKILL_CATALOG.slice(0, 40);
+---
+<BaseLayout title="EchoNote · Skills" description={pageDesc} activeSection="skill" collectionItems={schemaItems}>
+  <div class="container cat-page-wrap sk-page" id="cat-page-root" data-cat-type="skill">
+    <section class="cat-min-head">
+      <div class="cat-min-text">
+        <p class="cat-eyebrow-mono">02 // SKILL DIRECTORY</p>
+        <h1 class="cat-min-h1"><span id="cat-hero-title">Skill 技能包</span></h1>
+        <div class="cat-yellow-bar"></div>
+        <p class="cat-min-desc" id="cat-hero-desc">{meta.longDesc}</p>
+      </div>
+      <div class="cat-min-actions">
+        <a class="hg-cta-outline" href="/submit/?type=skill" data-i18n="cat.submitThis">+ 投稿此类</a>
+        <a class="hg-text-link" href="/?focus=skill" data-i18n="cat.focus3d">在 3D 书页看这区 ↑</a>
+      </div>
+    </section>
+
+    <section class="sk-risk-banner" role="alert" aria-labelledby="sk-risk-title">
+      <div class="sk-risk-icon" aria-hidden="true">⚠</div>
+      <div class="sk-risk-body">
+        <h2 class="sk-risk-title" id="sk-risk-title"></h2>
+        <p class="sk-risk-text" id="sk-risk-text"></p>
+        <p class="sk-risk-meta" id="sk-risk-meta"></p>
+      </div>
+    </section>
+
+    <section class="sk-controls" aria-label="Skill 筛选与搜索">
+      <div class="sk-source-row" id="sk-source-row" role="group" aria-label="来源筛选"></div>
+
+      <div class="sk-filter-bar">
+        <div class="sk-search-wrap">
+          <input id="sk-search" type="search" autocomplete="off" placeholder="搜索技能名、简介、作者、标签…" aria-label="搜索 Skill" />
+        </div>
+        <div class="sk-select-wrap">
+          <select id="sk-category" aria-label="分类筛选">
+            {SKILL_CATEGORY_OPTIONS.map((c) => (
+              <option value={c.key} data-label-zh={c.labelZh} data-label-en={c.labelEn}>{c.labelZh}</option>
+            ))}
+          </select>
+        </div>
+        <div class="sk-select-wrap">
+          <select id="sk-sort" aria-label="排序方式">
+            <option value="default">默认排序</option>
+            <option value="heat">热度优先</option>
+            <option value="stars">Stars / 收藏优先</option>
+            <option value="recent">最近更新优先</option>
+          </select>
+        </div>
+        <button class="sk-feat-btn" id="sk-feat" type="button">只看精选</button>
+      </div>
+
+      <div class="sk-tag-row" id="sk-tags" aria-label="标签筛选"></div>
+    </section>
+
+    <div class="sk-result-bar">
+      <span id="sk-showing" aria-live="polite"></span>
+      <div class="sk-result-right">
+        <label class="sk-pagesize-label" for="sk-pagesize"><span id="sk-pagesize-text">每页显示</span>
+          <select id="sk-pagesize">
+            <option value="24">24</option>
+            <option value="48">48</option>
+            <option value="96">96</option>
+          </select>
+        </label>
+        <button type="button" class="sk-reset-btn" id="sk-reset">重置筛选</button>
+      </div>
+    </div>
+
+    <div class="sk-grid" id="cat-grid"></div>
+    <div class="empty-state" id="cat-empty" hidden>没有找到匹配的技能，换个关键词或清除筛选试试？</div>
+
+    <nav class="sk-pager" id="sk-pager" aria-label="分页导航"></nav>
+
+    <section class="sk-sources-note" aria-label="数据来源说明">
+      <h2 id="sk-sources-title"></h2>
+      <div class="sk-sources-cards">
+        <div class="sk-source-box">
+          <strong>skills.sh</strong>
+          <p id="sk-note-ss"></p>
+          <a href="https://www.skills.sh/" target="_blank" rel="noopener noreferrer">https://www.skills.sh/ ↗</a>
+        </div>
+        <div class="sk-source-box">
+          <strong>ClawHub</strong>
+          <p id="sk-note-ch"></p>
+          <a href="https://clawhub.ai/" target="_blank" rel="noopener noreferrer">https://clawhub.ai/ ↗</a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="sk-drawer-backdrop" id="sk-drawer-backdrop"></div>
+  <aside class="sk-drawer" id="sk-drawer" role="dialog" aria-modal="true" aria-labelledby="sk-d-title" aria-hidden="true">
+    <div class="sk-drawer-scroll">
+      <div class="sk-d-top">
+        <span class="sk-d-code" id="sk-d-code"></span>
+        <button type="button" class="sk-d-close" id="sk-d-close" aria-label="关闭详情">×</button>
+      </div>
+      <h2 class="sk-d-title" id="sk-d-title"></h2>
+      <p class="sk-d-summary" id="sk-d-summary"></p>
+
+      <div class="sk-d-origin-box" id="sk-d-origin-box">
+        <div class="sk-d-origin-line"><span id="sk-d-origin-label"></span> <a id="sk-d-origin-link" href="#" target="_blank" rel="noopener noreferrer"></a></div>
+        <div class="sk-d-repo-line" id="sk-d-repo-line" hidden><span id="sk-d-repo-label"></span> <a id="sk-d-repo-link" href="#" target="_blank" rel="noopener noreferrer"></a></div>
+      </div>
+
+      <div class="sk-d-risk-box" id="sk-d-risk-box"></div>
+
+      <div class="sk-d-meta-grid" id="sk-d-meta-grid"></div>
+
+      <div class="sk-d-sec-head">
+        <h3 id="sk-d-install-title"></h3>
+        <button type="button" class="sk-copy-btn" id="sk-d-copy-install"></button>
+      </div>
+      <pre class="sk-cmd-box sk-d-cmd" id="sk-d-cmd"></pre>
+
+      <div class="sk-d-detail-block" id="sk-d-notes-block">
+        <h3 id="sk-d-notes-title"></h3>
+        <p id="sk-d-notes-text"></p>
+      </div>
+
+      <div class="sk-d-tags" id="sk-d-tags"></div>
+    </div>
+    <div class="sk-d-nav">
+      <button type="button" id="sk-d-prev"></button>
+      <span id="sk-d-pos"></span>
+      <button type="button" id="sk-d-next"></button>
+    </div>
+  </aside>
+
+  <div class="toast" id="sk-local-toast" role="status" aria-live="polite"></div>
+
+  <script define:vars={{ originalCount, ssCount, chCount }}>
+    window.__SK_COUNTS__ = { originalCount, ssCount, chCount };
+  </script>
+
+  <script>
+    import { SKILL_CATALOG, SKILL_SOURCE_META } from '../data/skills-catalog';
+    import type { SkillEntry, SkillSourceFilter } from '../data/skills-catalog';
+    import { getLang } from '../scripts/i18n';
+
+    const ALL_ITEMS: SkillEntry[] = SKILL_CATALOG;
+    const COUNTS = (window as unknown as { __SK_COUNTS__: { originalCount: number; ssCount: number; chCount: number } }).__SK_COUNTS__;
+
+    let cleanupFn: (() => void) | null = null;
+    let drawerCloseHook: (() => void) | null = null;
+
+    function esc(s: unknown): string {
+      return String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatCount(n?: number): string {
+      if (!n) return '';
+      if (n >= 1_000_000) return (n / 1_000_000).toFixed(1) + 'M';
+      if (n >= 1_000) return (n / 1_000).toFixed(1) + 'K';
+      return String(n);
+    }
+
+    async function copyText(text: string, btn?: HTMLButtonElement | null) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      const toast = document.getElementById('sk-local-toast');
+      if (toast) {
+        toast.textContent = getLang() === 'en' ? 'Copied to clipboard ✓' : '已复制到剪贴板 ✓';
+        toast.classList.add('show');
+        window.setTimeout(() => toast.classList.remove('show'), 1800);
+      }
+      if (btn) {
+        const orig = btn.dataset.label || btn.textContent || '';
+        btn.dataset.label = orig;
+        btn.textContent = getLang() === 'en' ? '✓ Copied' : '✓ 已复制';
+        btn.classList.add('copied');
+        window.setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1400);
+      }
+    }
+
+    function initSkillsPage() {
+      if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+      const root = document.getElementById('cat-page-root');
+      if (!root || !root.isConnected) return;
+      if (!root.classList.contains('sk-page')) return;
+
+      const ac = new AbortController();
+      let alive = true;
+      let source: SkillSourceFilter = 'all';
+      let category = '';
+      let tag = '';
+      let query = '';
+      let onlyFeatured = false;
+      let sortBy = 'default';
+      let page = 1;
+      let pageSize = 24;
+      let currentFiltered: SkillEntry[] = [];
+      let drawerList: SkillEntry[] = [];
+      let drawerIdx = 0;
+      let lastFocusEl: HTMLElement | null = null;
+
+      const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+      const POPULAR_TAGS = [
+        'skills.sh', 'ClawHub', 'Agent workflows', 'Agents', 'Knowledge', 'Development',
+        'Productivity', 'Design', 'Integrations', 'Security', 'Automation', 'React', 'Testing', 'Creative',
+      ];
+
+      const COPY = {
+        zh: {
+          heroTitle: 'Skill 技能包',
+          heroDesc: `收录 EchoNote 原创 ${COUNTS.originalCount} 个，以及来自 skills.sh（${COUNTS.ssCount} 个）与 ClawHub（${COUNTS.chCount} 个）的第三方技能公开索引。仅搬运公开元数据与安装命令，每条均标明原始出处。`,
+          riskTitle: '⚠ 第三方社区技能安全与版权风险声明',
+          riskText: '本页收录了来自 skills.sh 与 ClawHub 的第三方社区技能，仅作公开索引与学习参考。EchoNote 不对其安全性、合法性或稳定性背书；使用或安装前请务必自行审查源码、权限、外部依赖与联网行为，谨防提示词注入或供应链风险，切勿在未审阅情况下赋予高危权限或传入密钥。',
+          riskMeta: '版权归属原技能作者与仓库 · 本页仅索引标题/简介/安装命令与原站链接，完整 SKILL.md 以原站为准',
+          searchPh: '搜索技能名、简介、作者、标签…',
+          featBtn: '只看精选',
+          sortOptions: ['默认排序', '热度优先', 'Stars / 收藏优先', '最近更新优先'],
+          pageSizeText: '每页显示',
+          reset: '重置筛选',
+          empty: '没有找到匹配的技能，换个关键词或清除筛选试试？',
+          thirdPartyRisk: '第三方社区技能 · 请自行审阅源码与权限',
+          originalRisk: 'EchoNote 原创整理 · 可直接审阅下方内容',
+          sourcePrefix: '来源：',
+          installLabel: '安装命令',
+          copy: '复制',
+          details: '详情',
+          showing: (from: number, to: number, total: number, filtered: number) =>
+            filtered === total
+              ? `显示 ${from}–${to} / 共 ${total} 个技能`
+              : `筛选出 ${filtered} 个（显示 ${from}–${to}）`,
+          prev: '‹ 上一页',
+          next: '下一页 ›',
+          pageOf: (p: number, max: number) => `第 ${p} / ${max} 页`,
+          sourceTitle: '数据来源与抓取范围说明',
+          noteSs: `真实域名为 skills.sh（重定向至 www.skills.sh，Vercel 的 Agent Skills 目录）。公开 sitemap 库存约 20,000 条；其 REST API 需 Vercel OIDC 认证，故通过首页热榜 600 条与 8 个主题页公开索引去重后精选 ${COUNTS.ssCount} 条（含安装量/仓库 Stars/审计标记）。skill.sh 域名已停放出售，未采用。`,
+          noteCh: `官方地址 clawhub.ai（clawhub.com 跳转至此）。遵循其 robots.txt（Disallow: /api/），未抓取 API 接口；数据取自官方公开的 /v1/feeds/skills（官方验证发布者 feed）与公开技能分类/详情 HTML 页面，已跳过可疑或未通过安全检查的条目，共收录 ${COUNTS.chCount} 条。`,
+          author: '作者',
+          repo: '仓库',
+          updated: '更新时间',
+          firstSeen: '首次收录',
+          version: '版本',
+          license: '许可证',
+          installs: '安装量',
+          downloads: '下载量',
+          stars: 'Stars',
+          audit: '原站安全审计',
+          originRepoLabel: 'GitHub 仓库：',
+          installTitle: '安装命令 / 触发说明（请先审查）',
+          notesTitleOriginal: '使用前准备与说明',
+          notesTitleExt: '索引说明',
+          notesExt: '本站仅收录公开索引元数据，未复制该技能的完整 SKILL.md 正文。点击上方原始出处链接可前往原站阅读完整技能定义、依赖说明与安全审计详情。',
+          close: '关闭详情',
+          prevItem: '‹ 上一条',
+          nextItem: '下一条 ›',
+          copied: '复制安装命令',
+        },
+        en: {
+          heroTitle: 'Skills Directory',
+          heroDesc: `${COUNTS.originalCount} original EchoNote skills plus ${COUNTS.ssCount} indexed from skills.sh and ${COUNTS.chCount} from ClawHub. Public index metadata and install commands only — every third-party entry links to its original author and URL.`,
+          riskTitle: '⚠ Third-Party Community Skill Risk Notice',
+          riskText: 'This page indexes third-party community skills from skills.sh and ClawHub for reference only. EchoNote does not endorse their security, legality, or stability. Review source code, permissions, external dependencies, and network behavior before use. Beware of prompt injection and supply-chain risks: never grant high-risk permissions or pass secrets without careful review.',
+          riskMeta: 'Copyright belongs to original authors & repos · Only public metadata and install commands are indexed here.',
+          searchPh: 'Search title, summary, author, tags…',
+          featBtn: 'Featured only',
+          sortOptions: ['Default order', 'Most popular', 'Highest stars', 'Recently updated'],
+          pageSizeText: 'Per page',
+          reset: 'Reset',
+          empty: 'No matching skills found. Try another keyword or reset filters.',
+          thirdPartyRisk: '3rd-party community skill · Review code & permissions',
+          originalRisk: 'Original by EchoNote · Full content included below',
+          sourcePrefix: 'Source: ',
+          installLabel: 'Install command',
+          copy: 'Copy',
+          details: 'Details',
+          showing: (from: number, to: number, total: number, filtered: number) =>
+            filtered === total
+              ? `Showing ${from}–${to} of ${total} skills`
+              : `${filtered} matches (showing ${from}–${to})`,
+          prev: '‹ Prev',
+          next: 'Next ›',
+          pageOf: (p: number, max: number) => `Page ${p} / ${max}`,
+          sourceTitle: 'Data Sources & Crawl Scope',
+          noteSs: `Canonical domain is skills.sh (redirects to www.skills.sh, Vercel's Agent Skills Directory). Sitemaps list ~20,000 skills, but its REST API requires Vercel OIDC auth; we indexed the 600 homepage leaderboard entries plus 8 topic pages, yielding ${COUNTS.ssCount} deduplicated skills with real install/star counts and audit labels. skill.sh is a parked for-sale domain and is not used.`,
+          noteCh: `Official domain is clawhub.ai (clawhub.com redirects here). Respecting its robots.txt (Disallow: /api/), no API endpoints were scraped; data comes from the explicitly allowed official feed /v1/feeds/skills and public skill category/detail HTML pages. Suspicious or non-clean security-scan entries were skipped (${COUNTS.chCount} indexed).`,
+          author: 'Author',
+          repo: 'Repo',
+          updated: 'Updated',
+          firstSeen: 'First seen',
+          version: 'Version',
+          license: 'License',
+          installs: 'Installs',
+          downloads: 'Downloads',
+          stars: 'Stars',
+          audit: 'Security audits',
+          originRepoLabel: 'GitHub repo: ',
+          installTitle: 'Install Command (review before running)',
+          notesTitleOriginal: 'Preparation & Usage Notes',
+          notesTitleExt: 'About This Index Entry',
+          notesExt: 'EchoNote mirrors public index metadata only — not the full SKILL.md body. Open the original source link above to read the complete skill definition, dependencies, and security scan details.',
+          close: 'Close details',
+          prevItem: '‹ Previous',
+          nextItem: 'Next ›',
+          copied: 'Copy install command',
+        },
+      };
+
+      function sourceLabel(src: SkillSourceFilter, en: boolean): string {
+        const metaItem = SKILL_SOURCE_META.find((s) => s.key === src)!;
+        return en ? metaItem.labelEn : metaItem.labelZh;
+      }
+
+      function renderBannerAndStatic() {
+        const en = getLang() === 'en';
+        const c = en ? COPY.en : COPY.zh;
+        $('cat-hero-title').textContent = c.heroTitle;
+        $('cat-hero-desc').textContent = c.heroDesc;
+        $('sk-risk-title').textContent = c.riskTitle;
+        $('sk-risk-text').textContent = c.riskText;
+        $('sk-risk-meta').textContent = c.riskMeta;
+        const searchInput = $<HTMLInputElement>('sk-search');
+        searchInput.placeholder = c.searchPh;
+        searchInput.setAttribute('aria-label', c.searchPh);
+        $('sk-feat').textContent = c.featBtn;
+        $('sk-feat').classList.toggle('active', onlyFeatured);
+        $('sk-feat').setAttribute('aria-pressed', String(onlyFeatured));
+        const sortSel = $<HTMLSelectElement>('sk-sort');
+        Array.from(sortSel.options).forEach((opt, i) => { opt.textContent = c.sortOptions[i] || opt.textContent; });
+        $('sk-pagesize-text').textContent = c.pageSizeText;
+        $('sk-reset').textContent = c.reset;
+        ($('cat-empty') as HTMLElement).textContent = c.empty;
+        $('sk-sources-title').textContent = c.sourceTitle;
+        $('sk-note-ss').textContent = c.noteSs;
+        $('sk-note-ch').textContent = c.noteCh;
+        $('sk-d-close').setAttribute('aria-label', c.close);
+        $('sk-d-prev').textContent = c.prevItem;
+        $('sk-d-next').textContent = c.nextItem;
+        $('sk-d-install-title').textContent = c.installTitle;
+        const copyBtn = $<HTMLButtonElement>('sk-d-copy-install');
+        if (!copyBtn.classList.contains('copied')) copyBtn.textContent = c.copy;
+
+        document.querySelectorAll<HTMLOptionElement>('#sk-category option').forEach((opt) => {
+          opt.textContent = en ? (opt.dataset.labelEn || opt.textContent) : (opt.dataset.labelZh || opt.textContent);
+        });
+      }
+
+      function renderSources() {
+        const en = getLang() === 'en';
+        const box = $('sk-source-row');
+        box.replaceChildren();
+        for (const s of SKILL_SOURCE_META) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `sk-source-pill${source === s.key ? ' active' : ''}`;
+          btn.dataset.source = s.key;
+          btn.setAttribute('aria-pressed', String(source === s.key));
+          const count = s.key === 'all' ? ALL_ITEMS.length : s.key === 'original' ? COUNTS.originalCount : s.key === 'skills.sh' ? COUNTS.ssCount : COUNTS.chCount;
+          btn.textContent = `${sourceLabel(s.key, en)} (${count})`;
+          btn.addEventListener('click', () => {
+            source = s.key;
+            page = 1;
+            renderSources();
+            renderTags();
+            renderGrid();
+          }, { signal: ac.signal });
+          box.appendChild(btn);
+        }
+      }
+
+      function renderTags() {
+        const en = getLang() === 'en';
+        const box = $('sk-tags');
+        box.replaceChildren();
+        const label = document.createElement('span');
+        label.className = 'sk-tag-label';
+        label.textContent = en ? 'Tags:' : '热门标签：';
+        box.appendChild(label);
+
+        const pool = POPULAR_TAGS.filter((t) =>
+          ALL_ITEMS.some((it) => (source === 'all' || (source === 'original' ? it.origin === 'original' : it.origin === source)) && it.tags.includes(t)),
+        );
+        const mk = (text: string, value: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `cat-tag-pill sk-tag-pill${tag === value ? ' active' : ''}`;
+          b.textContent = text;
+          b.setAttribute('aria-pressed', String(tag === value));
+          b.addEventListener('click', () => { tag = tag === value ? '' : value; page = 1; renderTags(); renderGrid(); }, { signal: ac.signal });
+          box.appendChild(b);
+        };
+        if (tag && !pool.includes(tag)) mk(tag, tag);
+        pool.forEach((t) => mk(t, t));
+      }
+
+      function computeFiltered(): SkillEntry[] {
+        const q = query.toLowerCase();
+        const list = ALL_ITEMS.filter((it) => {
+          if (source === 'original' && it.origin !== 'original') return false;
+          if (source !== 'all' && source !== 'original' && it.origin !== source) return false;
+          if (onlyFeatured && !it.featured) return false;
+          if (category && !it.categoryKeys.includes(category)) return false;
+          if (tag && !it.tags.includes(tag)) return false;
+          if (!q) return true;
+          const hay = `${it.title} ${it.summary} ${it.author_login} ${it.originRepo || ''} ${it.origin === 'clawhub' ? (it.externalSlug || '') : (it.originRepo || '')} ${it.tags.join(' ')} ${it.installCmd}`.toLowerCase();
+          return q.split(/\s+/).filter(Boolean).every((term) => hay.includes(term));
+        });
+
+        if (sortBy !== 'default') {
+          const sorted = [...list];
+          sorted.sort((a, b) => {
+            if (sortBy === 'heat') {
+              const ha = a.origin === 'original' ? (a.copies || 0) : ((a.originStats?.installs || 0) + (a.originStats?.downloads || 0));
+              const hb = b.origin === 'original' ? (b.copies || 0) : ((b.originStats?.installs || 0) + (b.originStats?.downloads || 0));
+              return hb - ha;
+            }
+            if (sortBy === 'stars') return (b.originStats?.stars || 0) - (a.originStats?.stars || 0);
+            if (sortBy === 'recent') {
+              const da = a.originUpdatedAt || a.originFirstSeenAt || '';
+              const db = b.originUpdatedAt || b.originFirstSeenAt || '';
+              return db.localeCompare(da);
+            }
+            return 0;
+          });
+          return sorted;
+        }
+        return list;
+      }
+
+      function makeCard(it: SkillEntry, onOpen: () => void): HTMLElement {
+        const en = getLang() === 'en';
+        const c = en ? COPY.en : COPY.zh;
+        const isExt = it.origin !== 'original';
+        const card = document.createElement('article');
+        card.className = `plaza-card sk-card sk-origin-${it.origin}`;
+        card.dataset.slug = it.slug;
+        card.tabIndex = 0;
+        card.setAttribute('role', 'button');
+        card.setAttribute('aria-label', it.title);
+
+        const head = document.createElement('div');
+        head.className = 'sk-card-top';
+        const badge = document.createElement('span');
+        badge.className = `sk-origin-badge sk-badge-${it.origin}`;
+        badge.textContent = isExt ? (it.origin === 'skills.sh' ? 'skills.sh' : 'ClawHub') : (en ? 'Original' : '原创');
+        const codeSpan = document.createElement('span');
+        codeSpan.className = 'sk-card-code';
+        codeSpan.textContent = it.code || '';
+        head.append(badge, codeSpan);
+        if (it.featured) {
+          const fb = document.createElement('span');
+          fb.className = 'feat-badge sk-feat-badge';
+          fb.textContent = en ? 'Featured' : '精选';
+          head.appendChild(fb);
+        }
+
+        const title = document.createElement('h3');
+        title.className = 'card-title sk-card-title';
+        title.textContent = it.title;
+
+        const summary = document.createElement('p');
+        summary.className = 'card-summary sk-card-summary';
+        summary.textContent = it.summary;
+
+        const srcLine = document.createElement('div');
+        srcLine.className = 'sk-card-origin';
+        const srcText = document.createElement('span');
+        srcText.textContent = isExt
+          ? it.origin === 'skills.sh'
+            ? `${c.sourcePrefix}skills.sh · @${it.originAuthor}/${it.originRepo ? it.originRepo.split('/')[1] : ''}`
+            : `${c.sourcePrefix}ClawHub · ${it.externalSlug || it.title}`
+          : `${en ? 'Author: @' : '作者：@'}${it.author_login}`;
+        if (isExt && it.url) {
+          const link = document.createElement('a');
+          link.href = it.url;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'sk-origin-link';
+          link.textContent = en ? 'Source ↗' : '原链接 ↗';
+          link.setAttribute('aria-label', `${it.title} — ${it.originLabel}`);
+          link.addEventListener('click', (e) => e.stopPropagation());
+          srcLine.append(srcText, link);
+        } else {
+          srcLine.appendChild(srcText);
+        }
+
+        const risk = document.createElement('div');
+        risk.className = isExt ? 'sk-card-risk sk-card-risk-ext' : 'sk-card-risk sk-card-risk-orig';
+        risk.textContent = isExt ? c.thirdPartyRisk : c.originalRisk;
+
+        const cmdRow = document.createElement('div');
+        cmdRow.className = 'sk-cmd-row';
+        const cmdCode = document.createElement('code');
+        cmdCode.className = 'sk-cmd-inline';
+        const cmdText = isExt ? it.installCmd : (en ? 'View built-in SKILL.md content' : '点击查看内置 SKILL.md 全文');
+        cmdCode.textContent = cmdText;
+        cmdCode.title = it.installCmd;
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'sk-mini-copy';
+        copyBtn.textContent = c.copy;
+        copyBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          copyText(it.installCmd, copyBtn);
+        });
+        cmdRow.append(cmdCode, copyBtn);
+
+        const foot = document.createElement('div');
+        foot.className = 'sk-card-foot';
+        const stats = document.createElement('span');
+        stats.className = 'sk-card-stats';
+        if (it.originStats) {
+          const parts: string[] = [];
+          if (it.originStats.installs) parts.push(`${formatCount(it.originStats.installs)} ${en ? 'installs' : '安装'}`);
+          if (it.originStats.downloads) parts.push(`${formatCount(it.originStats.downloads)} ${en ? 'dl' : '下载'}`);
+          if (it.originStats.stars) parts.push(`★ ${formatCount(it.originStats.stars)}`);
+          stats.textContent = parts.join(' · ') || (it.tags.slice(0, 2).join(' · '));
+        } else {
+          stats.textContent = it.tags.slice(0, 2).join(' · ');
+        }
+        foot.appendChild(stats);
+
+        card.append(head, title, summary, srcLine, risk, cmdRow, foot);
+        card.addEventListener('click', onOpen);
+        card.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); }
+        });
+        return card;
+      }
+
+      function renderPager(totalFiltered: number) {
+        const en = getLang() === 'en';
+        const c = en ? COPY.en : COPY.zh;
+        const pager = $('sk-pager');
+        pager.replaceChildren();
+        const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+        if (totalPages <= 1) return;
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'sk-page-btn';
+        prevBtn.textContent = c.prev;
+        prevBtn.disabled = page <= 1;
+        prevBtn.addEventListener('click', () => { if (page > 1) { page--; renderGrid(); scrollToGridTop(); } }, { signal: ac.signal });
+        pager.appendChild(prevBtn);
+
+        const nums: number[] = [];
+        for (let i = 1; i <= totalPages; i++) {
+          if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) nums.push(i);
+        }
+        let lastNum = 0;
+        for (const n of nums) {
+          if (lastNum && n - lastNum > 1) {
+            const dots = document.createElement('span');
+            dots.className = 'sk-page-dots';
+            dots.textContent = '…';
+            pager.appendChild(dots);
+          }
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `sk-page-btn sk-page-num${n === page ? ' active' : ''}`;
+          b.textContent = String(n);
+          b.setAttribute('aria-current', n === page ? 'page' : 'false');
+          b.addEventListener('click', () => { page = n; renderGrid(); scrollToGridTop(); }, { signal: ac.signal });
+          pager.appendChild(b);
+          lastNum = n;
+        }
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'sk-page-btn';
+        nextBtn.textContent = c.next;
+        nextBtn.disabled = page >= totalPages;
+        nextBtn.addEventListener('click', () => { if (page < totalPages) { page++; renderGrid(); scrollToGridTop(); } }, { signal: ac.signal });
+        pager.appendChild(nextBtn);
+      }
+
+      function scrollToGridTop() {
+        const el = document.querySelector('.sk-result-bar');
+        if (el) {
+          const y = el.getBoundingClientRect().top + window.scrollY - 90;
+          window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+        }
+      }
+
+      function renderGrid() {
+        if (!alive) return;
+        currentFiltered = computeFiltered();
+        const totalFiltered = currentFiltered.length;
+        const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+        if (page > totalPages) page = totalPages;
+        const start = (page - 1) * pageSize;
+        const slice = currentFiltered.slice(start, start + pageSize);
+        const grid = $('cat-grid');
+        grid.replaceChildren();
+        ($('cat-empty') as HTMLElement).hidden = totalFiltered > 0;
+        const c = getLang() === 'en' ? COPY.en : COPY.zh;
+        const from = totalFiltered ? start + 1 : 0;
+        const to = Math.min(start + pageSize, totalFiltered);
+        $('sk-showing').textContent = c.showing(from, to, ALL_ITEMS.length, totalFiltered);
+
+        slice.forEach((it) => {
+          grid.appendChild(makeCard(it, () => openSkillDrawer(it, currentFiltered)));
+        });
+        renderPager(totalFiltered);
+      }
+
+      function renderDrawerContent() {
+        const it = drawerList[drawerIdx];
+        if (!it) return;
+        const en = getLang() === 'en';
+        const c = en ? COPY.en : COPY.zh;
+        const isExt = it.origin !== 'original';
+        $('sk-d-code').textContent = `${it.code || ''} // ${isExt ? it.originLabel.toUpperCase() : 'ECHONOTE ORIGINAL'}`;
+        $('sk-d-title').textContent = it.title;
+        $('sk-d-summary').textContent = it.summary;
+        $('sk-d-origin-label').textContent = isExt
+          ? `${c.sourcePrefix}${it.originLabel} · @${it.originAuthor}`
+          : (en ? `Original author: @${it.author_login}` : `原创作者：@${it.author_login}`);
+
+        const originLink = $<HTMLAnchorElement>('sk-d-origin-link');
+        if (isExt && it.url) {
+          originLink.href = it.url;
+          originLink.textContent = `${it.url} ↗`;
+          originLink.hidden = false;
+        } else {
+          originLink.hidden = true;
+        }
+
+        const repoLine = $('sk-d-repo-line');
+        const repoLink = $<HTMLAnchorElement>('sk-d-repo-link');
+        if (it.originRepo) {
+          repoLink.href = `https://github.com/${it.originRepo}`;
+          repoLink.textContent = `https://github.com/${it.originRepo} ↗`;
+          $('sk-d-repo-label').textContent = c.originRepoLabel;
+          repoLine.hidden = false;
+        } else {
+          repoLine.hidden = true;
+        }
+
+        const riskBox = $('sk-d-risk-box');
+        riskBox.className = isExt ? 'sk-d-risk-box sk-d-risk-ext' : 'sk-d-risk-box sk-d-risk-orig';
+        riskBox.textContent = isExt ? `⚠ ${c.thirdPartyRisk} — ${c.riskText}` : `✓ ${c.originalRisk}`;
+
+        const metaBox = $('sk-d-meta-grid');
+        metaBox.replaceChildren();
+        const addMeta = (label: string, value?: string | number | null) => {
+          if (value === undefined || value === null || value === '') return;
+          const box = document.createElement('div');
+          box.className = 'sk-d-meta-box';
+          const k = document.createElement('span');
+          k.className = 'mk';
+          k.textContent = label;
+          const v = document.createElement('span');
+          v.className = 'mv';
+          v.textContent = String(value);
+          box.append(k, v);
+          metaBox.appendChild(box);
+        };
+        addMeta(c.author, '@' + (it.originAuthor || it.author_login));
+        if (it.originStats?.installs) addMeta(c.installs, formatCount(it.originStats.installs));
+        if (it.originStats?.downloads) addMeta(c.downloads, formatCount(it.originStats.downloads));
+        if (it.originStats?.stars) addMeta(c.stars, formatCount(it.originStats.stars));
+        addMeta(c.version, it.version || '');
+        addMeta(c.license, it.license || '');
+        addMeta(c.updated, it.originUpdatedAt || '');
+        addMeta(c.firstSeen, it.originFirstSeenAt || '');
+        if (it.auditSummary) addMeta(c.audit, it.auditSummary.slice(0, 140));
+
+        $('sk-d-cmd').textContent = it.installCmd;
+        const copyInstallBtn = $<HTMLButtonElement>('sk-d-copy-install');
+        copyInstallBtn.onclick = () => copyText(it.installCmd, copyInstallBtn);
+
+        $('sk-d-notes-title').textContent = isExt ? c.notesTitleExt : c.notesTitleOriginal;
+        $('sk-d-notes-text').textContent = isExt ? `${c.notesExt} ${it.prep || ''}` : `${it.prep || ''} ${it.verify || ''}`;
+
+        const tagsBox = $('sk-d-tags');
+        tagsBox.replaceChildren();
+        for (const t of it.tags || []) {
+          const chip = document.createElement('span');
+          chip.className = 'sk-d-tag-chip';
+          chip.textContent = t;
+          tagsBox.appendChild(chip);
+        }
+
+        $('sk-d-pos').textContent = `${drawerIdx + 1} / ${drawerList.length}`;
+        const scrollEl = document.querySelector('.sk-drawer-scroll');
+        if (scrollEl) scrollEl.scrollTop = 0;
+      }
+
+      function openSkillDrawer(it: SkillEntry, list?: SkillEntry[]) {
+        drawerList = list && list.length ? list : currentFiltered;
+        const pos = drawerList.findIndex((x) => x.slug === it.slug);
+        drawerIdx = pos >= 0 ? pos : 0;
+        if (!drawerList.length) drawerList = [it];
+        lastFocusEl = document.activeElement as HTMLElement | null;
+        renderDrawerContent();
+        $('sk-drawer-backdrop').classList.add('open');
+        const drawer = $('sk-drawer');
+        drawer.classList.add('open');
+        drawer.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        $('sk-d-close').focus();
+      }
+
+      function closeSkillDrawer() {
+        const drawer = $('sk-drawer');
+        if (!drawer.classList.contains('open')) return;
+        $('sk-drawer-backdrop').classList.remove('open');
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (lastFocusEl && lastFocusEl.isConnected) lastFocusEl.focus();
+      }
+      drawerCloseHook = closeSkillDrawer;
+
+      function stepDrawer(delta: number) {
+        if (!drawerList.length) return;
+        drawerIdx = (drawerIdx + delta + drawerList.length) % drawerList.length;
+        renderDrawerContent();
+      }
+
+      renderBannerAndStatic();
+      renderSources();
+      renderTags();
+      renderGrid();
+
+      $('sk-search').addEventListener('input', (e) => {
+        query = (e.target as HTMLInputElement).value.trim();
+        page = 1;
+        renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-category').addEventListener('change', (e) => {
+        category = (e.target as HTMLSelectElement).value;
+        page = 1;
+        renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-sort').addEventListener('change', (e) => {
+        sortBy = (e.target as HTMLSelectElement).value;
+        page = 1;
+        renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-pagesize').addEventListener('change', (e) => {
+        pageSize = Number((e.target as HTMLSelectElement).value) || 24;
+        page = 1;
+        renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-feat').addEventListener('click', () => {
+        onlyFeatured = !onlyFeatured;
+        page = 1;
+        renderBannerAndStatic();
+        renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-reset').addEventListener('click', () => {
+        source = 'all'; category = ''; tag = ''; query = ''; onlyFeatured = false; sortBy = 'default'; page = 1;
+        $<HTMLInputElement>('sk-search').value = '';
+        $<HTMLSelectElement>('sk-category').value = '';
+        $<HTMLSelectElement>('sk-sort').value = 'default';
+        renderBannerAndStatic(); renderSources(); renderTags(); renderGrid();
+      }, { signal: ac.signal });
+
+      $('sk-d-close').addEventListener('click', closeSkillDrawer, { signal: ac.signal });
+      $('sk-drawer-backdrop').addEventListener('click', closeSkillDrawer, { signal: ac.signal });
+      $('sk-d-prev').addEventListener('click', () => stepDrawer(-1), { signal: ac.signal });
+      $('sk-d-next').addEventListener('click', () => stepDrawer(1), { signal: ac.signal });
+      document.addEventListener('keydown', (e) => {
+        const drawer = $('sk-drawer');
+        if (!drawer || !drawer.classList.contains('open')) return;
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); closeSkillDrawer(); }
+        else if (e.key === 'ArrowLeft') stepDrawer(-1);
+        else if (e.key === 'ArrowRight') stepDrawer(1);
+      }, { signal: ac.signal, capture: true });
+
+      window.addEventListener('echo-lang-change', () => {
+        if (!alive) return;
+        renderBannerAndStatic();
+        renderSources();
+        renderTags();
+        renderGrid();
+        if ($('sk-drawer').classList.contains('open')) renderDrawerContent();
+      }, { signal: ac.signal });
+
+      window.addEventListener('astro:before-swap', closeSkillDrawer, { signal: ac.signal });
+      document.addEventListener('astro:before-swap', closeSkillDrawer, { signal: ac.signal });
+
+      (window as unknown as { __openPlazaDrawer?: (it: SkillEntry) => void }).__openPlazaDrawer = (it: SkillEntry) => {
+        openSkillDrawer(it, currentFiltered);
+      };
+
+      const slugParam = new URLSearchParams(window.location.search).get('item');
+      if (slugParam) {
+        const found = ALL_ITEMS.find((it) => it.slug === slugParam);
+        if (found) {
+          source = 'all';
+          renderSources();
+          renderGrid();
+          openSkillDrawer(found, currentFiltered);
+        }
+      }
+
+      cleanupFn = () => {
+        alive = false;
+        closeSkillDrawer();
+        ac.abort();
+        const w = window as unknown as { __openPlazaDrawer?: unknown };
+        if (w.__openPlazaDrawer) delete w.__openPlazaDrawer;
+      };
+    }
+
+    document.addEventListener('astro:page-load', () => {
+      if (drawerCloseHook) drawerCloseHook();
+      initSkillsPage();
+    });
+    initSkillsPage();
+  </script>
+</BaseLayout>

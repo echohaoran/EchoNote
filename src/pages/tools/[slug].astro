@@ -1,0 +1,123 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS, getCategoryBySlug } from '../../lib/tools/catalog';
+import { SEED_ITEMS, normalizeItem } from '../../data/seed-items';
+import '../../styles/tools.css';
+
+export function getStaticPaths() {
+  return TOOLS.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+
+const { tool } = Astro.props;
+const catMeta = getCategoryBySlug(tool.category);
+const collectionItems = SEED_ITEMS.filter((i) => i.type === 'tool').map((it, idx) => normalizeItem(it, idx));
+const pageDesc = `${tool.descZh} ${tool.descEn}`;
+const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
+---
+
+<BaseLayout title={`${tool.nameZh} · ${tool.nameEn} | EchoNote Tools`} description={pageDesc} activeSection="tool" collectionItems={collectionItems}>
+  <div class="container cat-page-wrap tools-wrap" id="tool-detail-root" data-slug={tool.slug}>
+    <div class="tl-topbar">
+      <a class="tl-back" href="/tools/"><span data-zh="← 返回工具箱" data-en="← All Tools">← 返回工具箱</span></a>
+      <span class="tl-crumb">03 // TOOL / {tool.code} / {tool.slug}</span>
+    </div>
+
+    <section class="tl-hero">
+      <div class="tl-hero-main">
+        <div class="tool-hub-sym tool-hub-sym-lg" aria-hidden="true">{tool.symbol}</div>
+        <div>
+          <p class="cat-eyebrow-mono" style="margin-bottom:6px">{tool.code} // {catMeta?.en.toUpperCase() || 'TOOL'}</p>
+          <h1><span id="tool-title-text" data-zh={tool.nameZh} data-en={tool.nameEn}>{tool.nameZh}</span></h1>
+          <p class="tl-hero-desc" id="tool-desc-text" data-zh={tool.descZh} data-en={tool.descEn}>{tool.descZh}</p>
+          <div class="tl-hero-meta">
+            <span class="tl-mini-pill" id="tool-cat-pill" data-zh={catMeta?.zh || ''} data-en={catMeta?.en || ''}>{catMeta?.zh}</span>
+            {tool.tags.map((tg, i) => <span class="tl-mini-pill" data-zh={tg} data-en={tool.tagsEn[i] || tg}>{tg}</span>)}
+          </div>
+        </div>
+      </div>
+      <div class="tl-hero-actions">
+        <button type="button" class="tl-btn" id="copy-tool-url" data-zh="复制直达链接" data-en="Copy URL">复制直达链接</button>
+        {tool.originUrl ? (
+          <a class="tl-btn" href={tool.originUrl} target="_blank" rel="noopener noreferrer" data-zh="参考来源 tools.zpiss.com ↗" data-en="Source tools.zpiss.com ↗">参考来源 tools.zpiss.com ↗</a>
+        ) : (
+          <span class="tl-mini-pill" style="padding:7px 11px;border-color:rgba(243,255,0,.5)" data-zh="Echo 点名补充工具" data-en="Requested by Echo">Echo 点名补充工具</span>
+        )}
+      </div>
+    </section>
+
+    {tool.originNote && (
+      <p class="tl-note" style="margin:-8px 0 16px;border-left:2px solid #f3ff00;padding-left:10px">{tool.originNote}</p>
+    )}
+
+    <div class="tools-local-badge" style="margin:0 0 20px" data-zh="本地模式已激活：所有输入、文件与密钥仅在当前浏览器标签页内处理，绝不发送网络请求" data-en="LOCAL MODE ACTIVE: All inputs, files and secrets are processed in this browser tab only — never sent over the network.">
+      本地模式已激活：所有输入、文件与密钥仅在当前浏览器标签页内处理，绝不发送网络请求
+    </div>
+
+    <div class="tl-workbench" id="tool-workbench-root" data-tool-slug={tool.slug} aria-label={`${tool.nameZh} 工作台`}>
+      <noscript><p class="tl-note">此工具需要启用 JavaScript 才能在浏览器本地运行。</p></noscript>
+    </div>
+
+    <section class="tl-related" aria-label="相关工具">
+      <h3 class="tl-panel-title" style="margin-bottom:16px" data-zh="相关工具推荐" data-en="Related Tools">相关工具推荐</h3>
+      <div class="tools-cat-row">
+        {related.map((r) => (
+          <a class="cat-tag-pill" href={`/tools/${r.slug}/`} style="text-decoration:none" data-zh={`${r.code} ${r.nameZh}`} data-en={`${r.code} ${r.nameEn}`}>{r.code} {r.nameZh}</a>
+        ))}
+        <a class="cat-tag-pill" href="/tools/" style="text-decoration:none" data-zh="查看全部 23 个工具 →" data-en="Browse all 23 tools →">查看全部 23 个工具 →</a>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    import { getLang } from '../../scripts/i18n';
+    import { mountToolBySlug } from '../../components/tools/mount';
+
+    let cleanupTool: (() => void) | null = null;
+    let initSeq = 0;
+
+    function syncToolText(root: HTMLElement) {
+      const en = getLang() === 'en';
+      root.querySelectorAll<HTMLElement>('[data-zh]').forEach((el) => {
+        // Preserve inner structure? All data-zh elements in shell are leaf text spans/p
+        el.textContent = en ? (el.dataset.en || el.dataset.zh || '') : (el.dataset.zh || '');
+      });
+    }
+
+    async function initToolPage() {
+      const root = document.getElementById('tool-detail-root');
+      const wb = document.getElementById('tool-workbench-root');
+      if (!root || !wb || !root.isConnected) return;
+      const slug = wb.dataset.toolSlug || '';
+      const seq = ++initSeq;
+      if (cleanupTool) { cleanupTool(); cleanupTool = null; }
+
+      syncToolText(root);
+      document.title = `${getLang() === 'en' ? root.querySelector('#tool-title-text')?.getAttribute('data-en') : '' || ''}`.trim()
+        ? `${getLang() === 'en' ? root.querySelector('#tool-title-text')?.getAttribute('data-en') : root.querySelector('#tool-title-text')?.getAttribute('data-zh')} | EchoNote Tools`
+        : document.title;
+
+      const cleanup = await mountToolBySlug(slug, wb);
+      if (!wb.isConnected || seq !== initSeq) { cleanup(); return; }
+      cleanupTool = cleanup;
+
+      const copyBtn = document.getElementById('copy-tool-url');
+      if (copyBtn && !copyBtn.dataset.bound) {
+        copyBtn.dataset.bound = '1';
+        copyBtn.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(window.location.origin + `/tools/${slug}/`); } catch {}
+          const orig = copyBtn.textContent || '';
+          copyBtn.textContent = getLang() === 'en' ? '✓ Link Copied' : '✓ 链接已复制';
+          setTimeout(() => { copyBtn.textContent = orig; }, 1500);
+        });
+      }
+    }
+
+    window.addEventListener('echo-lang-change', () => {
+      const root = document.getElementById('tool-detail-root');
+      if (root && root.isConnected) syncToolText(root);
+    });
+    document.addEventListener('astro:before-swap', () => { if (cleanupTool) { cleanupTool(); cleanupTool = null; } });
+    document.addEventListener('astro:page-load', initToolPage);
+    initToolPage();
+  </script>
+</BaseLayout>

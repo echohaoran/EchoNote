@@ -46,7 +46,7 @@ if (listForSchema && listForSchema.length) {
     isPartOf: { '@id': `${siteOrigin}/#website` },
     mainEntity: {
       '@type': 'ItemList', name: 'EchoNote 精选目录', numberOfItems: listForSchema.length,
-      itemListElement: listForSchema.map((it, idx) => ({
+      itemListElement: listForSchema.slice(0, 40).map((it, idx) => ({
         '@type': 'ListItem', position: idx + 1, name: `${it.code} ${it.title} / ${it.title_en || it.title}`,
         url: `${siteOrigin}${GROUP_META[it.type].path}`, description: `${it.summary}（${it.scenario}）`,
       })),
@@ -165,7 +165,7 @@ const navItems = [
       const PATH_SEC: Record<string, string> = { '/': 'home', '/bots/': 'bot', '/skills/': 'skill', '/tools/': 'tool', '/mcps/': 'mcp', '/prompts/': 'prompt' };
       function syncNavActive() {
         const p = window.location.pathname;
-        const sec = PATH_SEC[p] || (p.startsWith('/submit') ? 'submit' : '');
+        const sec = PATH_SEC[p] || (p.startsWith('/tools/') ? 'tool' : p.startsWith('/submit') ? 'submit' : '');
         document.querySelectorAll<HTMLAnchorElement>('.hg-nav a[data-sec]').forEach((a) => {
           const on = a.dataset.sec === sec;
           a.classList.toggle('active', on);

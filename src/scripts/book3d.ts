@@ -365,8 +365,8 @@ export function initBook(
 
   // ─── 纸面绘制（含印刷按钮与悬停荧光笔重绘） ───
   const ZH_TITLES: Record<ItemType, string> = { bot: 'BOT 机器人', skill: 'Skill 技能包', tool: '实用工具', mcp: 'MCP 服务', prompt: 'Prompt 提示词' };
-  const ZH_TAGS: Record<ItemType, string> = { bot: '有边界、有验收标准的智能体预设', skill: '流程规范与自检清单 SOP 技能', tool: '即贴即用的终端与调试配方', mcp: '开箱即用的模型上下文服务', prompt: '替换占位符即刻出活的高分提示词' };
-  const EN_TAGS: Record<ItemType, string> = { bot: 'Bounded, verifiable agent presets', skill: 'Reusable SOP skills & checklists', tool: 'Ready-to-run CLI & debug recipes', mcp: 'Plug-and-play MCP servers', prompt: 'Copy-ready battle-tested prompts' };
+  const ZH_TAGS: Record<ItemType, string> = { bot: '有边界、有验收标准的智能体预设', skill: '流程规范与自检清单 SOP 技能', tool: '23 个纯本地交互工具 + 终端速查', mcp: '开箱即用的模型上下文服务', prompt: '替换占位符即刻出活的高分提示词' };
+  const EN_TAGS: Record<ItemType, string> = { bot: 'Bounded, verifiable agent presets', skill: 'Reusable SOP skills & checklists', tool: '23 local browser tools + CLI cheats', mcp: 'Plug-and-play MCP servers', prompt: 'Copy-ready battle-tested prompts' };
 
   let allItems: PlazaItem[] = [];
   let currentIndex = 0;

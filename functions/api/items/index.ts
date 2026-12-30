@@ -1,13 +1,15 @@
 import type { Env } from '../../_lib/types';
 import { json, parseTags } from '../../_lib/http';
 import { getCurrentUser } from '../../_lib/auth';
-import { SEED_ITEMS } from '../../../src/data/seed-items';
+import { SEED_ITEMS, normalizeItem } from '../../../src/data/seed-items';
+import { SKILL_CATALOG } from '../../../src/data/skills-catalog';
 
 const VALID_TYPES = new Set(['prompt', 'skill', 'tool', 'mcp', 'bot']);
 
 function filterSeed(type: string | null, q: string | null) {
   const query = (q || '').trim().toLowerCase();
-  return SEED_ITEMS.filter((item) => {
+  const pool = type === 'skill' ? SKILL_CATALOG : SEED_ITEMS;
+  return pool.filter((item) => {
     if (type && type !== 'all' && item.type !== type) return false;
     if (query && !`${item.title} ${item.summary} ${item.tags.join(' ')}`.toLowerCase().includes(query)) return false;
     return true;
@@ -19,6 +21,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const url = new URL(request.url);
   const type = url.searchParams.get('type');
   const q = url.searchParams.get('q');
+
+  const typeFilter = type && type !== 'all' && VALID_TYPES.has(type) ? type : null;
+  const seedPool = (typeFilter === 'skill' ? SKILL_CATALOG : SEED_ITEMS).filter((it) => !typeFilter || it.type === typeFilter).map((it, i) => normalizeItem(it, i));
 
   if (env.DB) {
     try {
@@ -34,18 +39,32 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         const like = `%${q.trim().slice(0, 50)}%`;
         binds.push(like, like, like);
       }
-      sql += ' ORDER BY featured DESC, id DESC LIMIT 200';
+      sql += ' ORDER BY featured DESC, id DESC LIMIT 2000';
       const { results } = await env.DB.prepare(sql).bind(...binds).all();
-      const items = (results || []).map((row: Record<string, unknown>) => ({
+      const d1Items: Record<string, unknown>[] = (results || []).map((row: Record<string, unknown>) => ({
         ...row,
         tags: parseTags(row.tags),
       }));
-      if (items.length > 0) return json({ items, source: 'd1' });
+      const bySlug = new Map<string, Record<string, unknown>>();
+      for (const it of seedPool) bySlug.set(String(it.slug), it as unknown as Record<string, unknown>);
+      const seedUrls = new Set(seedPool.map((s) => s.url).filter(Boolean));
+      let extra = 0;
+      for (const it of d1Items) {
+        const rowSlug = String(it.slug || '');
+        const rowUrl = it.url ? String(it.url) : '';
+        if (bySlug.has(rowSlug) || (rowUrl && seedUrls.has(rowUrl))) continue;
+        bySlug.set(rowSlug, it);
+        extra++;
+      }
+      if (extra > 0 || type !== 'skill') {
+        return json({ items: Array.from(bySlug.values()), source: extra > 0 ? 'd1' : 'seed' });
+      }
+      return json({ items: Array.from(bySlug.values()), source: 'seed' });
     } catch {
       // D1 未迁移或不可用时回退到种子数据
     }
   }
-  return json({ items: filterSeed(type, q), source: 'seed' });
+  return json({ items: filterSeed(type, q).map((it, i) => normalizeItem(it, i)), source: 'seed' });
 };
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {

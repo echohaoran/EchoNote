@@ -1,0 +1,782 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/mcps.css';
+import {
+  PUBLIC_MCP_CATALOG,
+  PUBLIC_MCP_PLAZA_ITEMS,
+  MCP_CATEGORY_META,
+  MCP_TRANSPORT_META,
+  LEGACY_MCP_META,
+  type McpCategory,
+  type McpTransport,
+} from '../data/public-mcps';
+import { normalizeItem, SEED_ITEMS, type PlazaItem } from '../data/seed-items';
+
+const legacyItems = SEED_ITEMS.filter((it) => it.type === 'mcp' && ['M01', 'M02', 'M03', 'M04'].includes(it.code || '')).map((it, i) => normalizeItem(it, i));
+const initialItems: PlazaItem[] = [...legacyItems, ...PUBLIC_MCP_PLAZA_ITEMS];
+const totalCount = initialItems.length;
+const officialCount = PUBLIC_MCP_CATALOG.filter((e) => e.maintainer === 'Official').length;
+const refCount = totalCount - officialCount;
+
+const categories = Object.keys(MCP_CATEGORY_META) as Array<McpCategory | 'all'>;
+const transports = Object.keys(MCP_TRANSPORT_META) as Array<McpTransport | 'all'>;
+
+const categoryCounts: Record<string, number> = { all: totalCount };
+for (const e of PUBLIC_MCP_CATALOG) categoryCounts[e.category] = (categoryCounts[e.category] || 0) + 1;
+for (const code of ['M01', 'M02', 'M03', 'M04']) {
+  const cat = (LEGACY_MCP_META[code] as { category?: string })?.category || 'reference';
+  categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
+}
+
+const transportCounts: Record<string, number> = { all: totalCount };
+for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCounts[e.transport] || 0) + 1;
+for (const code of ['M01', 'M02', 'M03', 'M04']) {
+  const tr = (LEGACY_MCP_META[code] as { transport?: string })?.transport || 'stdio-npx';
+  transportCounts[tr] = (transportCounts[tr] || 0) + 1;
+}
+---
+<BaseLayout
+  title="EchoNote · MCP Servers 官方 MCP 目录"
+  description={`收录 ${totalCount} 个经官方仓库与文档核实的公开 MCP 服务（Official 厂商官方与 MCP Reference 参考实现），附脱敏 JSON 配置、最小权限与认证安全提醒。`}
+  activeSection="mcp"
+  collectionItems={initialItems}
+>
+  <div class="container cat-page-wrap mcp-page-wrap" id="cat-page-root" data-cat-type="mcp">
+    <section class="cat-min-head">
+      <div class="cat-min-text">
+        <p class="cat-eyebrow-mono">04 // MCP · PUBLIC DIRECTORY · VERIFIED 2026-12-30</p>
+        <h1 class="cat-min-h1"><span id="cat-hero-title">MCP 服务</span></h1>
+        <div class="cat-yellow-bar"></div>
+        <p class="cat-min-desc" id="cat-hero-desc">
+          精选并逐条核实 {totalCount} 个官方 / 公开 MCP 服务（厂商 Official {officialCount} 个、MCP Reference 参考实现 {refCount} 个，含保留的 M01–M04），标明官方来源、传输方式、认证要求与最小权限注意事项，JSON 配置全部脱敏可直接复制。
+        </p>
+      </div>
+      <div class="cat-min-actions">
+        <a class="hg-cta-outline" href="/submit/?type=mcp" data-i18n="cat.submitThis">+ 投稿此类</a>
+        <a class="hg-text-link" href="/?focus=mcp" data-i18n="cat.focus3d">在 3D 书页看这区 ↑</a>
+      </div>
+    </section>
+
+    <section class="mcp-safety-banner" id="mcp-security-banner" aria-label="MCP 安全使用提示">
+      <div class="mcp-safety-head">
+        <span class="mcp-safety-badge">SECURITY FIRST</span>
+        <strong id="mcp-safety-title">接入 MCP 前的三条硬规则</strong>
+      </div>
+      <ul class="mcp-safety-list">
+        <li id="mcp-safety-1"><b>最小权限 / 只读优先：</b>Token 只给必需 scope，数据库与代码仓库日常优先只读（页面已优先给出 read-only 参数或端点）。</li>
+        <li id="mcp-safety-2"><b>远程 MCP 优先走 OAuth：</b>能在客户端弹窗 OAuth 授权的就不要手工粘长期 Token；OAuth 授权也只勾选需要的项目/环境。</li>
+        <li id="mcp-safety-3"><b>绝不硬编码真实密钥：</b>下方所有 `YOUR_TOKEN` / `YOUR_API_KEY` 都是占位符，请用客户端环境变量或密钥管理器注入，切勿提交进公开 Git 仓库。</li>
+      </ul>
+    </section>
+
+    <section class="mcp-hub-card" id="echonote-mcp-hub" aria-label="EchoNote MCP Server">
+      <div class="mcp-hub-top">
+        <div class="mcp-hub-meta">
+          <span class="mcp-live-dot" aria-hidden="true"></span>
+          <span class="mcp-hub-eyebrow">ECHONOTE // STREAMABLE HTTP MCP</span>
+        </div>
+        <span class="mcp-hub-caps" id="mcp-hub-caps">Tools · Prompts · Resources · 实时可检索本页全部 MCP 配置</span>
+      </div>
+      <div class="mcp-hub-body">
+        <div class="mcp-hub-info">
+          <h2 class="mcp-hub-title" id="mcp-hub-title">一键接入 EchoNote MCP</h2>
+          <p class="mcp-hub-desc" id="mcp-hub-desc">
+            连接后可在 Claude Code、Cursor、Codex、VS Code 等客户端直接检索和调用本站全部 Skill、Prompt、工具、MCP 配置与机器人提示词（实时同步审核通过的新投稿）。
+          </p>
+        </div>
+        <div class="mcp-hub-endpoint-row">
+          <code class="mcp-hub-url" id="mcp-hub-url">https://note.echohaoran.top/mcp</code>
+          <button type="button" class="mcp-hub-copy" id="mcp-copy-url">复制地址</button>
+        </div>
+      </div>
+      <div class="mcp-hub-tabs" role="tablist" aria-label="接入方式">
+        <button type="button" class="mcp-tab active" data-mcp-tab="json" role="tab" aria-selected="true">JSON 配置</button>
+        <button type="button" class="mcp-tab" data-mcp-tab="claude" role="tab" aria-selected="false">Claude Code</button>
+        <button type="button" class="mcp-tab" data-mcp-tab="codex" role="tab" aria-selected="false">Codex CLI</button>
+        <button type="button" class="mcp-tab-copy" id="mcp-copy-snippet">复制配置</button>
+      </div>
+      <pre class="mcp-hub-code"><code id="mcp-hub-snippet">{`{
+  "mcpServers": {
+    "echonote": {
+      "url": "https://note.echohaoran.top/mcp"
+    }
+  }
+}`}</code></pre>
+    </section>
+
+    <section class="mcp-filter-panel" aria-label="MCP 筛选与搜索">
+      <div class="cat-filter-row mcp-search-row">
+        <div class="search-box">
+          <input
+            id="mcp-search"
+            type="search"
+            placeholder="搜索 MCP：GitHub、Cloudflare、只读、OAuth、文件系统、包名…"
+            aria-label="搜索 MCP 服务"
+            autocomplete="off"
+          />
+        </div>
+        <button class="cat-feat-min" id="mcp-feat" type="button">只看精选</button>
+        <button class="cat-feat-min" id="mcp-reset" type="button">重置筛选</button>
+      </div>
+
+      <div class="mcp-filter-group">
+        <span class="mcp-filter-label" id="mcp-cat-label">领域分类</span>
+        <div class="cat-tag-row mcp-cat-pills" id="mcp-cat-filters">
+          {categories.map((c) => (
+            <button
+              type="button"
+              class={`cat-tag-pill mcp-filter-btn${c === 'all' ? ' active' : ''}`}
+              data-mcp-cat={c}
+              aria-pressed={c === 'all' ? 'true' : 'false'}
+            >
+              <span class="mcp-pill-text">{MCP_CATEGORY_META[c].zh}</span>
+              <span class="mcp-pill-count">{categoryCounts[c] || 0}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="mcp-filter-group">
+        <span class="mcp-filter-label" id="mcp-transport-label">传输协议</span>
+        <div class="cat-tag-row mcp-transport-pills" id="mcp-transport-filters">
+          {transports.map((t) => (
+            <button
+              type="button"
+              class={`cat-tag-pill mcp-filter-btn${t === 'all' ? ' active' : ''}`}
+              data-mcp-transport={t}
+              aria-pressed={t === 'all' ? 'true' : 'false'}
+            >
+              <span class="mcp-pill-text">{MCP_TRANSPORT_META[t].zh}</span>
+              <span class="mcp-pill-count">{transportCounts[t] || 0}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div class="mcp-filter-group">
+        <span class="mcp-filter-label" id="mcp-tag-label">快捷标签</span>
+        <div class="cat-tag-row mcp-quick-tags" id="mcp-quick-tags"></div>
+      </div>
+    </section>
+
+    <div class="cat-result-line mcp-result-line">
+      <span id="cat-showing"></span>
+      <span class="cat-total-hint">共收录 <span id="cat-total">{totalCount}</span> 条 · 验证日期 2026-12-30</span>
+    </div>
+
+    <div class="mcp-card-grid" id="cat-grid"></div>
+    <div class="empty-state" id="cat-empty" hidden>没有找到匹配的 MCP 服务，换个关键词或点击「重置筛选」试试？</div>
+  </div>
+
+  <div class="mcp-drawer-backdrop" id="mcp-drawer-backdrop" hidden></div>
+  <aside class="mcp-detail-drawer" id="mcp-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="mcp-d-title" aria-hidden="true" hidden>
+    <div class="mcp-drawer-scroll">
+      <div class="mcp-d-top">
+        <span class="mcp-d-code" id="mcp-d-code"></span>
+        <span class="mcp-maintainer-badge" id="mcp-d-maintainer"></span>
+        <button type="button" class="mcp-d-close" id="mcp-d-close" aria-label="关闭详情">×</button>
+      </div>
+      <h2 class="mcp-d-title" id="mcp-d-title"></h2>
+      <p class="mcp-d-summary" id="mcp-d-summary"></p>
+
+      <div class="mcp-d-links">
+        <a class="mcp-d-official-link" id="mcp-d-url" href="#" target="_blank" rel="noopener noreferrer">官方仓库 / 文档 ↗</a>
+        <a class="mcp-d-drawer-adv" id="mcp-d-standard-drawer" href="#" hidden>本站通用详情视图 →</a>
+      </div>
+
+      <div class="mcp-d-meta-grid" id="mcp-d-meta-grid"></div>
+
+      <div class="mcp-d-endpoint-box" id="mcp-d-endpoint-box" hidden>
+        <div class="mcp-d-box-head">
+          <span class="mcp-d-label">Endpoint</span>
+          <button type="button" class="mcp-mini-btn" id="mcp-d-copy-url">复制端点</button>
+        </div>
+        <code class="mcp-d-endpoint" id="mcp-d-endpoint"></code>
+      </div>
+
+      <div class="mcp-d-security-box">
+        <div class="mcp-d-sec-title" id="mcp-d-sec-title">最小权限与安全注意事项</div>
+        <p class="mcp-d-sec-text" id="mcp-d-security"></p>
+      </div>
+
+      <div class="mcp-d-note-box" id="mcp-d-note-box" hidden>
+        <p class="mcp-d-note" id="mcp-d-note"></p>
+      </div>
+
+      <div class="mcp-d-code-head">
+        <span class="mcp-d-label" id="mcp-d-config-label">脱敏 JSON 配置（替换 YOUR_... 占位符）</span>
+        <button type="button" class="mcp-primary-btn" id="mcp-d-copy">复制配置</button>
+      </div>
+      <pre class="mcp-d-pre"><code id="mcp-d-code-json"></code></pre>
+
+      <div class="mcp-d-verify-box">
+        <div class="mcp-d-verify-title" id="mcp-d-verify-title">来源核实记录</div>
+        <p class="mcp-d-verify-text" id="mcp-d-verify"></p>
+      </div>
+    </div>
+  </aside>
+
+  <script>
+    import { SEED_ITEMS, normalizeItem } from '../data/seed-items';
+    import type { PlazaItem } from '../data/seed-items';
+    import {
+      PUBLIC_MCP_CATALOG,
+      PUBLIC_MCP_PLAZA_ITEMS,
+      MCP_CATEGORY_META,
+      MCP_TRANSPORT_META,
+      LEGACY_MCP_META,
+    } from '../data/public-mcps';
+    import type { McpCategory, McpTransport } from '../data/public-mcps';
+    import { getLang } from '../scripts/i18n';
+    import { initDetailDrawer, copyItemText } from '../scripts/plaza-shared';
+
+    type EnrichedMeta = {
+      category: McpCategory;
+      transport: McpTransport;
+      maintainer: string;
+      vendor: string;
+      auth: string;
+      auth_en: string;
+      security: string;
+      security_en: string;
+      note: string;
+      note_en: string;
+      serverUrl: string;
+      verified: string;
+      verification: string;
+      sourceType: string;
+    };
+
+    const catalogBySlug = new Map(PUBLIC_MCP_CATALOG.map((e) => [e.slug, e]));
+    const quickTags = [
+      { key: 'Official', zh: 'Official 官方维护', en: 'Official', match: 'tag', value: 'Official' },
+      { key: 'MCP Reference', zh: 'MCP Reference', en: 'MCP Reference', match: 'tag', value: 'MCP Reference' },
+      { key: '只读', zh: '只读 / Read-only', en: 'Read-only', match: 'readonly', value: '' },
+      { key: 'OAuth', zh: 'OAuth 授权', en: 'OAuth', match: 'oauth', value: '' },
+      { key: 'GitHub', zh: 'GitHub', en: 'GitHub', match: 'vendor', value: 'GitHub' },
+      { key: 'Cloudflare', zh: 'Cloudflare', en: 'Cloudflare', match: 'vendor', value: 'Cloudflare' },
+      { key: 'Google', zh: 'Google', en: 'Google', match: 'vendor', value: 'Google' },
+      { key: 'AWS', zh: 'AWS', en: 'AWS', match: 'vendor', value: 'AWS' },
+      { key: 'Microsoft', zh: 'Microsoft', en: 'Microsoft', match: 'vendor', value: 'Microsoft' },
+      { key: '免认证', zh: '免认证可用', en: 'No-auth friendly', match: 'noauth', value: '' },
+    ];
+
+    let cleanupFn: (() => void) | null = null;
+
+    function initMcpPage() {
+      if (cleanupFn) { cleanupFn(); cleanupFn = null; }
+      const root = document.getElementById('cat-page-root');
+      if (!root || root.dataset.catType !== 'mcp') return;
+
+      const ac = new AbortController();
+      let alive = true;
+      const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+
+      const legacy = SEED_ITEMS.filter((i) => i.type === 'mcp' && ['M01', 'M02', 'M03', 'M04'].includes(i.code || '')).map((it, idx) => normalizeItem(it, idx));
+      let items: PlazaItem[] = [...legacy, ...PUBLIC_MCP_PLAZA_ITEMS];
+      let query = '';
+      let activeCat: McpCategory | 'all' = 'all';
+      let activeTransport: McpTransport | 'all' = 'all';
+      let activeTag = '';
+      let onlyFeatured = false;
+      let currentOpen: PlazaItem | null = null;
+
+      const metaOf = (it: PlazaItem): EnrichedMeta => {
+        const fromCat = catalogBySlug.get(String(it.slug));
+        if (fromCat) return fromCat as unknown as EnrichedMeta;
+        const leg = (LEGACY_MCP_META[it.code || ''] || {}) as Record<string, string>;
+        return {
+          category: (leg.category as McpCategory) || 'reference',
+          transport: (leg.transport as McpTransport) || 'stdio-npx',
+          maintainer: leg.maintainer || 'MCP Reference',
+          vendor: leg.vendor || 'MCP',
+          auth: leg.auth || '无需 Token',
+          auth_en: leg.auth_en || 'No token',
+          security: leg.security || '',
+          security_en: leg.security_en || '',
+          note: '',
+          note_en: '',
+          serverUrl: '',
+          verified: leg.verified || '2026-12-30',
+          verification: String(it.verify || ''),
+          sourceType: leg.sourceType || '官方参考实现',
+        };
+      };
+
+      const isEn = () => getLang() === 'en';
+      const ui = (zh: string, en: string) => (isEn() ? en : zh);
+      const itemTitle = (it: PlazaItem) => (isEn() ? (it.title_en || it.title) : it.title);
+      const itemSummary = (it: PlazaItem) => (isEn() ? (it.summary_en || it.summary) : it.summary);
+
+      async function copyText(text: string): Promise<boolean> {
+        try { await navigator.clipboard.writeText(text); return true; } catch {}
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          return true;
+        } catch { return false; }
+      }
+
+      function flashBtn(btn: HTMLButtonElement, orig: string, okText: string) {
+        btn.textContent = okText;
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+      }
+
+      const standardDrawer = initDetailDrawer();
+
+      function openDetail(it: PlazaItem) {
+        currentOpen = it;
+        const m = metaOf(it);
+        const en = isEn();
+        $('mcp-d-code').textContent = `${it.code || ''} // ${m.vendor}`;
+        const dm = $('mcp-d-maintainer');
+        dm.textContent = m.maintainer === 'Official' ? (en ? 'Official' : 'Official 官方维护') : 'MCP Reference';
+        dm.className = `mcp-maintainer-badge ${m.maintainer === 'Official' ? 'is-official' : 'is-ref'}`;
+        $('mcp-d-title').textContent = itemTitle(it);
+        $('mcp-d-summary').textContent = itemSummary(it);
+        const urlEl = $<HTMLAnchorElement>('mcp-d-url');
+        urlEl.href = it.url || m.serverUrl || 'https://modelcontextprotocol.io/';
+        urlEl.textContent = ui('官方仓库 / 官方文档 ↗', 'Official repo / documentation ↗');
+        urlEl.rel = 'noopener noreferrer';
+        urlEl.target = '_blank';
+        urlEl.hidden = false;
+        const stdLink = $<HTMLAnchorElement>('mcp-d-standard-drawer');
+        stdLink.hidden = false;
+        stdLink.textContent = ui('通用详情抽屉 →', 'Standard drawer →');
+        stdLink.href = `${location.pathname}?item=${encodeURIComponent(String(it.slug))}`;
+
+        const metaGrid = $('mcp-d-meta-grid');
+        metaGrid.replaceChildren();
+        const addBox = (k: string, v: string, full = false) => {
+          const box = document.createElement('div');
+          box.className = `mcp-d-meta-box${full ? ' mcp-meta-full' : ''}`;
+          const mk = document.createElement('span');
+          mk.className = 'mk'; mk.textContent = k;
+          const mv = document.createElement('span');
+          mv.className = 'mv'; mv.textContent = v;
+          box.replaceChildren(mk, mv);
+          metaGrid.appendChild(box);
+        };
+        addBox(ui('传输协议', 'Transport'), MCP_TRANSPORT_META[m.transport]?.zh || m.transport);
+        addBox(ui('分类领域', 'Category'), ui(MCP_CATEGORY_META[m.category]?.zh || '', MCP_CATEGORY_META[m.category]?.en || ''));
+        addBox(ui('维护方', 'Maintainer'), `${m.maintainer} · ${m.vendor}`);
+        addBox(ui('验证日期', 'Verified'), m.verified || '2026-12-30');
+        addBox(ui('认证方式', 'Authentication'), en ? (m.auth_en || m.auth) : m.auth, true);
+
+        const epBox = $('mcp-d-endpoint-box');
+        if (m.serverUrl) {
+          epBox.hidden = false;
+          $('mcp-d-endpoint').textContent = m.serverUrl;
+          $<HTMLButtonElement>('mcp-d-copy-url').textContent = ui('复制端点', 'Copy URL');
+        } else {
+          epBox.hidden = true;
+        }
+
+        $('mcp-d-sec-title').textContent = ui('最小权限与安全注意事项', 'Least-privilege & security notes');
+        $('mcp-d-security').textContent = en ? (m.security_en || m.security) : m.security;
+        const noteBox = $('mcp-d-note-box');
+        const noteTxt = en ? m.note_en : m.note;
+        noteBox.hidden = !noteTxt;
+        if (noteTxt) $('mcp-d-note').textContent = noteTxt;
+
+        $('mcp-d-config-label').textContent = ui('脱敏 JSON 配置（替换 YOUR_... 占位符）', 'Redacted JSON config (replace YOUR_... placeholders)');
+        const copyBtn = $<HTMLButtonElement>('mcp-d-copy');
+        copyBtn.classList.remove('copied');
+        copyBtn.textContent = ui('复制配置', 'Copy JSON');
+        $('mcp-d-code-json').textContent = it.content;
+
+        $('mcp-d-verify-title').textContent = ui('来源核实记录', 'Verification record');
+        $('mcp-d-verify').textContent = `${m.sourceType} · ${m.verified} — ${m.verification}`;
+
+        const drawerEl = $('mcp-detail-drawer');
+        const bd = $('mcp-drawer-backdrop');
+        drawerEl.hidden = false;
+        bd.hidden = false;
+        requestAnimationFrame(() => {
+          drawerEl.classList.add('open');
+          bd.classList.add('open');
+        });
+        drawerEl.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        drawerEl.querySelector('.mcp-drawer-scroll')?.scrollTo(0, 0);
+      }
+
+      function closeDetail() {
+        const drawerEl = document.getElementById('mcp-detail-drawer');
+        const bd = document.getElementById('mcp-drawer-backdrop');
+        if (!drawerEl || !bd || drawerEl.hidden) return;
+        drawerEl.classList.remove('open');
+        bd.classList.remove('open');
+        drawerEl.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        setTimeout(() => {
+          if (!drawerEl.classList.contains('open')) { drawerEl.hidden = true; bd.hidden = true; }
+        }, 180);
+      }
+
+      function matchesQuick(it: PlazaItem, key: string): boolean {
+        const q = quickTags.find((x) => x.key === key);
+        if (!q) return true;
+        const m = metaOf(it);
+        if (q.match === 'tag') return (it.tags || []).includes(q.value);
+        if (q.match === 'vendor') return m.vendor === q.value || (it.title_en || it.title).toLowerCase().includes(q.value.toLowerCase());
+        if (q.match === 'readonly') return /只读|read-only|readonly|read_only/i.test(`${it.title} ${it.title_en} ${it.summary} ${m.security} ${m.serverUrl} ${(it.tags || []).join(' ')}`);
+        if (q.match === 'oauth') return /oauth/i.test(`${m.auth} ${m.auth_en} ${(it.tags || []).join(' ')}`);
+        if (q.match === 'noauth') return /免认证|无需认证|No token|No auth|Keyless/i.test(`${m.auth} ${m.auth_en} ${(it.tags || []).join(' ')}`);
+        return true;
+      }
+
+      function filteredItems(): PlazaItem[] {
+        const q = query.toLowerCase();
+        return items.filter((it) => {
+          const m = metaOf(it);
+          if (onlyFeatured && !it.featured) return false;
+          if (activeCat !== 'all' && m.category !== activeCat) return false;
+          if (activeTransport !== 'all') {
+            if (activeTransport === 'stdio-npx' && it.code === 'M02') return true;
+            if (m.transport !== activeTransport) return false;
+          }
+          if (activeTag && !matchesQuick(it, activeTag) && !(it.tags || []).includes(activeTag)) return false;
+          if (!q) return true;
+          const hay = `${it.code} ${it.slug} ${it.title} ${it.title_en || ''} ${it.summary} ${it.summary_en || ''} ${(it.tags || []).join(' ')} ${it.content} ${m.vendor} ${m.auth} ${m.auth_en} ${m.serverUrl} ${m.security} ${m.security_en}`.toLowerCase();
+          return q.split(/\s+/).every((term) => hay.includes(term));
+        });
+      }
+
+      function renderQuickTags() {
+        const box = $('mcp-quick-tags');
+        if (!box) return;
+        box.replaceChildren();
+        const mk = (label: string, key: string) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `cat-tag-pill mcp-quick-pill${activeTag === key ? ' active' : ''}`;
+          b.dataset.mcpTag = key;
+          b.setAttribute('aria-pressed', activeTag === key ? 'true' : 'false');
+          b.textContent = label;
+          b.addEventListener('click', () => {
+            activeTag = activeTag === key ? '' : key;
+            renderQuickTags(); renderGrid();
+          }, { signal: ac.signal });
+          box.appendChild(b);
+        };
+        mk(ui('全部标签', 'All'), '');
+        for (const q of quickTags) mk(ui(q.zh, q.en), q.key);
+      }
+
+      function syncPills() {
+        root.querySelectorAll<HTMLButtonElement>('[data-mcp-cat]').forEach((b) => {
+          const on = b.dataset.mcpCat === activeCat;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          const txt = b.querySelector('.mcp-pill-text');
+          const c = (b.dataset.mcpCat || 'all') as McpCategory | 'all';
+          if (txt) txt.textContent = ui(MCP_CATEGORY_META[c].zh, MCP_CATEGORY_META[c].en);
+        });
+        root.querySelectorAll<HTMLButtonElement>('[data-mcp-transport]').forEach((b) => {
+          const on = b.dataset.mcpTransport === activeTransport;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          const txt = b.querySelector('.mcp-pill-text');
+          const t = (b.dataset.mcpTransport || 'all') as McpTransport | 'all';
+          if (txt) txt.textContent = ui(MCP_TRANSPORT_META[t].zh, MCP_TRANSPORT_META[t].en);
+        });
+        const featBtn = $('mcp-feat');
+        featBtn.classList.toggle('active', onlyFeatured);
+        featBtn.textContent = ui(onlyFeatured ? '✓ 只看精选' : '只看精选', onlyFeatured ? '✓ Featured only' : 'Featured only');
+      }
+
+      function renderGrid() {
+        if (!alive) return;
+        const list = filteredItems();
+        const grid = $('cat-grid');
+        grid.replaceChildren();
+        $('cat-empty').hidden = list.length > 0;
+        const ct = document.getElementById('cat-total');
+        if (ct) ct.textContent = String(items.length);
+        $('cat-showing').textContent = ui(`显示 ${list.length} / ${items.length} 个 MCP 服务`, `Showing ${list.length} of ${items.length} MCP servers`);
+
+        for (const it of list) {
+          const m = metaOf(it);
+          const card = document.createElement('article');
+          card.className = 'mcp-card';
+          card.tabIndex = 0;
+          card.setAttribute('role', 'button');
+          card.setAttribute('aria-label', itemTitle(it));
+          card.dataset.slug = String(it.slug);
+          card.dataset.transport = m.transport;
+          card.dataset.category = m.category;
+          card.dataset.maintainer = m.maintainer;
+
+          const top = document.createElement('div');
+          top.className = 'mcp-card-top';
+          const codeSpan = document.createElement('span');
+          codeSpan.className = 'mcp-card-code';
+          codeSpan.textContent = `${it.code || ''} // ${m.maintainer === 'Official' ? 'OFFICIAL' : 'REFERENCE'}`;
+          const badges = document.createElement('div');
+          badges.className = 'mcp-card-badges';
+          if (it.featured) {
+            const fb = document.createElement('span');
+            fb.className = 'mcp-feat-badge';
+            fb.textContent = ui('精选', 'Featured');
+            badges.appendChild(fb);
+          }
+          const mb = document.createElement('span');
+          mb.className = `mcp-maintainer-badge ${m.maintainer === 'Official' ? 'is-official' : 'is-ref'}`;
+          mb.textContent = m.maintainer === 'Official' ? (isEn() ? 'Official' : '官方 Official') : 'Reference';
+          badges.appendChild(mb);
+          top.replaceChildren(codeSpan, badges);
+
+          const h3 = document.createElement('h3');
+          h3.className = 'mcp-card-title';
+          h3.textContent = itemTitle(it);
+
+          const vendorRow = document.createElement('div');
+          vendorRow.className = 'mcp-card-meta';
+          const vChip = document.createElement('span');
+          vChip.className = 'mcp-chip mcp-vendor-chip';
+          vChip.textContent = m.vendor;
+          const trChip = document.createElement('span');
+          trChip.className = 'mcp-chip mcp-transport-chip';
+          trChip.textContent = MCP_TRANSPORT_META[m.transport]?.short || m.transport;
+          vendorRow.replaceChildren(vChip, trChip);
+
+          const p = document.createElement('p');
+          p.className = 'mcp-card-summary';
+          p.textContent = itemSummary(it);
+
+          const sec = document.createElement('div');
+          sec.className = 'mcp-card-security';
+          const secIcon = document.createElement('span');
+          secIcon.className = 'mcp-shield';
+          secIcon.textContent = '▣';
+          const secTxt = document.createElement('span');
+          secTxt.textContent = isEn() ? (m.security_en || m.security) : m.security;
+          sec.replaceChildren(secIcon, secTxt);
+
+          const foot = document.createElement('div');
+          foot.className = 'mcp-card-foot';
+          const link = document.createElement('a');
+          link.className = 'mcp-official-link';
+          link.href = it.url || 'https://modelcontextprotocol.io/';
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = ui('官方链接 ↗', 'Official ↗');
+          link.addEventListener('click', (e) => e.stopPropagation(), { signal: ac.signal });
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'mcp-copy-btn';
+          copyBtn.textContent = ui('复制配置', 'Copy JSON');
+          copyBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            const orig = ui('复制配置', 'Copy JSON');
+            const ok = await copyText(it.content);
+            if (ok) {
+              flashBtn(copyBtn, orig, ui('✓ 已复制', '✓ Copied'));
+              copyItemText(it);
+            }
+          }, { signal: ac.signal });
+          foot.replaceChildren(link, copyBtn);
+
+          card.replaceChildren(top, h3, vendorRow, p, sec, foot);
+          card.addEventListener('click', () => openDetail(it), { signal: ac.signal });
+          card.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(it); }
+          }, { signal: ac.signal });
+          grid.appendChild(card);
+        }
+      }
+
+      function renderStaticText() {
+        const en = isEn();
+        $('cat-hero-title').textContent = en ? 'MCP Servers' : 'MCP 服务';
+        const desc = $('cat-hero-desc');
+        if (desc) desc.textContent = en
+          ? `${items.length} verified official and public MCP servers (vendor Official + MCP Reference), each with official source links, transport type, auth scope and least-privilege notes, plus redacted copy-ready JSON configs. Verified 2026-12-30.`
+          : `精选并逐条核实 ${items.length} 个官方 / 公开 MCP 服务（含保留的 M01–M04），标明官方来源、传输方式、认证要求与最小权限注意事项，JSON 配置全部脱敏可直接复制。`;
+        $('mcp-safety-title').textContent = en ? 'Three ground rules before connecting any MCP' : '接入 MCP 前的三条硬规则';
+        $('mcp-safety-1').textContent = en
+          ? '1. Least privilege / read-only first: grant only required token scopes; prefer read-only DB and repo access (read-only flags/endpoints are pre-selected where supported).'
+          : '最小权限 / 只读优先：Token 只给必需 scope，数据库与代码仓库日常优先只读（页面已优先给出 read-only 参数或端点）。';
+        $('mcp-safety-2').textContent = en
+          ? '2. Prefer OAuth for remote MCP: use client OAuth consent flows instead of pasting long-lived tokens, and scope grants to the specific project or sandbox.'
+          : '远程 MCP 优先走 OAuth：能在客户端弹窗 OAuth 授权的就不要手工粘长期 Token；OAuth 授权也只勾选需要的项目/环境。';
+        $('mcp-safety-3').textContent = en
+          ? '3. Never hardcode real secrets: all YOUR_TOKEN / YOUR_API_KEY values below are placeholders — inject via environment variables or secret managers, never commit to public Git repos.'
+          : '绝不硬编码真实密钥：下方所有 YOUR_TOKEN / YOUR_API_KEY 都是占位符，请用客户端环境变量或密钥管理器注入，切勿提交进公开 Git 仓库。';
+        $('mcp-cat-label').textContent = en ? 'Category' : '领域分类';
+        $('mcp-transport-label').textContent = en ? 'Transport' : '传输协议';
+        $('mcp-tag-label').textContent = en ? 'Quick tags' : '快捷标签';
+        ($('mcp-search') as HTMLInputElement).placeholder = en
+          ? 'Search MCP: GitHub, Cloudflare, read-only, OAuth, filesystem, package…'
+          : '搜索 MCP：GitHub、Cloudflare、只读、OAuth、文件系统、包名…';
+        $('mcp-reset').textContent = en ? 'Reset filters' : '重置筛选';
+        $('cat-empty').textContent = en
+          ? 'No matching MCP servers found. Try another keyword or click Reset filters.'
+          : '没有找到匹配的 MCP 服务，换个关键词或点击「重置筛选」试试？';
+        const totalHint = document.querySelector('.cat-total-hint');
+        if (totalHint) totalHint.innerHTML = en
+          ? `Total <span id="cat-total">${items.length}</span> · Verified 2026-12-30`
+          : `共收录 <span id="cat-total">${items.length}</span> 条 · 验证日期 2026-12-30`;
+
+        const caps = $('mcp-hub-caps');
+        if (caps) caps.textContent = en ? 'Tools · Prompts · Resources · Live MCP directory' : 'Tools · Prompts · Resources · 实时可检索本页全部 MCP 配置';
+        const hubTitle = $('mcp-hub-title');
+        if (hubTitle) hubTitle.textContent = en ? 'Connect EchoNote MCP Server' : '一键接入 EchoNote MCP';
+        const hubDesc = $('mcp-hub-desc');
+        if (hubDesc) hubDesc.textContent = en
+          ? 'Connect from Claude Code, Cursor, Codex, or VS Code to search and invoke every Skill, Prompt, Tool, MCP config, and Bot preset (plus this curated public MCP directory).'
+          : '从 Claude Code、Cursor、Codex 或 VS Code 接入后，可直接搜索并调用 EchoNote 收录的全部 Skill、Prompt、Tool、MCP 配置与 Bot 预设（含本页公开 MCP 目录）。';
+        const copyUrlBtn = $<HTMLButtonElement>('mcp-copy-url');
+        const copySnipBtn = $<HTMLButtonElement>('mcp-copy-snippet');
+        if (copyUrlBtn) copyUrlBtn.textContent = en ? 'Copy URL' : '复制地址';
+        if (copySnipBtn) copySnipBtn.textContent = en ? 'Copy Config' : '复制配置';
+        const tabJson = root.querySelector('[data-mcp-tab="json"]');
+        if (tabJson) tabJson.textContent = en ? 'JSON Config' : 'JSON 配置';
+      }
+
+      root.querySelectorAll<HTMLButtonElement>('[data-mcp-cat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          activeCat = (b.dataset.mcpCat || 'all') as McpCategory | 'all';
+          syncPills(); renderGrid();
+        }, { signal: ac.signal });
+      });
+      root.querySelectorAll<HTMLButtonElement>('[data-mcp-transport]').forEach((b) => {
+        b.addEventListener('click', () => {
+          activeTransport = (b.dataset.mcpTransport || 'all') as McpTransport | 'all';
+          syncPills(); renderGrid();
+        }, { signal: ac.signal });
+      });
+      $<HTMLInputElement>('mcp-search').addEventListener('input', (e) => {
+        query = (e.target as HTMLInputElement).value.trim();
+        renderGrid();
+      }, { signal: ac.signal });
+      $('mcp-feat').addEventListener('click', () => { onlyFeatured = !onlyFeatured; syncPills(); renderGrid(); }, { signal: ac.signal });
+      $('mcp-reset').addEventListener('click', () => {
+        query = ''; activeCat = 'all'; activeTransport = 'all'; activeTag = ''; onlyFeatured = false;
+        $<HTMLInputElement>('mcp-search').value = '';
+        syncPills(); renderQuickTags(); renderGrid();
+      }, { signal: ac.signal });
+
+      $('mcp-d-close').addEventListener('click', closeDetail, { signal: ac.signal });
+      $('mcp-drawer-backdrop').addEventListener('click', closeDetail, { signal: ac.signal });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !$('mcp-detail-drawer').hidden) { e.stopImmediatePropagation(); closeDetail(); }
+      }, { capture: true, signal: ac.signal });
+      $('mcp-d-copy').addEventListener('click', async () => {
+        if (!currentOpen) return;
+        const btn = $<HTMLButtonElement>('mcp-d-copy');
+        const ok = await copyText(currentOpen.content);
+        if (ok) { flashBtn(btn, ui('复制配置', 'Copy JSON'), ui('✓ 已复制', '✓ Copied')); copyItemText(currentOpen); }
+      }, { signal: ac.signal });
+      $('mcp-d-copy-url').addEventListener('click', async () => {
+        const btn = $<HTMLButtonElement>('mcp-d-copy-url');
+        const url = $('mcp-d-endpoint').textContent || '';
+        if (url && await copyText(url)) flashBtn(btn, ui('复制端点', 'Copy URL'), ui('✓ 已复制', '✓ Copied'));
+      }, { signal: ac.signal });
+      $('mcp-d-standard-drawer').addEventListener('click', (e) => {
+        e.preventDefault();
+        if (!currentOpen) return;
+        const target = currentOpen;
+        closeDetail();
+        setTimeout(() => standardDrawer.openDrawer(target, items), 60);
+      }, { signal: ac.signal });
+
+      const mcpHub = $('echonote-mcp-hub');
+      if (mcpHub) {
+        const ENDPOINT = 'https://note.echohaoran.top/mcp';
+        const SNIPPETS: Record<string, string> = {
+          json: JSON.stringify({ mcpServers: { echonote: { url: ENDPOINT } } }, null, 2),
+          claude: `claude mcp add --transport http echonote ${ENDPOINT}`,
+          codex: `codex mcp add echonote --url ${ENDPOINT}`,
+        };
+        let activeTab = 'json';
+        mcpHub.querySelectorAll<HTMLButtonElement>('[data-mcp-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeTab = btn.dataset.mcpTab || 'json';
+            mcpHub.querySelectorAll<HTMLButtonElement>('[data-mcp-tab]').forEach((b) => {
+              const on = b === btn;
+              b.classList.toggle('active', on);
+              b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            $('mcp-hub-snippet').textContent = SNIPPETS[activeTab] || SNIPPETS.json;
+          }, { signal: ac.signal });
+        });
+        $('mcp-copy-url').addEventListener('click', async () => {
+          if (await copyText(ENDPOINT)) {
+            const btn = $<HTMLButtonElement>('mcp-copy-url');
+            flashBtn(btn, ui('复制地址', 'Copy URL'), ui('✓ 已复制', '✓ Copied'));
+          }
+        }, { signal: ac.signal });
+        $('mcp-copy-snippet').addEventListener('click', async () => {
+          if (await copyText(SNIPPETS[activeTab] || SNIPPETS.json)) {
+            const btn = $<HTMLButtonElement>('mcp-copy-snippet');
+            flashBtn(btn, ui('复制配置', 'Copy Config'), ui('✓ 已复制', '✓ Copied'));
+          }
+        }, { signal: ac.signal });
+      }
+
+      window.addEventListener('echo-lang-change', () => {
+        if (!alive) return;
+        renderStaticText(); syncPills(); renderQuickTags(); renderGrid();
+        if (currentOpen && !$('mcp-detail-drawer').hidden) openDetail(currentOpen);
+      }, { signal: ac.signal });
+
+      (window as unknown as { __openPlazaDrawer?: (it: PlazaItem) => void }).__openPlazaDrawer = (it: PlazaItem) => {
+        if (it.type === 'mcp') {
+          const found = items.find((x) => String(x.slug) === String(it.slug)) || it;
+          openDetail(found);
+        } else {
+          standardDrawer.openDrawer(it, items);
+        }
+      };
+
+      renderStaticText(); syncPills(); renderQuickTags(); renderGrid();
+
+      const slug = new URLSearchParams(window.location.search).get('item');
+      if (slug) {
+        const found = items.find((x) => String(x.slug) === slug || x.code === slug);
+        if (found) openDetail(found);
+      }
+
+      (async () => {
+        try {
+          const res = await fetch('/api/items?type=mcp');
+          if (!res.ok || !alive) return;
+          const data = (await res.json()) as { items?: PlazaItem[]; source?: string };
+          if (Array.isArray(data.items) && data.items.length && data.source === 'd1' && alive) {
+            const map = new Map<string, PlazaItem>();
+            for (const it of items) map.set(String(it.slug), it);
+            let nextNum = items.length + 1;
+            for (const raw of data.items) {
+              if (!map.has(String(raw.slug))) {
+                map.set(String(raw.slug), normalizeItem({ ...raw, code: raw.code || `M${nextNum++}` }, nextNum));
+              }
+            }
+            items = Array.from(map.values());
+            renderGrid();
+          }
+        } catch {}
+      })();
+
+      cleanupFn = () => {
+        alive = false;
+        ac.abort();
+        closeDetail();
+        delete (window as unknown as Record<string, unknown>).__openPlazaDrawer;
+      };
+    }
+
+    document.addEventListener('astro:before-swap', () => { if (cleanupFn) { cleanupFn(); cleanupFn = null; } });
+    document.addEventListener('astro:page-load', () => initMcpPage());
+    initMcpPage();
+  </script>
+</BaseLayout>
