@@ -538,8 +538,8 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
           video.src = it.media; video.poster = it.poster || '';
           video.className = 'pg-full-video'; video.controls = true; video.loop = true;
           video.muted = true; video.playsInline = true; video.autoplay = true;
+          video.setAttribute('muted', '');
           stageMedia.appendChild(video);
-          video.play().catch(() => {});
         } else {
           const img = document.createElement('img');
           img.src = it.media; img.alt = it.title; img.className = 'pg-full-img';
