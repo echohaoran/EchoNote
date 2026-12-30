@@ -8,10 +8,15 @@
     "dev:pages": "npm run build && wrangler pages dev dist",
     "build": "astro build",
     "preview": "astro preview",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
   },
   "dependencies": {
+    "@noble/hashes": "^2.5.1",
     "astro": "^5.0.0",
+    "diff": "^10.0.1",
+    "jsqr": "^1.4.0",
+    "qrcode-generator": "^2.0.4",
     "three": "^0.188.0"
   },
   "devDependencies": {
