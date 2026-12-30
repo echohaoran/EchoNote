@@ -1,5 +1,6 @@
 export type ItemType = 'prompt' | 'skill' | 'tool' | 'mcp' | 'bot';
 import { BOT_ITEMS } from './bot-items';
+import { PROMPT_GALLERY_PLAZA_ITEMS } from './prompt-gallery';
 
 import { PUBLIC_MCP_PLAZA_ITEMS } from './public-mcps.ts';
 import { EXTERNAL_SKILLS, type ExternalSkillRecord } from './skills-external-data';
@@ -132,6 +133,9 @@ export const SEED_ITEMS: PlazaItem[] = [
   // ─── 公开官方 MCP 扩展目录（M05–M73，共 69 条）───
   ...PUBLIC_MCP_PLAZA_ITEMS,
 ];
+
+// Merge 10 visual prompt gallery presets (PG-IMG-01..04, PG-VID-01..02, PG-3D-01..04).
+SEED_ITEMS.push(...PROMPT_GALLERY_PLAZA_ITEMS);
 
 // Merge 112 platform-agnostic bot presets.
 SEED_ITEMS.push(...BOT_ITEMS);

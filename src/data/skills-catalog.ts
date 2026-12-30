@@ -72,8 +72,6 @@ function compactCount(n: number): string {
 }
 
 export function buildSkillCatalog(): SkillEntry[] {
-<<<<<<< HEAD
-=======
   const newOriginals: SkillEntry[] = ORIGINAL_SKILLS.map((skill, idx) => {
     const raw: PlazaItem = {
       id: `orig-skill-${skill.code.toLowerCase()}`,
