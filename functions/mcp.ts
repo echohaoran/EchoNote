@@ -37,33 +37,43 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
          FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
       ).all();
       let added = 0;
+      const d1HasApproved = (results || []).length;
       for (const row of (results || []) as Record<string, unknown>[]) {
         const slug = String(row.slug || '');
-        if (!slug || bySlug.has(slug)) continue;
+        if (!slug) continue;
+        const existing = bySlug.get(slug);
         const rowUrl = row.url ? String(row.url) : '';
-        if (rowUrl && seedUrls.has(rowUrl)) continue;
-        bySlug.set(
-          slug,
-          normalizeItem(
-            {
-              id: (row.id as string | number) ?? slug,
-              slug,
-              type: row.type as ItemType,
-              title: String(row.title || ''),
-              summary: String(row.summary || ''),
-              content: String(row.content || ''),
-              url: row.url ? String(row.url) : '',
-              tags: parseTags(row.tags),
-              author_login: String(row.author_login || 'community'),
-              featured: Boolean(row.featured),
-              created_at: row.created_at ? String(row.created_at) : undefined,
-            },
-            bySlug.size,
-          ),
+        if (!existing && rowUrl && seedUrls.has(rowUrl)) continue;
+        const merged = normalizeItem(
+          {
+            id: existing ? existing.id : ((row.id as string | number) ?? slug),
+            slug,
+            type: (existing ? existing.type : row.type) as ItemType,
+            title: String(row.title || existing?.title || ''),
+            summary: String(row.summary || existing?.summary || ''),
+            content: String(row.content || existing?.content || ''),
+            url: rowUrl || existing?.url || '',
+            tags: parseTags(row.tags || JSON.stringify(existing?.tags || [])),
+            author_login: String(row.author_login || existing?.author_login || 'community'),
+            featured: row.featured !== undefined && row.featured !== null ? Boolean(row.featured) : Boolean(existing?.featured),
+            created_at: row.created_at ? String(row.created_at) : existing?.created_at,
+            code: existing?.code,
+            difficulty: existing?.difficulty,
+            prep: existing?.prep,
+            verify: existing?.verify,
+            scenario: existing?.scenario,
+            scenario_en: existing?.scenario_en,
+            title_en: existing?.title_en,
+            summary_en: existing?.summary_en,
+            group: existing?.group,
+          },
+          bySlug.size,
         );
-        added++;
+        if (existing) bySlug.set(slug, { ...existing, ...merged });
+        else { bySlug.set(slug, merged); added++; }
       }
-      return { items: Array.from(bySlug.values()), source: added > 0 ? 'seed+d1' : 'seed' };
+      if (d1HasApproved > 0) return { items: Array.from(bySlug.values()), source: 'seed+d1' };
+      return { items: Array.from(bySlug.values()), source: 'seed' };
     } catch {
       // D1 unavailable or unmigrated: stay on built-in seed items
     }

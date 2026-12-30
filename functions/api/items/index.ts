@@ -45,21 +45,22 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         ...row,
         tags: parseTags(row.tags),
       }));
+      if (d1Items.length === 0) return json({ items: seedPool, source: 'seed' });
       const bySlug = new Map<string, Record<string, unknown>>();
       for (const it of seedPool) bySlug.set(String(it.slug), it as unknown as Record<string, unknown>);
       const seedUrls = new Set(seedPool.map((s) => s.url).filter(Boolean));
-      let extra = 0;
       for (const it of d1Items) {
         const rowSlug = String(it.slug || '');
         const rowUrl = it.url ? String(it.url) : '';
-        if (bySlug.has(rowSlug) || (rowUrl && seedUrls.has(rowUrl))) continue;
-        bySlug.set(rowSlug, it);
-        extra++;
+        const existing = bySlug.get(rowSlug) as unknown as { code?: string; type?: string } | undefined;
+        if (existing) {
+          bySlug.set(rowSlug, { ...it, code: existing.code, type: existing.type || it.type });
+        } else {
+          if (rowUrl && seedUrls.has(rowUrl)) continue;
+          bySlug.set(rowSlug, it);
+        }
       }
-      if (extra > 0 || type !== 'skill') {
-        return json({ items: Array.from(bySlug.values()), source: extra > 0 ? 'd1' : 'seed' });
-      }
-      return json({ items: Array.from(bySlug.values()), source: 'seed' });
+      return json({ items: Array.from(bySlug.values()), source: 'd1' });
     } catch {
       // D1 未迁移或不可用时回退到种子数据
     }
