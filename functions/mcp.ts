@@ -1,6 +1,6 @@
-import type { Env } from './_lib/types';
-import { parseTags } from './_lib/http';
-import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items';
+import type { Env } from './_lib/types.ts';
+import { parseTags } from './_lib/http.ts';
+import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items.ts';
 
 const VALID_TYPES = new Set<ItemType>(['bot', 'skill', 'tool', 'mcp', 'prompt']);
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];

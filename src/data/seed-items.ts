@@ -1,5 +1,7 @@
 export type ItemType = 'prompt' | 'skill' | 'tool' | 'mcp' | 'bot';
 
+import { PUBLIC_MCP_PLAZA_ITEMS } from './public-mcps.ts';
+
 export interface PlazaItem {
   id: number | string;
   slug: string;
@@ -782,4 +784,6 @@ description: 面对 Linux 服务器进程崩溃、端口不通、CPU/内存/磁�
     verify: '验收：给一段磁盘 100% 的 df -h 和日志输出，它的根因结论应指向磁盘空间并给出 du 定位大目录命令，而不是建议重装系统。',
     scenario: '线上服务突发故障应急',
   },
+  // ─── 公开官方 MCP 扩展目录（保留 M01–M04，追加 M05+）───
+  ...PUBLIC_MCP_PLAZA_ITEMS,
 ];
