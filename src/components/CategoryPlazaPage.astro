@@ -28,6 +28,43 @@ const zhTitle = TYPE_LABELS[type];
       </div>
     </section>
 
+    {type === 'mcp' && (
+      <section class="mcp-hub-card" id="echonote-mcp-hub" aria-label="EchoNote MCP Server">
+        <div class="mcp-hub-top">
+          <div class="mcp-hub-meta">
+            <span class="mcp-live-dot" aria-hidden="true"></span>
+            <span class="mcp-hub-eyebrow">ECHONOTE // STREAMABLE HTTP MCP</span>
+          </div>
+          <span class="mcp-hub-caps" id="mcp-hub-caps">Tools · Prompts · Resources · 全部 Bot / Skill / 工具 / Prompt</span>
+        </div>
+        <div class="mcp-hub-body">
+          <div class="mcp-hub-info">
+            <h2 class="mcp-hub-title" id="mcp-hub-title">一键接入 EchoNote MCP</h2>
+            <p class="mcp-hub-desc" id="mcp-hub-desc">
+              连接后可在 Claude Code、Cursor、Codex、VS Code 等客户端直接检索和调用本站全部 Skill、Prompt、工具、MCP 配置与机器人提示词（实时同步审核通过的新投稿）。
+            </p>
+          </div>
+          <div class="mcp-hub-endpoint-row">
+            <code class="mcp-hub-url" id="mcp-hub-url">https://note.echohaoran.top/mcp</code>
+            <button type="button" class="mcp-hub-copy" id="mcp-copy-url">复制地址</button>
+          </div>
+        </div>
+        <div class="mcp-hub-tabs" role="tablist" aria-label="接入方式">
+          <button type="button" class="mcp-tab active" data-mcp-tab="json" role="tab" aria-selected="true">JSON 配置</button>
+          <button type="button" class="mcp-tab" data-mcp-tab="claude" role="tab" aria-selected="false">Claude Code</button>
+          <button type="button" class="mcp-tab" data-mcp-tab="codex" role="tab" aria-selected="false">Codex CLI</button>
+          <button type="button" class="mcp-tab-copy" id="mcp-copy-snippet">复制配置</button>
+        </div>
+        <pre class="mcp-hub-code"><code id="mcp-hub-snippet">{`{
+  "mcpServers": {
+    "echonote": {
+      "url": "https://note.echohaoran.top/mcp"
+    }
+  }
+}`}</code></pre>
+      </section>
+    )}
+
     <div class="cat-filter-row">
       <div class="search-box">
         <input id="cat-search" type="search" data-i18n-ph="cat.searchPh" placeholder="搜索本分类：关键词…" aria-label="搜索本分类精选" />
@@ -130,6 +167,69 @@ const zhTitle = TYPE_LABELS[type];
       (window as unknown as { __openPlazaDrawer?: (it: PlazaItem) => void }).__openPlazaDrawer = (it: PlazaItem) => drawer.openDrawer(it, items);
 
       renderHero(); renderTags(); renderGrid();
+
+      // EchoNote MCP 一键接入面板（仅 /mcps/ 页面存在）
+      const mcpHub = document.getElementById('echonote-mcp-hub');
+      if (mcpHub) {
+        const ENDPOINT = 'https://note.echohaoran.top/mcp';
+        const SNIPPETS: Record<string, string> = {
+          json: JSON.stringify({ mcpServers: { echonote: { url: ENDPOINT } } }, null, 2),
+          claude: `claude mcp add --transport http echonote ${ENDPOINT}`,
+          codex: `codex mcp add echonote --url ${ENDPOINT}`,
+        };
+        let activeMcpTab = 'json';
+        const snippetEl = document.getElementById('mcp-hub-snippet');
+        const copyUrlBtn = document.getElementById('mcp-copy-url');
+        const copySnipBtn = document.getElementById('mcp-copy-snippet');
+
+        const syncMcpLang = () => {
+          const en = getLang() === 'en';
+          const title = document.getElementById('mcp-hub-title');
+          const desc = document.getElementById('mcp-hub-desc');
+          const caps = document.getElementById('mcp-hub-caps');
+          if (title) title.textContent = en ? 'Connect EchoNote MCP Server' : '一键接入 EchoNote MCP';
+          if (desc) desc.textContent = en
+            ? 'Connect from Claude Code, Cursor, Codex, or VS Code to search and invoke every Skill, Prompt, Tool, MCP config, and Bot preset in real time (synced with approved submissions).'
+            : '连接后可在 Claude Code、Cursor、Codex、VS Code 等客户端直接检索和调用本站全部 Skill、Prompt、工具、MCP 配置与机器人提示词（实时同步审核通过的新投稿）。';
+          if (caps) caps.textContent = en
+            ? 'Tools · Prompts · Resources · All Bots / Skills / Tools / Prompts'
+            : 'Tools · Prompts · Resources · 全部 Bot / Skill / 工具 / Prompt';
+          if (copyUrlBtn) copyUrlBtn.textContent = en ? 'Copy URL' : '复制地址';
+          if (copySnipBtn) copySnipBtn.textContent = en ? 'Copy Snippet' : '复制配置';
+          const tabJson = mcpHub.querySelector('[data-mcp-tab="json"]');
+          if (tabJson) tabJson.textContent = en ? 'JSON Config' : 'JSON 配置';
+        };
+        syncMcpLang();
+        window.addEventListener('echo-lang-change', () => { if (alive) syncMcpLang(); }, { signal: ac.signal });
+
+        mcpHub.querySelectorAll<HTMLButtonElement>('[data-mcp-tab]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.mcpTab || 'json';
+            activeMcpTab = tab;
+            mcpHub.querySelectorAll<HTMLButtonElement>('[data-mcp-tab]').forEach((b) => {
+              const on = b === btn;
+              b.classList.toggle('active', on);
+              b.setAttribute('aria-selected', on ? 'true' : 'false');
+            });
+            if (snippetEl) snippetEl.textContent = SNIPPETS[tab] || SNIPPETS.json;
+          }, { signal: ac.signal });
+        });
+
+        const flashCopied = (btn: HTMLElement | null, orig: string) => {
+          if (!btn) return;
+          btn.textContent = getLang() === 'en' ? '✓ Copied' : '✓ 已复制';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+        };
+        copyUrlBtn?.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(ENDPOINT); } catch {}
+          flashCopied(copyUrlBtn, getLang() === 'en' ? 'Copy URL' : '复制地址');
+        }, { signal: ac.signal });
+        copySnipBtn?.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(SNIPPETS[activeMcpTab] || SNIPPETS.json); } catch {}
+          flashCopied(copySnipBtn, getLang() === 'en' ? 'Copy Snippet' : '复制配置');
+        }, { signal: ac.signal });
+      }
 
       function tryAutoOpen() {
         if (autoOpened) return;
