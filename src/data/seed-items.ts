@@ -1,4 +1,5 @@
 export type ItemType = 'prompt' | 'skill' | 'tool' | 'mcp' | 'bot';
+import { BOT_ITEMS } from './bot-items';
 
 export interface PlazaItem {
   id: number | string;
@@ -22,6 +23,7 @@ export interface PlazaItem {
   title_en?: string;
   summary_en?: string;
   scenario_en?: string;
+  group?: string;
 }
 
 export const CATEGORY_ORDER: ItemType[] = ['bot', 'skill', 'tool', 'mcp', 'prompt'];
@@ -132,6 +134,7 @@ export function normalizeItem(raw: PlazaItem, index = 0): PlazaItem {
     code: raw.code || `${prefix}${String(index + 1).padStart(2, '0')}`,
     difficulty: Math.min(3, Math.max(1, Number(raw.difficulty) || 2)),
     scenario: raw.scenario || tags[0] || TYPE_LABELS[type],
+    group: raw.group || (type === 'bot' ? '原创精选' : undefined),
     prep:
       raw.prep ||
       (type === 'mcp'
@@ -783,3 +786,6 @@ description: 面对 Linux 服务器进程崩溃、端口不通、CPU/内存/磁�
     scenario: '线上服务突发故障应急',
   },
 ];
+
+// Merge 112 Grok bots + 10 sanitized local presets after original B01–B04 so 3D book preview keeps original picks first.
+SEED_ITEMS.push(...BOT_ITEMS);
