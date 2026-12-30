@@ -1,5 +1,240 @@
 ---
-import CategoryPlazaPage from '../components/CategoryPlazaPage.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SEED_ITEMS, GROUP_META, normalizeItem } from '../data/seed-items';
+import { TOOLS, TOOL_CATEGORIES } from '../lib/tools/catalog';
+import '../styles/tools.css';
+
+const meta = GROUP_META.tool;
+const initialLegacyItems = SEED_ITEMS.filter((i) => i.type === 'tool').map((it, idx) => normalizeItem(it, idx));
+const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 格式化、科学计算器、哈希加密、二维码、图片处理等 23 个工具，全部浏览器本地离线运行，零上传防泄露。';
 ---
 
-<CategoryPlazaPage type="tool" />
+<BaseLayout title="EchoNote · 交互工具箱" description={pageDesc} activeSection="tool" collectionItems={initialLegacyItems}>
+  <div class="container cat-page-wrap tools-wrap" id="tools-hub-root">
+    <section class="cat-min-head">
+      <div class="cat-min-text">
+        <p class="cat-eyebrow-mono">03 // TOOL</p>
+        <h1 class="cat-min-h1"><span id="tools-hero-title" data-zh="实用工具" data-en="Interactive Tools">实用工具</span></h1>
+        <div class="cat-yellow-bar"></div>
+        <p class="cat-min-desc" id="tools-hero-desc" data-zh="23 个真正可用的浏览器端交互小工具：进制转换、JSON 格式化、科学计算器、哈希加密、二维码与图像处理。点击卡片直达专属工作台。" data-en="23 genuinely useful browser-native tools: base converter, JSON formatter, scientific calculator, hashing, QR codes and image utilities. Click any card to open its dedicated workbench.">
+          23 个真正可用的浏览器端交互小工具：进制转换、JSON 格式化、科学计算器、哈希加密、二维码与图像处理。点击卡片直达专属工作台。
+        </p>
+        <div class="tools-local-badge" data-zh="100% 浏览器本地运行 · 数据不上传 · 离线可用 · 防泄露密钥" data-en="100% LOCAL IN BROWSER · ZERO UPLOAD · OFFLINE-READY · KEY-SAFE">
+          100% 浏览器本地运行 · 数据不上传 · 离线可用 · 防泄露密钥
+        </div>
+      </div>
+      <div class="cat-min-actions">
+        <a class="hg-cta-outline" href="/submit/?type=tool" data-i18n="cat.submitThis">+ 投稿此类</a>
+        <a class="hg-text-link" href="/?focus=tool" data-i18n="cat.focus3d">在 3D 书页看这区 ↑</a>
+      </div>
+    </section>
+
+    <div class="cat-filter-row">
+      <div class="search-box">
+        <input id="tools-search" type="search" placeholder="搜索交互工具：进制、JSON、计算器、二维码、Base64…" aria-label="搜索工具" />
+      </div>
+      <button class="cat-feat-min" id="tools-feat-only" type="button" data-zh="只看常用" data-en="Popular only">只看常用</button>
+    </div>
+
+    <div class="tools-cat-row" id="tools-cat-pills" role="tablist" aria-label="工具分类"></div>
+    <p class="tools-cat-desc" id="tools-cat-desc"></p>
+    <div class="cat-tag-row" id="tools-tag-pills"></div>
+
+    <div class="cat-result-line">
+      <span id="tools-showing"></span>
+      <span class="cat-total-hint">{TOOLS.length} TOOLS</span>
+    </div>
+
+    <div class="card-grid cat-card-grid" id="tools-grid"></div>
+    <div class="empty-state" id="tools-empty" hidden>没有找到匹配的交互工具，换个关键词或切换分类试试？</div>
+
+    <section class="tools-cheat-section" aria-label="命令行速查与工具条目">
+      <details class="tools-cheat-details" id="tools-legacy-details">
+        <summary class="tools-cheat-summary">
+          <span><span class="fc-code">T01 – T04</span> · <span data-zh="命令行速查与工具投稿条目（原工具目录）" data-en="CLI Cheat Sheets & Submitted Tool Entries (legacy catalog)">命令行速查与工具投稿条目（原工具目录）</span></span>
+          <span class="tl-note" data-zh="展开查看 ▸" data-en="Expand ▸">展开查看 ▸</span>
+        </summary>
+        <div class="tools-cheat-body">
+          <p data-zh="保留原有 Cloudflare D1 迁移、GitHub OAuth 排错、端口清理与离线 JSON 命令速查卡片；点击卡片可打开详情抽屉并一键复制。MCP 接口对这些条目的读取完全不受影响。" data-en="The original D1 migration, GitHub OAuth debug, port cleanup and offline JSON cheat sheets remain available here. Click any card to open its detail drawer and copy. MCP access is unchanged.">
+            保留原有 Cloudflare D1 迁移、GitHub OAuth 排错、端口清理与离线 JSON 命令速查卡片；点击卡片可打开详情抽屉并一键复制。MCP 接口对这些条目的读取完全不受影响。
+          </p>
+          <div class="card-grid" id="tools-legacy-grid" style="margin-top:16px"></div>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    import { TOOLS, TOOL_CATEGORIES, getCategoryBySlug } from '../lib/tools/catalog';
+    import { SEED_ITEMS, normalizeItem } from '../data/seed-items';
+    import type { PlazaItem } from '../data/seed-items';
+    import { getLang } from '../scripts/i18n';
+    import { renderItemCard, initDetailDrawer } from '../scripts/plaza-shared';
+
+    let cleanupHub: (() => void) | null = null;
+
+    function initToolsHub() {
+      const root = document.getElementById('tools-hub-root');
+      if (!root || !root.isConnected) return;
+      if (cleanupHub) cleanupHub();
+      const ac = new AbortController();
+      let query = '', cat = '', tag = '', onlyFeat = false;
+      let legacyItems: PlazaItem[] = SEED_ITEMS.filter((i) => i.type === 'tool').map((it, idx) => normalizeItem(it, idx));
+      const drawer = initDetailDrawer();
+
+      const $ = (id: string) => document.getElementById(id)!;
+      const en = () => getLang() === 'en';
+
+      function renderCats() {
+        const box = $('tools-cat-pills');
+        box.replaceChildren();
+        const mk = (label: string, val: string, count?: number) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'cat-tag-pill' + (cat === val ? ' active' : '');
+          b.textContent = count !== undefined ? `${label} (${count})` : label;
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', String(cat === val));
+          b.addEventListener('click', () => { cat = val; renderCats(); renderCards(); }, { signal: ac.signal });
+          box.appendChild(b);
+        };
+        mk(en() ? 'All' : '全部', '', TOOLS.length);
+        for (const c of TOOL_CATEGORIES) mk(en() ? c.en : c.zh, c.slug, TOOLS.filter((t) => t.category === c.slug).length);
+        const cd = $('tools-cat-desc');
+        const metaCat = getCategoryBySlug(cat);
+        cd.textContent = metaCat
+          ? (en() ? metaCat.descEn : metaCat.descZh)
+          : (en() ? 'All tools run 100% locally in your browser. No server API, no data upload, safe for secrets and tokens.' : '所有工具均在浏览器本地执行，不调用后端接口、不上传任何输入数据，可放心处理密钥与 Token。');
+      }
+
+      function renderTags() {
+        const box = $('tools-tag-pills');
+        box.replaceChildren();
+        const tags = new Set<string>();
+        for (const t of TOOLS) {
+          if (cat && t.category !== cat) continue;
+          (en() ? t.tagsEn : t.tags).forEach((x) => tags.add(x));
+        }
+        const mk = (label: string, val: string) => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'cat-tag-pill' + (tag === val ? ' active' : '');
+          b.textContent = label;
+          b.addEventListener('click', () => { tag = val; renderTags(); renderCards(); }, { signal: ac.signal });
+          box.appendChild(b);
+        };
+        mk(en() ? 'All Tags' : '全部标签', '');
+        Array.from(tags).slice(0, 24).forEach((tg) => mk(tg, tg));
+      }
+
+      function filtered() {
+        const q = query.toLowerCase();
+        return TOOLS.filter((t) => {
+          if (cat && t.category !== cat) return false;
+          if (onlyFeat && !t.featured) return false;
+          if (tag) {
+            const list = en() ? t.tagsEn : t.tags;
+            if (!list.includes(tag)) return false;
+          }
+          if (!q) return true;
+          const hay = `${t.code} ${t.slug} ${t.nameZh} ${t.nameEn} ${t.descZh} ${t.descEn} ${t.tags.join(' ')} ${t.tagsEn.join(' ')}`.toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      function renderCards() {
+        const list = filtered();
+        const grid = $('tools-grid');
+        grid.replaceChildren();
+        $('tools-empty').hidden = list.length > 0;
+        $('tools-showing').textContent = en() ? `Showing ${list.length} of ${TOOLS.length} tools` : `显示 ${list.length} / ${TOOLS.length} 个交互工具`;
+        for (const t of list) {
+          const card = document.createElement('a');
+          card.href = `/tools/${t.slug}/`;
+          card.className = 'tool-hub-card plaza-card';
+          card.dataset.slug = t.slug;
+
+          const top = document.createElement('div');
+          top.className = 'tool-hub-top';
+          const code = document.createElement('span');
+          code.className = 'tool-hub-code';
+          code.textContent = `${t.code} // TOOL`;
+          const sym = document.createElement('span');
+          sym.className = 'tool-hub-sym';
+          sym.textContent = t.symbol;
+          top.append(code, sym);
+
+          const title = document.createElement('h3');
+          title.className = 'tool-hub-title';
+          title.textContent = en() ? t.nameEn : t.nameZh;
+
+          const desc = document.createElement('p');
+          desc.className = 'tool-hub-desc';
+          desc.textContent = en() ? t.descEn : t.descZh;
+
+          const foot = document.createElement('div');
+          foot.className = 'tool-hub-foot';
+          const catSpan = document.createElement('span');
+          const cm = getCategoryBySlug(t.category);
+          catSpan.textContent = cm ? (en() ? cm.en : cm.zh) : t.category;
+          const openSpan = document.createElement('span');
+          openSpan.className = 'tool-hub-open';
+          openSpan.textContent = en() ? 'Open →' : '打开工具 →';
+          foot.append(catSpan, openSpan);
+
+          card.append(top, title, desc, foot);
+          grid.appendChild(card);
+        }
+      }
+
+      function renderLegacy() {
+        const grid = $('tools-legacy-grid');
+        grid.replaceChildren();
+        for (const it of legacyItems) grid.appendChild(renderItemCard(it, (chosen) => drawer.openDrawer(chosen, legacyItems)));
+      }
+
+      function syncStaticText() {
+        root.querySelectorAll<HTMLElement>('[data-zh]').forEach((el) => { el.textContent = en() ? (el.dataset.en || '') : (el.dataset.zh || ''); });
+        ($('tools-search') as HTMLInputElement).placeholder = en() ? 'Search tools: radix, JSON, calculator, QR, Base64…' : '搜索交互工具：进制、JSON、计算器、二维码、Base64…';
+      }
+
+      ($('tools-search') as HTMLInputElement).addEventListener('input', (e) => { query = (e.target as HTMLInputElement).value.trim(); renderCards(); }, { signal: ac.signal });
+      $('tools-feat-only').addEventListener('click', () => { onlyFeat = !onlyFeat; $('tools-feat-only').classList.toggle('active', onlyFeat); renderCards(); }, { signal: ac.signal });
+      window.addEventListener('echo-lang-change', () => { if (!root.isConnected) return; tag = ''; syncStaticText(); renderCats(); renderTags(); renderCards(); }, { signal: ac.signal });
+
+      // Support ?item=<legacy-slug> deep links by opening the legacy drawer directly
+      const params = new URLSearchParams(window.location.search);
+      const itemSlug = params.get('item');
+      if (itemSlug) {
+        ($('tools-legacy-details') as HTMLDetailsElement).open = true;
+        const found = legacyItems.find((i) => i.slug === itemSlug);
+        if (found) drawer.openDrawer(found, legacyItems);
+      }
+
+      syncStaticText(); renderCats(); renderTags(); renderCards(); renderLegacy();
+
+      // Keep approved D1 tool submissions visible inside the legacy section
+      (async () => {
+        try {
+          const res = await fetch('/api/items?type=tool');
+          if (!res.ok || !root.isConnected) return;
+          const data = (await res.json()) as { items?: PlazaItem[]; source?: string };
+          if (Array.isArray(data.items) && data.items.length && data.source === 'd1') {
+            const map = new Map<string, PlazaItem>();
+            for (const it of legacyItems) map.set(String(it.slug), it);
+            for (const raw of data.items) if (!map.has(String(raw.slug))) map.set(String(raw.slug), raw);
+            let idx = legacyItems.length;
+            legacyItems = Array.from(map.values()).map((raw) => raw.code ? normalizeItem(raw) : normalizeItem(raw, idx++));
+            renderLegacy();
+            if (itemSlug && !drawer) { /* drawer already handled */ }
+          }
+        } catch { /* static preview without API */ }
+      })();
+
+      cleanupHub = () => { ac.abort(); };
+    }
+
+    document.addEventListener('astro:before-swap', () => { if (cleanupHub) { cleanupHub(); cleanupHub = null; } });
+    document.addEventListener('astro:page-load', initToolsHub);
+    initToolsHub();
+  </script>
+</BaseLayout>
