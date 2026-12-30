@@ -13,10 +13,7 @@ const { BOT_ITEMS, BOT_GROUP_ORDER } = await importTs(path.join(root, 'src/data/
 
 const bots = SEED_ITEMS.filter((it) => it.type === 'bot').map((it, i) => normalizeItem(it, i));
 assert.equal(BOT_ITEMS.length, 112, 'Expected 112 universal bot presets in BOT_ITEMS');
-assert.equal(bots.length, 116, 'Expected 116 total bots including B01–B04');
-for (const code of ['B01', 'B02', 'B03', 'B04']) {
-  assert.ok(bots.some((b) => b.code === code), `Missing preserved original bot ${code}`);
-}
+assert.equal(bots.length, 112, 'Expected 112 total bots (legacy B01–B04 removed)');
 
 const expectedCategories = {
   底座: ['M01','M02','M03','M04','M05','M06','M07','M08','U003','U004'],
@@ -29,7 +26,7 @@ const expectedCategories = {
   拉群: Array.from({ length: 4 }, (_, i) => `T${String(i + 1).padStart(2, '0')}`),
   算力接入: Array.from({ length: 9 }, (_, i) => `K${String(i + 1).padStart(2, '0')}`),
 };
-const presetBots = bots.filter((b) => b.group !== '原创精选');
+const presetBots = bots;
 assert.ok(!BOT_GROUP_ORDER.includes('本机预设'), '本机预设 must be removed from BOT_GROUP_ORDER');
 assert.equal(presetBots.length, 112, 'Imported preset count must be 112');
 const seenCodes = new Set();
@@ -83,7 +80,6 @@ for (const b of bots) {
   assert.notEqual(b.group, '本机预设', 'Unexpected 本机预设 group on ' + b.code);
   const text = [b.title, b.title_en, b.summary, b.summary_en, b.content, b.prep, b.verify, b.scenario, b.scenario_en, ...(b.tags || [])].join('\n');
   for (const [name, re] of SENSITIVE) {
-    if (name === 'dotenv / secret file ref' && ['B01','B02','B03','B04'].includes(String(b.code))) continue; // B02 is a safety guardrail: 'do not read .dev.vars'
     for (const m of text.matchAll(new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g'))) {
       hits.push(`${b.code} ${name}: ${m[0]}`);
     }
@@ -102,7 +98,7 @@ try {
   db.exec(sql);
   db.exec(sql); // replay to prove idempotency
   const row = db.prepare("SELECT count(*) AS c FROM items WHERE type='bot' AND status='approved'").get();
-  assert.equal(Number(row.c), 116, `Expected 116 bots after double SQL replay, got ${row.c}`);
+  assert.equal(Number(row.c), 112, `Expected 112 bots after double SQL replay, got ${row.c}`);
   sqlTestMsg = `node:sqlite in-memory double replay passed (${row.c} rows)`;
 } finally {
   db.close();
@@ -112,7 +108,6 @@ console.log(JSON.stringify({
   ok: true,
   total_bots: bots.length,
   imported_presets: presetBots.length,
-  original_bots: 4,
   local_presets: 0,
   featured_bots: bots.filter((b) => b.featured).length,
   categories: Object.fromEntries(Object.entries(expectedCategories).map(([k]) => [k, presetBots.filter((b) => b.group === k).length])),

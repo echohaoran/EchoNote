@@ -26,9 +26,9 @@ export function GET() {
     ...SITE_LINKS.map((l) => `- ${l.name}：${l.url}`),
     ...MEDIA_LINKS.map((l) => `- ${l.name}：${l.url} — ${l.desc}`),
     '',
-    `## 全部精选条目（共 ${items.length} 条：Bot ${items.filter((i) => i.type === 'bot').length} 条、Skill ${items.filter((i) => i.type === 'skill').length} 条、工具 ${items.filter((i) => i.type === 'tool').length} 条、MCP ${items.filter((i) => i.type === 'mcp').length} 条、Prompt ${items.filter((i) => i.type === 'prompt').length} 条，全部免费）`,
+    `## 全部精选条目（目录条目共 ${items.length} 条：Bot ${items.filter((i) => i.type === 'bot').length} 条、Skill ${items.filter((i) => i.type === 'skill').length} 条、目录工具配方 ${items.filter((i) => i.type === 'tool').length} 条、MCP ${items.filter((i) => i.type === 'mcp').length} 条、Prompt ${items.filter((i) => i.type === 'prompt').length} 条；另有 ${TOOLS.length} 个纯本地浏览器交互小工具页面，全部免费）`,
     '',
-    `工具专区说明：工具分类在 seed/MCP 中保留 ${items.filter((i) => i.type === 'tool').length} 条 CLI 速查配方，同时 https://note.echohaoran.top/tools/ 提供 ${TOOLS.length} 个纯本地浏览器交互小工具（独立页面 /tools/<slug>/），原 T01–T04 位于工具页底部折叠速查区。`,
+    `工具专区说明：目录内原 T01–T04 CLI 速查条目已移除（当前目录工具条目为 ${items.filter((i) => i.type === 'tool').length}）；https://note.echohaoran.top/tools/ 提供 ${TOOLS.length} 个纯本地浏览器交互小工具（独立页面 /tools/<slug>/，可通过 sitemap.xml 获取完整 URL 列表）。Prompt 分类当前为 10 条视觉效果预设（4 图片 + 2 短视频 + 4 可交互 3D 场景），欢迎投稿共建。`,
     '复制说明：访问对应分类子页，点击卡片打开右侧详情抽屉，点击「复制内容 / Copy」即可复制完整正文；正文中的 {{变量}} 为需要用户替换的占位符，抽屉内附验收标准。',
     '',
   ];
@@ -38,7 +38,7 @@ export function GET() {
     const catItems = items.filter((i) => i.type === t);
     lines.push(`### ${meta.emoji} ${meta.title} / ${meta.title_en}（专区：https://note.echohaoran.top${meta.path}）`, meta.desc, '');
     for (const it of catItems) {
-      lines.push(`- [${it.code}] ${it.title} / ${it.title_en || it.title}（${it.featured ? '站长精选，' : ''}难度 ${it.difficulty}/3）`);
+      lines.push(`- [${it.code}] ${it.title} / ${it.title_en || it.title}${it.featured ? '（站长精选）' : ''}`);
       lines.push(`  - 摘要：${it.summary} | EN: ${it.summary_en || it.summary}`);
       lines.push(`  - 适用场景：${it.scenario}；标签：${it.tags.join('、')}`);
     }

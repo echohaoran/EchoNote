@@ -6,14 +6,12 @@ import {
   PUBLIC_MCP_PLAZA_ITEMS,
   MCP_CATEGORY_META,
   MCP_TRANSPORT_META,
-  LEGACY_MCP_META,
   type McpCategory,
   type McpTransport,
 } from '../data/public-mcps';
-import { normalizeItem, SEED_ITEMS, type PlazaItem } from '../data/seed-items';
+import { normalizeItem, type PlazaItem } from '../data/seed-items';
 
-const legacyItems = SEED_ITEMS.filter((it) => it.type === 'mcp' && ['M01', 'M02', 'M03', 'M04'].includes(it.code || '')).map((it, i) => normalizeItem(it, i));
-const initialItems: PlazaItem[] = [...legacyItems, ...PUBLIC_MCP_PLAZA_ITEMS];
+const initialItems: PlazaItem[] = [...PUBLIC_MCP_PLAZA_ITEMS];
 const totalCount = initialItems.length;
 const officialCount = PUBLIC_MCP_CATALOG.filter((e) => e.maintainer === 'Official').length;
 const refCount = totalCount - officialCount;
@@ -23,17 +21,9 @@ const transports = Object.keys(MCP_TRANSPORT_META) as Array<McpTransport | 'all'
 
 const categoryCounts: Record<string, number> = { all: totalCount };
 for (const e of PUBLIC_MCP_CATALOG) categoryCounts[e.category] = (categoryCounts[e.category] || 0) + 1;
-for (const code of ['M01', 'M02', 'M03', 'M04']) {
-  const cat = (LEGACY_MCP_META[code] as { category?: string })?.category || 'reference';
-  categoryCounts[cat] = (categoryCounts[cat] || 0) + 1;
-}
 
 const transportCounts: Record<string, number> = { all: totalCount };
 for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCounts[e.transport] || 0) + 1;
-for (const code of ['M01', 'M02', 'M03', 'M04']) {
-  const tr = (LEGACY_MCP_META[code] as { transport?: string })?.transport || 'stdio-npx';
-  transportCounts[tr] = (transportCounts[tr] || 0) + 1;
-}
 ---
 <BaseLayout
   title="EchoNote · MCP Servers 官方 MCP 目录"
@@ -48,7 +38,7 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
         <h1 class="cat-min-h1"><span id="cat-hero-title">MCP 服务</span></h1>
         <div class="cat-yellow-bar"></div>
         <p class="cat-min-desc" id="cat-hero-desc">
-          精选并逐条核实 {totalCount} 个官方 / 公开 MCP 服务（厂商 Official {officialCount} 个、MCP Reference 参考实现 {refCount} 个，含保留的 M01–M04），标明官方来源、传输方式、认证要求与最小权限注意事项，JSON 配置全部脱敏可直接复制。
+          精选并逐条核实 {totalCount} 个官方 / 公开 MCP 服务（厂商 Official {officialCount} 个、MCP Reference 参考实现 {refCount} 个），标明官方来源、传输方式、认证要求与最小权限注意事项，JSON 配置全部脱敏可直接复制。
         </p>
       </div>
       <div class="cat-min-actions">
@@ -176,7 +166,10 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
         <span class="mcp-maintainer-badge" id="mcp-d-maintainer"></span>
         <button type="button" class="mcp-d-close" id="mcp-d-close" aria-label="关闭详情">×</button>
       </div>
-      <h2 class="mcp-d-title" id="mcp-d-title"></h2>
+      <div class="mcp-d-heading-row">
+        <div class="mcp-card-logo card-logo-box mcp-d-logo" id="mcp-d-logo"></div>
+        <h2 class="mcp-d-title" id="mcp-d-title"></h2>
+      </div>
       <p class="mcp-d-summary" id="mcp-d-summary"></p>
 
       <div class="mcp-d-links">
@@ -217,18 +210,19 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
   </aside>
 
   <script>
-    import { SEED_ITEMS, normalizeItem } from '../data/seed-items';
+    import { normalizeItem } from '../data/seed-items';
     import type { PlazaItem } from '../data/seed-items';
     import {
       PUBLIC_MCP_CATALOG,
       PUBLIC_MCP_PLAZA_ITEMS,
       MCP_CATEGORY_META,
       MCP_TRANSPORT_META,
-      LEGACY_MCP_META,
-    } from '../data/public-mcps';
+        } from '../data/public-mcps';
     import type { McpCategory, McpTransport } from '../data/public-mcps';
     import { getLang } from '../scripts/i18n';
     import { initDetailDrawer, copyItemText } from '../scripts/plaza-shared';
+    import { generateCardLogoSvg, resolveItemIconSeed } from '../lib/card-logo';
+    import { renderMcpLogoHtml, resolveMcpOfficialIcon } from '../lib/mcp-icons';
 
     type EnrichedMeta = {
       category: McpCategory;
@@ -272,8 +266,7 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
       let alive = true;
       const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
-      const legacy = SEED_ITEMS.filter((i) => i.type === 'mcp' && ['M01', 'M02', 'M03', 'M04'].includes(i.code || '')).map((it, idx) => normalizeItem(it, idx));
-      let items: PlazaItem[] = [...legacy, ...PUBLIC_MCP_PLAZA_ITEMS];
+      let items: PlazaItem[] = [...PUBLIC_MCP_PLAZA_ITEMS];
       let query = '';
       let activeCat: McpCategory | 'all' = 'all';
       let activeTransport: McpTransport | 'all' = 'all';
@@ -284,22 +277,21 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
       const metaOf = (it: PlazaItem): EnrichedMeta => {
         const fromCat = catalogBySlug.get(String(it.slug));
         if (fromCat) return fromCat as unknown as EnrichedMeta;
-        const leg = (LEGACY_MCP_META[it.code || ''] || {}) as Record<string, string>;
         return {
-          category: (leg.category as McpCategory) || 'reference',
-          transport: (leg.transport as McpTransport) || 'stdio-npx',
-          maintainer: leg.maintainer || 'MCP Reference',
-          vendor: leg.vendor || 'MCP',
-          auth: leg.auth || '无需 Token',
-          auth_en: leg.auth_en || 'No token',
-          security: leg.security || '',
-          security_en: leg.security_en || '',
+          category: 'reference' as McpCategory,
+          transport: 'stdio-npx' as McpTransport,
+          maintainer: 'Community',
+          vendor: it.author_login || 'Community',
+          auth: '请查看正文配置说明',
+          auth_en: 'See item configuration notes',
+          security: '社区投稿或外部配置：接入前请核对官方仓库、权限范围与凭证占位符。',
+          security_en: 'Community entry: verify the official repo, permissions and credential placeholders before connecting.',
           note: '',
           note_en: '',
           serverUrl: '',
-          verified: leg.verified || '2026-12-30',
+          verified: '2026-12-30',
           verification: String(it.verify || ''),
-          sourceType: leg.sourceType || '官方参考实现',
+          sourceType: '社区投稿 / Community',
         };
       };
 
@@ -340,6 +332,9 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
         dm.textContent = m.maintainer === 'Official' ? (en ? 'Official' : 'Official 官方维护') : 'MCP Reference';
         dm.className = `mcp-maintainer-badge ${m.maintainer === 'Official' ? 'is-official' : 'is-ref'}`;
         $('mcp-d-title').textContent = itemTitle(it);
+        const dLogo = $('mcp-d-logo');
+        dLogo.classList.toggle('mcp-official-logo', Boolean(resolveMcpOfficialIcon(it.slug)));
+        dLogo.innerHTML = renderMcpLogoHtml(it.slug, generateCardLogoSvg(resolveItemIconSeed(it), 'mcp'));
         $('mcp-d-summary').textContent = itemSummary(it);
         const urlEl = $<HTMLAnchorElement>('mcp-d-url');
         urlEl.href = it.url || m.serverUrl || 'https://modelcontextprotocol.io/';
@@ -440,7 +435,6 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
           if (onlyFeatured && !it.featured) return false;
           if (activeCat !== 'all' && m.category !== activeCat) return false;
           if (activeTransport !== 'all') {
-            if (activeTransport === 'stdio-npx' && it.code === 'M02') return true;
             if (m.transport !== activeTransport) return false;
           }
           if (activeTag && !matchesQuick(it, activeTag) && !(it.tags || []).includes(activeTag)) return false;
@@ -534,9 +528,16 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
           badges.appendChild(mb);
           top.replaceChildren(codeSpan, badges);
 
+          const titleRow = document.createElement('div');
+          titleRow.className = 'mcp-card-title-row';
+          const logoBox = document.createElement('div');
+          logoBox.className = 'mcp-card-logo card-logo-box';
+          logoBox.classList.toggle('mcp-official-logo', Boolean(resolveMcpOfficialIcon(it.slug)));
+          logoBox.innerHTML = renderMcpLogoHtml(it.slug, generateCardLogoSvg(resolveItemIconSeed(it), 'mcp'));
           const h3 = document.createElement('h3');
           h3.className = 'mcp-card-title';
           h3.textContent = itemTitle(it);
+          titleRow.append(logoBox, h3);
 
           const vendorRow = document.createElement('div');
           vendorRow.className = 'mcp-card-meta';
@@ -584,9 +585,17 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
               copyItemText(it);
             }
           }, { signal: ac.signal });
-          foot.replaceChildren(link, copyBtn);
+          const footMeta = document.createElement('div');
+          footMeta.className = 'mcp-foot-meta';
+          footMeta.append(vChip, trChip);
+          foot.replaceChildren(footMeta, copyBtn, link);
+          // Keep link accessible as secondary text action: place link+btn in a right action group
+          const footActions = document.createElement('div');
+          footActions.className = 'mcp-foot-actions';
+          footActions.append(link, copyBtn);
+          foot.replaceChildren(footMeta, footActions);
 
-          card.replaceChildren(top, h3, vendorRow, p, sec, foot);
+          card.replaceChildren(titleRow, top, p, sec, foot);
           card.addEventListener('click', () => openDetail(it), { signal: ac.signal });
           card.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(it); }
@@ -601,7 +610,7 @@ for (const code of ['M01', 'M02', 'M03', 'M04']) {
         const desc = $('cat-hero-desc');
         if (desc) desc.textContent = en
           ? `${items.length} verified official and public MCP servers (vendor Official + MCP Reference), each with official source links, transport type, auth scope and least-privilege notes, plus redacted copy-ready JSON configs. Verified 2026-12-30.`
-          : `精选并逐条核实 ${items.length} 个官方 / 公开 MCP 服务（含保留的 M01–M04），标明官方来源、传输方式、认证要求与最小权限注意事项，JSON 配置全部脱敏可直接复制。`;
+          : `精选并逐条核实 ${items.length} 个官方 / 公开 MCP 服务（M05–M73），标明官方来源、传输方式、认证要求与最小权限注意事项，JSON 配置全部脱敏可直接复制。`;
         $('mcp-safety-title').textContent = en ? 'Three ground rules before connecting any MCP' : '接入 MCP 前的三条硬规则';
         $('mcp-safety-1').textContent = en
           ? '1. Least privilege / read-only first: grant only required token scopes; prefer read-only DB and repo access (read-only flags/endpoints are pre-selected where supported).'

@@ -1,6 +1,20 @@
 import type { PlazaItem } from '../data/seed-items';
 import { TYPE_LABELS, GROUP_META } from '../data/seed-items';
 import { t, getLang, localizeItem } from './i18n';
+import { generateCardLogoSvg, resolveItemIconSeed, type CardLogoType } from '../lib/card-logo';
+import { renderMcpLogoHtml, resolveMcpOfficialIcon } from '../lib/mcp-icons';
+
+export function renderCardLogoInto(el: HTMLElement, item: PlazaItem): void {
+  el.classList.add('card-logo-box');
+  el.classList.remove('mcp-official-logo');
+  const fallback = generateCardLogoSvg(resolveItemIconSeed(item), item.type as CardLogoType);
+  if (item.type === 'mcp' && resolveMcpOfficialIcon(item.slug)) {
+    el.classList.add('mcp-official-logo');
+    el.innerHTML = renderMcpLogoHtml(item.slug, fallback);
+  } else {
+    el.innerHTML = fallback;
+  }
+}
 
 export const AVATAR_LABEL: Record<string, string> = { prompt: '●', tool: '▬', mcp: '◆', bot: '■', skill: '✦' };
 
@@ -64,10 +78,6 @@ function escapeHtml(s: string) {
 function highlightCode(text: string) {
   return escapeHtml(text).replace(/\{\{([^{}\n]+)\}\}/g, '<span class="var-chip">{{$1}}</span>');
 }
-function diffHtml(n: number) {
-  const d = Math.min(3, Math.max(1, n || 2));
-  return '●'.repeat(d) + `<span class="dim">${'●'.repeat(3 - d)}</span>`;
-}
 
 export function typeLabel(type: PlazaItem['type']) {
   return getLang() === 'en' ? GROUP_META[type]?.short_en || TYPE_LABELS[type] : TYPE_LABELS[type];
@@ -84,8 +94,8 @@ export function renderItemCard(item: PlazaItem, onOpen: (it: PlazaItem) => void)
   const head = document.createElement('div');
   head.className = 'card-head';
   const avatar = document.createElement('div');
-  avatar.className = `avatar-shape avatar-${item.type}`;
-  avatar.textContent = AVATAR_LABEL[item.type] || '●';
+  avatar.className = `avatar-shape avatar-${item.type} card-logo-box`;
+  renderCardLogoInto(avatar, item);
   const headText = document.createElement('div');
   headText.className = 'card-head-text';
   const codeRow = document.createElement('div');
@@ -114,14 +124,11 @@ export function renderItemCard(item: PlazaItem, onOpen: (it: PlazaItem) => void)
   const typeChip = document.createElement('span');
   typeChip.className = `type-chip type-chip-${item.type}`;
   typeChip.textContent = typeLabel(item.type);
-  const dots = document.createElement('span');
-  dots.className = 'diff-dots';
-  dots.innerHTML = diffHtml(Number(item.difficulty) || 2);
   const copyCount = document.createElement('span');
   copyCount.className = 'copy-count-tag';
   copyCount.dataset.copyCount = itemKey(item);
   copyCount.textContent = String(getCopies(item));
-  metaLeft.replaceChildren(typeChip, dots, copyCount);
+  metaLeft.replaceChildren(typeChip, copyCount);
 
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
@@ -152,13 +159,11 @@ function populateDrawer(it: PlazaItem) {
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   currentItem = it;
   const loc = localizeItem(it);
-  $('drawer-avatar').className = `avatar-shape avatar-${it.type}`;
-  $('drawer-avatar').textContent = AVATAR_LABEL[it.type] || '●';
+  renderCardLogoInto($('drawer-avatar'), it);
+  $('drawer-avatar').classList.add(`avatar-${it.type}`);
   $('drawer-eyebrow').textContent = `${it.code || ''} · ${GROUP_META[it.type].emoji} ${typeLabel(it.type)}${it.featured ? ' · ' + t('badge.featured') : ''}`;
   $('drawer-title').textContent = loc.title;
   $('drawer-summary').textContent = loc.summary;
-  const d = Math.min(3, Math.max(1, Number(it.difficulty) || 2));
-  $('meta-diff').textContent = `${'●'.repeat(d)}${'○'.repeat(3 - d)}`;
   $('meta-type').textContent = typeLabel(it.type);
   $('meta-scenario').textContent = loc.scenario || (it.tags && it.tags[0]) || typeLabel(it.type);
   $('meta-author').textContent = '@' + (it.author_login || 'anonymous');

@@ -11,7 +11,7 @@ const initialItems = SEED_ITEMS.filter((i) => i.type === type).map((it, idx) => 
 const TITLE_MAP: Record<ItemType, string> = {
   bot: 'EchoNote · Bots', skill: 'EchoNote · Skills', tool: 'EchoNote · Tools', mcp: 'EchoNote · Mcps', prompt: 'EchoNote · Prompts',
 };
-const pageDesc = `${meta.desc} 共收录 ${initialItems.length} 条实测精选，支持一键复制、变量高亮与验收说明。`;
+const pageDesc = initialItems.length ? `${meta.desc} 共收录 ${initialItems.length} 条精选，支持一键复制、变量高亮与验收说明。` : `${meta.desc} 暂无内置预设，欢迎投稿补充。`;
 const zhTitle = TYPE_LABELS[type];
 ---
 <BaseLayout title={TITLE_MAP[type]} description={pageDesc} activeSection={type} collectionItems={initialItems}>
@@ -66,7 +66,7 @@ const zhTitle = TYPE_LABELS[type];
       </section>
     )}
 
-    <div class="cat-filter-row">
+    <div class="cat-filter-row" id="cat-filter-row" hidden={initialItems.length === 0}>
       <div class="search-box">
         <input id="cat-search" type="search" data-i18n-ph="cat.searchPh" placeholder="搜索本分类：关键词…" aria-label="搜索本分类精选" />
       </div>
@@ -75,15 +75,21 @@ const zhTitle = TYPE_LABELS[type];
     {type === 'bot' && (
       <div class="bot-group-row" id="bot-group-row" role="tablist" aria-label="Bot 分类筛选"></div>
     )}
-    <div class="cat-tag-row" id="cat-tags"></div>
+    <div class="cat-tag-row" id="cat-tags" hidden={initialItems.length === 0}></div>
 
-    <div class="cat-result-line">
+    <div class="cat-result-line" id="cat-result-line" hidden={initialItems.length === 0}>
       <span id="cat-showing"></span>
       <span class="cat-total-hint"><span id="cat-total">{initialItems.length}</span> 条精选</span>
     </div>
 
     <div class="card-grid cat-card-grid" id="cat-grid"></div>
     <div class="empty-state" id="cat-empty" hidden data-i18n="cat.empty">没有找到匹配的精选，换个关键词或清除标签筛选试试？</div>
+    <div class="empty-state cat-zero-state" id="cat-zero-state" hidden={initialItems.length > 0}>
+      <p class="cat-zero-emoji" aria-hidden="true">{meta.emoji}</p>
+      <h2 id="cat-zero-title">{type === 'prompt' ? '暂无内置提示词，欢迎投稿补充' : `暂无内置${meta.shortTitle}预设，欢迎投稿补充`}</h2>
+      <p id="cat-zero-desc">{type === 'prompt' ? '提示词分类目前已清空原有示例预设。如果你有实测好用的 Prompt，欢迎投稿分享，审核通过后会显示在这里。' : `「${meta.title}」分类当前暂无内置条目，欢迎提交你的优质预设。`}</p>
+      <a class="hg-cta-outline" id="cat-zero-cta" href={`/submit/?type=${type}`} data-i18n="cat.submitThis">+ 投稿此类</a>
+    </div>
     {type === 'bot' && (
       <nav class="bot-pager" id="bot-pager" aria-label="分页导航"></nav>
     )}
@@ -119,7 +125,7 @@ const zhTitle = TYPE_LABELS[type];
       let showAllTags = false, autoOpened = false, alive = true;
 
       const $ = (id: string) => document.getElementById(id) as HTMLElement;
-      const itemGroup = (it: PlazaItem) => it.group || '原创精选';
+      const itemGroup = (it: PlazaItem) => it.group || '社区投稿';
 
       function scopedItems(): PlazaItem[] {
         return catType === 'bot' && activeGroup
@@ -162,6 +168,7 @@ const zhTitle = TYPE_LABELS[type];
         mk(en ? 'All Bots' : '全部', '');
         BOT_GROUP_ORDER.forEach((g) => {
           const count = items.filter((it) => itemGroup(it) === g).length;
+          if (count === 0 && activeGroup !== g) return;
           mk(`${en ? BOT_GROUP_LABELS_EN[g] : g} (${count})`, g);
         });
       }
@@ -215,6 +222,24 @@ const zhTitle = TYPE_LABELS[type];
         grid.replaceChildren();
         ($('cat-empty') as HTMLElement).hidden = list.length > 0;
         $('cat-total').textContent = String(items.length);
+        const hasItems = items.length > 0;
+        $('cat-filter-row').hidden = !hasItems;
+        $('cat-tags').hidden = !hasItems;
+        $('cat-result-line').hidden = !hasItems;
+        const zeroBox = $('cat-zero-state');
+        zeroBox.hidden = hasItems;
+        ($('cat-empty') as HTMLElement).hidden = !hasItems || list.length > 0;
+        if (!hasItems) {
+          const en = getLang() === 'en';
+          const isPrompt = catType === 'prompt';
+          $('cat-zero-title').textContent = isPrompt
+            ? (en ? 'No built-in prompts yet — contributions welcome' : '暂无内置提示词，欢迎投稿补充')
+            : (en ? `No built-in ${meta.title_en} presets yet` : `暂无内置${meta.shortTitle}预设，欢迎投稿补充`);
+          $('cat-zero-desc').textContent = isPrompt
+            ? (en ? 'The legacy example prompts have been retired. Share a battle-tested prompt via Contribute — once approved, it will appear here and in EchoNote MCP.' : '原有示例提示词已清理下线。如果你有实测好用的 Prompt，欢迎点击投稿分享，审核通过后会同步展示在本页与 EchoNote MCP。')
+            : (en ? `This category currently has no built-in entries. Submit your favorite preset to grow this collection.` : `「${meta.title}」分类当前暂无内置条目，欢迎提交优质预设一起共建。`);
+          $('cat-zero-cta').textContent = en ? `+ Submit ${meta.short_en}` : '+ 投稿此类';
+        }
         $('cat-showing').textContent = getLang() === 'en'
           ? (isBot ? `Showing ${pageList.length} of ${list.length} matching (page ${currentPage}/${totalPages})` : `Showing ${list.length} of ${items.length}`)
           : (isBot ? `本页 ${pageList.length} 条 · 共 ${list.length} 条匹配（第 ${currentPage}/${totalPages} 页）` : `显示 ${list.length} / ${items.length}`);

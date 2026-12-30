@@ -5,7 +5,7 @@ import { TOOLS, TOOL_CATEGORIES } from '../lib/tools/catalog';
 import '../styles/tools.css';
 
 const meta = GROUP_META.tool;
-const initialLegacyItems = SEED_ITEMS.filter((i) => i.type === 'tool').map((it, idx) => normalizeItem(it, idx));
+const initialLegacyItems: ReturnType<typeof normalizeItem>[] = SEED_ITEMS.filter((i) => i.type === 'tool').map((it, idx) => normalizeItem(it, idx));
 const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 格式化、科学计算器、哈希加密、二维码、图片处理等 23 个工具，全部浏览器本地离线运行，零上传防泄露。';
 ---
 
@@ -48,28 +48,19 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
     <div class="card-grid cat-card-grid" id="tools-grid"></div>
     <div class="empty-state" id="tools-empty" hidden>没有找到匹配的交互工具，换个关键词或切换分类试试？</div>
 
-    <section class="tools-cheat-section" aria-label="命令行速查与工具条目">
-      <details class="tools-cheat-details" id="tools-legacy-details">
-        <summary class="tools-cheat-summary">
-          <span><span class="fc-code">T01 – T04</span> · <span data-zh="命令行速查与工具投稿条目（原工具目录）" data-en="CLI Cheat Sheets & Submitted Tool Entries (legacy catalog)">命令行速查与工具投稿条目（原工具目录）</span></span>
-          <span class="tl-note" data-zh="展开查看 ▸" data-en="Expand ▸">展开查看 ▸</span>
-        </summary>
-        <div class="tools-cheat-body">
-          <p data-zh="保留原有 Cloudflare D1 迁移、GitHub OAuth 排错、端口清理与离线 JSON 命令速查卡片；点击卡片可打开详情抽屉并一键复制。MCP 接口对这些条目的读取完全不受影响。" data-en="The original D1 migration, GitHub OAuth debug, port cleanup and offline JSON cheat sheets remain available here. Click any card to open its detail drawer and copy. MCP access is unchanged.">
-            保留原有 Cloudflare D1 迁移、GitHub OAuth 排错、端口清理与离线 JSON 命令速查卡片；点击卡片可打开详情抽屉并一键复制。MCP 接口对这些条目的读取完全不受影响。
-          </p>
-          <div class="card-grid" id="tools-legacy-grid" style="margin-top:16px"></div>
-        </div>
-      </details>
+    <section class="tools-cheat-section" id="tools-community-section" aria-label="社区工具投稿" hidden>
+      <h2 class="cat-sec-title" data-zh="社区工具投稿" data-en="Community Tool Submissions">社区工具投稿</h2>
+      <div class="card-grid" id="tools-community-grid" style="margin-top:16px"></div>
     </section>
   </div>
 
   <script>
     import { TOOLS, TOOL_CATEGORIES, getCategoryBySlug } from '../lib/tools/catalog';
-    import { SEED_ITEMS, normalizeItem } from '../data/seed-items';
+    import { normalizeItem } from '../data/seed-items';
     import type { PlazaItem } from '../data/seed-items';
     import { getLang } from '../scripts/i18n';
     import { renderItemCard, initDetailDrawer } from '../scripts/plaza-shared';
+    import { generateCardLogoSvg } from '../lib/card-logo';
 
     let cleanupHub: (() => void) | null = null;
 
@@ -79,7 +70,7 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
       if (cleanupHub) cleanupHub();
       const ac = new AbortController();
       let query = '', cat = '', tag = '', onlyFeat = false;
-      let legacyItems: PlazaItem[] = SEED_ITEMS.filter((i) => i.type === 'tool').map((it, idx) => normalizeItem(it, idx));
+      let legacyItems: PlazaItem[] = [];
       const drawer = initDetailDrawer();
 
       const $ = (id: string) => document.getElementById(id)!;
@@ -153,19 +144,24 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
           card.className = 'tool-hub-card plaza-card';
           card.dataset.slug = t.slug;
 
-          const top = document.createElement('div');
-          top.className = 'tool-hub-top';
           const code = document.createElement('span');
           code.className = 'tool-hub-code';
           code.textContent = `${t.code} // TOOL`;
           const sym = document.createElement('span');
-          sym.className = 'tool-hub-sym';
-          sym.textContent = t.symbol;
-          top.append(code, sym);
+          sym.className = 'tool-hub-sym tool-hub-logo card-logo-box';
+          sym.innerHTML = generateCardLogoSvg(`${t.code}:${t.slug}`, 'tool');
 
           const title = document.createElement('h3');
           title.className = 'tool-hub-title';
           title.textContent = en() ? t.nameEn : t.nameZh;
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'tool-hub-head-text';
+          titleWrap.append(code, title);
+
+          const top = document.createElement('div');
+          top.className = 'tool-hub-top';
+          top.append(sym, titleWrap);
 
           const desc = document.createElement('p');
           desc.className = 'tool-hub-desc';
@@ -181,14 +177,16 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
           openSpan.textContent = en() ? 'Open →' : '打开工具 →';
           foot.append(catSpan, openSpan);
 
-          card.append(top, title, desc, foot);
+          card.append(top, desc, foot);
           grid.appendChild(card);
         }
       }
 
       function renderLegacy() {
-        const grid = $('tools-legacy-grid');
+        const grid = $('tools-community-grid');
+        const sec = $('tools-community-section');
         grid.replaceChildren();
+        sec.hidden = legacyItems.length === 0;
         for (const it of legacyItems) grid.appendChild(renderItemCard(it, (chosen) => drawer.openDrawer(chosen, legacyItems)));
       }
 
@@ -201,18 +199,17 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
       $('tools-feat-only').addEventListener('click', () => { onlyFeat = !onlyFeat; $('tools-feat-only').classList.toggle('active', onlyFeat); renderCards(); }, { signal: ac.signal });
       window.addEventListener('echo-lang-change', () => { if (!root.isConnected) return; tag = ''; syncStaticText(); renderCats(); renderTags(); renderCards(); }, { signal: ac.signal });
 
-      // Support ?item=<legacy-slug> deep links by opening the legacy drawer directly
+      // Support ?item=<slug> for approved D1 tool submissions when present
       const params = new URLSearchParams(window.location.search);
       const itemSlug = params.get('item');
       if (itemSlug) {
-        ($('tools-legacy-details') as HTMLDetailsElement).open = true;
         const found = legacyItems.find((i) => i.slug === itemSlug);
         if (found) drawer.openDrawer(found, legacyItems);
       }
 
       syncStaticText(); renderCats(); renderTags(); renderCards(); renderLegacy();
 
-      // Keep approved D1 tool submissions visible inside the legacy section
+      // Show approved D1 community tool submissions only when any exist
       (async () => {
         try {
           const res = await fetch('/api/items?type=tool');
@@ -225,7 +222,7 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
             let idx = legacyItems.length;
             legacyItems = Array.from(map.values()).map((raw) => raw.code ? normalizeItem(raw) : normalizeItem(raw, idx++));
             renderLegacy();
-            if (itemSlug && !drawer) { /* drawer already handled */ }
+            const found = itemSlug ? legacyItems.find((i) => i.slug === itemSlug) : undefined; if (found) drawer.openDrawer(found, legacyItems);
           }
         } catch { /* static preview without API */ }
       })();

@@ -1,7 +1,7 @@
 import type { Env } from './_lib/types';
 import { parseTags } from './_lib/http';
 import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items';
-import { EXTERNAL_SKILLS } from '../src/data/skills-catalog';
+import { EXTERNAL_SKILLS, SKILL_CATALOG } from '../src/data/skills-catalog';
 
 const VALID_TYPES = new Set<ItemType>(['bot', 'skill', 'tool', 'mcp', 'prompt']);
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -24,6 +24,9 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
   const bySlug = new Map<string, PlazaItem>();
   const seedUrls = new Set<string>();
   const allSeeds: PlazaItem[] = SEED_ITEMS.map((raw, idx) => normalizeItem(raw, idx));
+  for (const extra of SKILL_CATALOG.filter((s) => s.origin === 'original' && !allSeeds.some((e) => e.slug === s.slug))) {
+    allSeeds.push(extra);
+  }
   allSeeds.forEach((it) => {
     bySlug.set(String(it.slug), it);
     if (it.url) seedUrls.add(String(it.url));
@@ -32,10 +35,19 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
 
   if (env.DB) {
     try {
-      const { results } = await env.DB.prepare(
-        `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
-         FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
-      ).all();
+      let queryResult;
+      try {
+        queryResult = await env.DB.prepare(
+          `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at, icon_seed
+           FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
+        ).all();
+      } catch {
+        queryResult = await env.DB.prepare(
+          `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
+           FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
+        ).all();
+      }
+      const results = queryResult.results;
       let added = 0;
       const d1HasApproved = (results || []).length;
       for (const row of (results || []) as Record<string, unknown>[]) {
@@ -66,6 +78,7 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
             title_en: existing?.title_en,
             summary_en: existing?.summary_en,
             group: existing?.group,
+            icon_seed: row.icon_seed ? String(row.icon_seed) : undefined,
           },
           bySlug.size,
         );
@@ -87,12 +100,11 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Type: ${it.type} (${GROUP_META[it.type]?.title || it.type})`,
     `- Summary: ${it.summary}`,
     `- Best For: ${it.scenario || 'General'}`,
-    `- Level: ${it.difficulty || 2}/3`,
     `- Tags: ${(it.tags || []).join(', ')}`,
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];
   if (it.url) lines.push(`- Reference: ${it.url}`);
-  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0 && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))) {
+  if (it.type === 'skill' && !String(it.code || '').startsWith('EN') && EXTERNAL_SKILLS.length > 0) {
     lines.push('- Risk Notice: Third-party community skill. Review source, permissions and network behavior before installing. Do not pass secrets without auditing.');
   }
   if (it.prep) lines.push('', '## Before You Start', it.prep);
@@ -130,7 +142,7 @@ function findItem(items: PlazaItem[], ref: string): PlazaItem | undefined {
 const TOOLS = [
   {
     name: 'list_items',
-    description: 'List EchoNote entries (bot presets, skills, CLI/debug tools, MCP configs, and prompts). Optionally filter by category type, tag, or featured status.',
+    description: 'List EchoNote entries (bot presets, skills, MCP configs, and prompts; tool category returns seed entries while 23 interactive local tools live at /tools/<slug>/). Optionally filter by category type, tag, or featured status.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -156,11 +168,11 @@ const TOOLS = [
   },
   {
     name: 'get_item',
-    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, P01, or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP/Tool codes), or id.',
+    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. M05 or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP codes), or id.',
     inputSchema: {
       type: 'object',
       properties: {
-        ref: { type: 'string', description: 'Item code (e.g. P01), slug, or id.' },
+        ref: { type: 'string', description: 'Item code (e.g. M05 or bot:M01), slug, or id.' },
       },
       required: ['ref'],
       additionalProperties: false,
@@ -168,7 +180,7 @@ const TOOLS = [
   },
   {
     name: 'get_catalog_stats',
-    description: 'Return total count, per-category counts, and available tags in the EchoNote library.',
+    description: 'Return total seed/catalog count, per-category counts (tool seed entries may be 0; 23 local interactive tools are available separately on the website), and available tags.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ];
@@ -229,7 +241,7 @@ async function handleRpc(msg: JsonRpcReq, env: Env): Promise<Record<string, unkn
       const summary = list.map((it) => ({
         code: it.code, slug: it.slug, type: it.type, title: it.title,
         title_en: it.title_en, summary: it.summary, tags: it.tags, featured: Boolean(it.featured),
-        ...(it.url && it.type === 'skill' && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || '')) ? { origin_url: it.url, third_party: true } : {}),
+        ...(it.url && it.type === 'skill' ? { origin_url: it.url, third_party: true } : {}),
       }));
       return ok({ content: [{ type: 'text', text: JSON.stringify({ source, count: summary.length, items: summary }, null, 2) }] });
     }

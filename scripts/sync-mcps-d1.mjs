@@ -13,7 +13,7 @@
  *   CONFIRM_PRODUCTION_MCP_SYNC=YES_ECHO_APPROVED node scripts/sync-mcps-d1.mjs --remote --db echonote-db
  *
  * 幂等原理：每条记录以固定 `slug` 做 `INSERT ... ON CONFLICT(slug) DO UPDATE`（仅限 type='mcp' 的本目录 slug），
- * 绝不删除、不改动用户投稿或 M01–M04 的既有 slug 行。本脚本生成的内容全部为脱敏占位符 JSON。
+ * 绝不删除、不改动用户投稿的既有 slug 行（仅 upsert 本目录 M05–M73）。本脚本生成的内容全部为脱敏占位符 JSON。
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
