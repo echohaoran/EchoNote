@@ -9,11 +9,8 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "tsc --noEmit",
-<<<<<<< HEAD
+    "test": "node --test tests/*.test.ts",
     "test:bots": "node scripts/audit-bot-data.mjs"
-=======
-    "test": "node --test tests/*.test.ts"
->>>>>>> refs/remotes/local-sources/feat-interactive-tools
   },
   "dependencies": {
     "@noble/hashes": "^2.5.1",

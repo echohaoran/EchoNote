@@ -1,0 +1,24 @@
+{
+  "startedAt": "2026-12-30T09:44:46.897Z",
+  "skillsSh": {
+    "sitemapTotalEntries": 20000,
+    "candidateUrls": 628,
+    "detailFetched": 0,
+    "detailFailed": 0,
+    "kept": 628,
+    "skippedSuspicious": 0
+  },
+  "clawHub": {
+    "officialFeedTotal": 1000,
+    "categoryCardsFound": 190,
+    "candidateCount": 414,
+    "detailFetched": 183,
+    "detailFailed": 0,
+    "kept": 231,
+    "skippedSuspicious": 55,
+    "skippedNonCleanScan": 128,
+    "cacheHitEntries": 231
+  },
+  "completedAt": "2026-12-30T09:45:14.228Z",
+  "totalExternal": 859
+}

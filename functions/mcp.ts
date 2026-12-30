@@ -1,6 +1,49 @@
 import type { Env } from './_lib/types';
 import { parseTags } from './_lib/http';
 import { SEED_ITEMS, normalizeItem, GROUP_META, type PlazaItem, type ItemType } from '../src/data/seed-items';
+import { EXTERNAL_SKILLS } from '../src/data/skills-catalog';
+
+function buildExternalSkillSeeds(): PlazaItem[] {
+  let ss = 0;
+  let ch = 0;
+  return EXTERNAL_SKILLS.map((rec, idx) => {
+    const code = rec.source === 'skills.sh' ? `X${String(++ss).padStart(3, '0')}` : `C${String(++ch).padStart(3, '0')}`;
+    const content = [
+      `Install command (review source before running): ${rec.installCmd}`,
+      `Original source: ${rec.originName} · ${rec.originUrl}`,
+      rec.repo ? `GitHub repository: https://github.com/${rec.repo}` : '',
+      `Author: @${rec.author}`,
+      rec.version ? `Version: ${rec.version}` : '',
+      rec.license ? `License: ${rec.license}` : '',
+      'Third-party community skill index entry. EchoNote indexes public metadata only and does not endorse security, legality or stability.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+    return normalizeItem(
+      {
+        id: `ext-skill-${idx + 1}`,
+        slug: rec.slug,
+        type: 'skill',
+        title: rec.title,
+        summary: rec.summary,
+        content,
+        url: rec.originUrl,
+        tags: rec.tags,
+        author_login: rec.author,
+        status: 'approved',
+        featured: Boolean(rec.featured),
+        code,
+        difficulty: 2,
+        prep: `Third-party skill from ${rec.originName} (@${rec.author}). Review the full SKILL.md and source code at the original URL before installing or granting permissions.`,
+        verify: 'Confirm the author, install command and trigger description on the linked original page before running.',
+        scenario: rec.categories.slice(0, 2).join(' / ') || 'Community Skill',
+      },
+      idx,
+    );
+  });
+}
+
+const EXTERNAL_SKILL_SEEDS = buildExternalSkillSeeds();
 
 const VALID_TYPES = new Set<ItemType>(['bot', 'skill', 'tool', 'mcp', 'prompt']);
 const SUPPORTED_PROTOCOLS = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -21,9 +64,17 @@ function jsonResp(body: unknown, status = 200): Response {
 
 async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'seed' | 'seed+d1' }> {
   const bySlug = new Map<string, PlazaItem>();
-  SEED_ITEMS.forEach((raw, idx) => {
-    const it = normalizeItem(raw, idx);
+  const externalUrls = new Set<string>();
+  const allSeeds: PlazaItem[] = [
+    ...SEED_ITEMS.map((raw, idx) => normalizeItem(raw, idx)),
+    ...EXTERNAL_SKILL_SEEDS,
+  ];
+  const externalSeedSlugs = new Set(EXTERNAL_SKILL_SEEDS.map((s) => s.slug));
+  allSeeds.forEach((it) => {
     bySlug.set(String(it.slug), it);
+    if (it.type === 'skill' && it.url && externalSeedSlugs.has(it.slug)) {
+      externalUrls.add(String(it.url));
+    }
   });
 
   if (env.DB) {
@@ -36,6 +87,8 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
       for (const row of (results || []) as Record<string, unknown>[]) {
         const slug = String(row.slug || '');
         if (!slug || bySlug.has(slug)) continue;
+        const rowUrl = row.url ? String(row.url) : '';
+        if (rowUrl && externalUrls.has(rowUrl)) continue;
         bySlug.set(
           slug,
           normalizeItem(
@@ -76,6 +129,9 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];
   if (it.url) lines.push(`- Reference: ${it.url}`);
+  if (it.type === 'skill' && (/^X\d{3}$/.test(String(it.code || '')) || /^C\d{3}$/.test(String(it.code || '')))) {
+    lines.push('- Risk Notice: Third-party community skill. Review source, permissions and network behavior before installing. Do not pass secrets without auditing.');
+  }
   if (it.prep) lines.push('', '## Before You Start', it.prep);
   lines.push('', '## Content', it.type === 'mcp' ? '```json\n' + it.content + '\n```' : '```\n' + it.content + '\n```');
   if (it.verify) lines.push('', '## Verification', it.verify);
@@ -202,6 +258,7 @@ async function handleRpc(msg: JsonRpcReq, env: Env): Promise<Record<string, unkn
       const summary = list.map((it) => ({
         code: it.code, slug: it.slug, type: it.type, title: it.title,
         title_en: it.title_en, summary: it.summary, tags: it.tags, featured: Boolean(it.featured),
+        ...(it.url && it.type === 'skill' && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || '')) ? { origin_url: it.url, third_party: true } : {}),
       }));
       return ok({ content: [{ type: 'text', text: JSON.stringify({ source, count: summary.length, items: summary }, null, 2) }] });
     }
