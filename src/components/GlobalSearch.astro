@@ -121,7 +121,7 @@
 
   function openItem(it: PlazaItem) {
     closeSearch();
-    if (it.type === 'skill' && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || '')) && !location.pathname.startsWith('/skills')) {
+    if (it.type === 'skill' && !location.pathname.startsWith('/skills')) {
       window.location.href = `/skills/?item=${encodeURIComponent(String(it.slug))}`;
     } else if (typeof window.__openPlazaDrawer === 'function') {
       window.__openPlazaDrawer(it);

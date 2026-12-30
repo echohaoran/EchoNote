@@ -365,8 +365,8 @@ export function initBook(
 
   // ─── 纸面绘制（含印刷按钮与悬停荧光笔重绘） ───
   const ZH_TITLES: Record<ItemType, string> = { bot: 'BOT 机器人', skill: 'Skill 技能包', tool: '实用工具', mcp: 'MCP 服务', prompt: 'Prompt 提示词' };
-  const ZH_TAGS: Record<ItemType, string> = { bot: '有边界、有验收标准的智能体预设', skill: '流程规范与自检清单 SOP 技能', tool: '23 个纯本地交互工具 + 终端速查', mcp: '开箱即用的模型上下文服务', prompt: '替换占位符即刻出活的高分提示词' };
-  const EN_TAGS: Record<ItemType, string> = { bot: 'Bounded, verifiable agent presets', skill: 'Reusable SOP skills & checklists', tool: '23 local browser tools + CLI cheats', mcp: 'Plug-and-play MCP servers', prompt: 'Copy-ready battle-tested prompts' };
+  const ZH_TAGS: Record<ItemType, string> = { bot: '有边界、有验收标准的智能体预设', skill: '流程规范与自检清单 SOP 技能', tool: '23 个纯本地浏览器交互工具', mcp: '开箱即用的模型上下文服务', prompt: '欢迎投稿共建提示词目录' };
+  const EN_TAGS: Record<ItemType, string> = { bot: 'Bounded, verifiable agent presets', skill: 'Reusable SOP skills & checklists', tool: '23 local browser tools', mcp: 'Plug-and-play MCP servers', prompt: 'Contribute battle-tested prompts' };
 
   let allItems: PlazaItem[] = [];
   let currentIndex = 0;
@@ -507,6 +507,12 @@ export function initBook(
 
       const catItems = items.filter((i) => i.type === ch.type).slice(0, 4);
       const startY = 198, rowH = 268;
+      if (!catItems.length) {
+        ctx.fillStyle = muted; ctx.font = '700 34px "PingFang SC", sans-serif';
+        ctx.fillText(en ? 'No built-in entries yet' : '暂无内置条目', margin, 300);
+        ctx.font = '400 28px "PingFang SC", sans-serif';
+        wrapText(ctx, en ? 'Open the section below to contribute your own.' : '点击下方「查看更多」前往专区投稿补充。', CW - margin * 2, 2).forEach((l, li) => ctx.fillText(l, margin, 360 + li * 40));
+      }
       catItems.forEach((it, idx) => {
         const y = startY + idx * rowH, loc = localizeItem(it), isRowHover = idx === hoverIdx;
         const codeTxt = `${it.code || ''}  //  0${idx + 1}`;

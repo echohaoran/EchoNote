@@ -2004,13 +2004,6 @@ export const PUBLIC_MCP_CATALOG: PublicMcpEntry[] = [
   },
 ];
 
-export const LEGACY_MCP_META: Record<string, Partial<PublicMcpEntry>> = {
-  M01: { category: "reference", transport: "stdio-npx", maintainer: "MCP Reference", vendor: "MCP", auth: "无需 Token（本地目录白名单）", auth_en: "No token (local directory allowlist)", security: "只放行指定目录的文件读写权限，路径必须是子目录绝对路径，切勿开放磁盘根目录或用户主目录。", security_en: "Only allow specific subdirectory absolute paths; never expose root or home directories.", verified: '2026-12-30', sourceType: "官方参考实现（modelcontextprotocol/servers）" },
-  M02: { category: "reference", transport: "stdio-npx", maintainer: "MCP Reference", vendor: "MCP", auth: "无需 Token（本地 uvx / npx 进程）", auth_en: "No token (local uvx / npx processes)", security: "Fetch 只抓取公开可信网页；Memory 文件为明文 JSONL，请勿写入密码或密钥。", security_en: "Fetch public pages only; Memory JSONL is plaintext — never write secrets into memory.", verified: '2026-12-30', sourceType: "官方参考实现组合（Fetch + Memory）" },
-  M03: { category: "reference", transport: "stdio-uvx", maintainer: "MCP Reference", vendor: "MCP", auth: "无需 Token（本地 Git 仓库）", auth_en: "No token (local Git repository)", security: "Git MCP 包含 commit / checkout 等写工具，建议先在非主分支仓库中验收；仅指向单个仓库目录。", security_en: "Includes git write operations; test in a non-production branch and scope to one repository.", verified: '2026-12-30', sourceType: "官方参考实现（modelcontextprotocol/servers）" },
-  M04: { category: "reference", transport: "stdio-npx", maintainer: "MCP Reference", vendor: "MCP", auth: "无需 Token（本地运行）", auth_en: "No token (local process)", security: "纯本地推理编排工具，不联网、不读写外部文件；按需使用避免不必要的 Token 消耗。", security_en: "Local-only reasoning tool with no network or filesystem side effects.", verified: '2026-12-30', sourceType: "官方参考实现（modelcontextprotocol/servers）" },
-};
-
 export function toPlazaMcp(entry: PublicMcpEntry): PlazaItem {
   const transportLabel = MCP_TRANSPORT_META[entry.transport].short;
   const categoryLabel = MCP_CATEGORY_META[entry.category].zh;
