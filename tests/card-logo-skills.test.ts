@@ -120,10 +120,14 @@ test('original skills EN01–EN12: count, codes, slugs, SKILL.md structure and s
     assert.equal(found.origin, 'original');
     assert.ok(found.content.includes('## 安全边界'));
   }
-  // Legacy S01-S04 untouched
+  // Legacy S01-S04 removed in v2.1 integration
   for (const code of ['S01', 'S02', 'S03', 'S04']) {
-    assert.ok(SKILL_CATALOG.some((it) => it.code === code && it.origin === 'original'), `legacy ${code} kept`);
+    assert.ok(!SKILL_CATALOG.some((it) => it.code === code), `legacy ${code} removed from SKILL_CATALOG`);
   }
+  assert.equal(SKILL_CATALOG.length, 871);
+  assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'original').length, 12);
+  assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'skills.sh').length, 628);
+  assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'clawhub').length, 231);
 });
 
 test('seed SQL is idempotent and runs twice cleanly on SQLite', () => {

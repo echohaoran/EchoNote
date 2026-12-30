@@ -17,7 +17,10 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         <span class="pg-stat-chip"><span class="dot"></span><b>4</b> <span data-i18n-text="imgStat">图片预设</span></span>
         <span class="pg-stat-chip"><span class="dot"></span><b>2</b> <span data-i18n-text="vidStat">短视频预设</span></span>
         <span class="pg-stat-chip"><span class="dot"></span><b>4</b> <span data-i18n-text="3dStat">可交互 3D 场景</span></span>
-              </div>
+      </div>
+      <div class="pg-hero-actions" style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;">
+        <a class="hg-cta-outline" href="/submit/?type=prompt" data-i18n-text="submitThis">+ 投稿此类</a>
+      </div>
     </section>
 
     <section class="pg-controls" aria-label="筛选与搜索">
@@ -103,7 +106,7 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         title: '提示词视觉效果画廊',
         titleEn: 'Visual Prompt Gallery — Image · Video · Three.js 3D',
         desc: '收录图片生成、短视频生成与 Three.js 3D 建模预设提示词，每条直接搭配真实生成效果预览或浏览器可交互 3D 模型，点击即可查看完整参数与复制 Prompt。',
-        imgStat: '图片预设', vidStat: '短视频预设', '3dStat': '可交互 3D 场景', legacyLink: '旧文字提示词 P01–P04 直达',
+        imgStat: '图片预设', vidStat: '短视频预设', '3dStat': '可交互 3D 场景', submitThis: '+ 投稿此类',
         tabs: { all: '全部', image: '图片生成', video: '短视频', '3d': '3D 建模 (Three.js)' } as Record<FilterKind, string>,
         searchPh: '搜索提示词、标签或编号…', allTags: '全部标签',
         showing: (n: number, total: number) => `显示 ${n} / ${total} 个视觉效果预设`,
@@ -124,7 +127,7 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         title: 'Visual Prompt Gallery',
         titleEn: 'Visual Prompt Gallery — Image · Video · Three.js 3D',
         desc: 'Curated prompts for image generation, short-form video and interactive Three.js 3D modeling — each paired with a real generated preview or browser-playable 3D scene, with full parameters and one-click prompt copy.',
-        imgStat: 'Image presets', vidStat: 'Video presets', '3dStat': 'Interactive 3D scenes', legacyLink: 'Legacy text prompts P01–P04 →',
+        imgStat: 'Image presets', vidStat: 'Video presets', '3dStat': 'Interactive 3D scenes', submitThis: '+ Submit a Prompt',
         tabs: { all: 'All', image: 'Images', video: 'Short Video', '3d': '3D (Three.js)' } as Record<FilterKind, string>,
         searchPh: 'Search prompts, tags or codes…', allTags: 'All tags',
         showing: (n: number, total: number) => `Showing ${n} of ${total} visual presets`,

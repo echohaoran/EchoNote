@@ -144,19 +144,24 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
           card.className = 'tool-hub-card plaza-card';
           card.dataset.slug = t.slug;
 
-          const top = document.createElement('div');
-          top.className = 'tool-hub-top';
           const code = document.createElement('span');
           code.className = 'tool-hub-code';
           code.textContent = `${t.code} // TOOL`;
           const sym = document.createElement('span');
           sym.className = 'tool-hub-sym tool-hub-logo card-logo-box';
           sym.innerHTML = generateCardLogoSvg(`${t.code}:${t.slug}`, 'tool');
-          top.append(code, sym);
 
           const title = document.createElement('h3');
           title.className = 'tool-hub-title';
           title.textContent = en() ? t.nameEn : t.nameZh;
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'tool-hub-head-text';
+          titleWrap.append(code, title);
+
+          const top = document.createElement('div');
+          top.className = 'tool-hub-top';
+          top.append(sym, titleWrap);
 
           const desc = document.createElement('p');
           desc.className = 'tool-hub-desc';
@@ -172,7 +177,7 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
           openSpan.textContent = en() ? 'Open →' : '打开工具 →';
           foot.append(catSpan, openSpan);
 
-          card.append(top, title, desc, foot);
+          card.append(top, desc, foot);
           grid.appendChild(card);
         }
       }

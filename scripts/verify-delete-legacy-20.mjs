@@ -1,5 +1,6 @@
 /**
- * Local-only rehearsal for scripts/d1/delete-legacy-20-seeds.sql (in-memory node:sqlite, never touches remote D1).
+ * Local-only rehearsal for EchoNote v2.1 D1 upgrade path.
+ * Uses node:sqlite in-memory database only — never touches remote D1.
  */
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +11,16 @@ import { importTs } from './_ts-loader.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { SEED_ITEMS } = await importTs(path.join(root, 'src/data/seed-items.ts'));
-assert.equal(SEED_ITEMS.length, 1040);
+const { SKILL_CATALOG } = await importTs(path.join(root, 'src/data/skills-catalog.ts'));
+
+assert.equal(SEED_ITEMS.length, 1062, 'SEED_ITEMS must contain exactly 1062 catalog entries');
+const seedCounts = Object.fromEntries(
+  Object.entries(
+    SEED_ITEMS.reduce((acc, it) => { acc[it.type] = (acc[it.type] || 0) + 1; return acc; }, {}),
+  ).sort(),
+);
+assert.deepEqual(seedCounts, { bot: 112, mcp: 69, prompt: 10, skill: 871 });
+assert.equal(SKILL_CATALOG.length, 871);
 
 const LEGACY_20 = [
   ['maowbot-cat-companion-preset', 'bot'], ['openclaw-repo-guardian-preset', 'bot'], ['sql-performance-tuner-bot', 'bot'], ['product-socratic-coach-bot', 'bot'],
@@ -20,45 +30,81 @@ const LEGACY_20 = [
   ['code-review-senior-checklist', 'prompt'], ['tech-blog-humanizer-zh', 'prompt'], ['regex-and-shell-builder', 'prompt'], ['prd-to-tech-spec', 'prompt'],
 ];
 
-const sql = fs.readFileSync(path.join(root, 'scripts/d1/delete-legacy-20-seeds.sql'), 'utf-8');
-assert.ok(!/\bBEGIN\b|\bCOMMIT\b/i.test(sql), 'SQL must not contain explicit transactions');
-assert.ok(!/DROP|TRUNCATE|ALTER TABLE/i.test(sql), 'SQL must only contain the scoped DELETE');
+const deleteSql = fs.readFileSync(path.join(root, 'scripts/d1/delete-legacy-20-seeds.sql'), 'utf-8');
+const originalSkillsSql = fs.readFileSync(path.join(root, 'scripts/d1/seed-echonote-original-skills.sql'), 'utf-8');
+const promptGallerySql = fs.readFileSync(path.join(root, 'scripts/d1/seed-prompt-gallery.sql'), 'utf-8');
+const migrationSql = fs.readFileSync(path.join(root, 'migrations/0003_add_icon_seed.sql'), 'utf-8');
+
+for (const [name, sql] of [['delete', deleteSql], ['originalSkills', originalSkillsSql], ['promptGallery', promptGallerySql]]) {
+  assert.ok(!/^\s*(BEGIN|COMMIT)\b/im.test(sql), `${name} SQL must not contain explicit transactions`);
+}
+assert.ok(!/DROP|TRUNCATE|ALTER TABLE/i.test(deleteSql), 'delete SQL must only contain the scoped DELETE');
 
 const db = new DatabaseSync(':memory:');
 try {
   db.exec(fs.readFileSync(path.join(root, 'migrations/0001_init.sql'), 'utf-8'));
-  const insert = db.prepare(`INSERT INTO items (slug, type, title, summary, content, tags, author_login, status, featured) VALUES (?, ?, ?, ?, ?, '[]', 'echohaoran', 'approved', 0)`);
-  for (const it of SEED_ITEMS) insert.run(it.slug, it.type, it.title, it.summary, it.content);
-  for (const [slug, type] of LEGACY_20) insert.run(slug, type, 'legacy ' + slug, 'legacy', 'legacy content');
-  insert.run('community-user-post-0001', 'prompt', '社区投稿测试 Prompt', '用户投稿不应被清理', '社区正文内容');
-  // Also test cross-type code collision guard: a bot with code M01 slug agent-chief-orchestrator must survive MCP deletion.
+  const insert = db.prepare(`INSERT INTO items (slug, type, title, summary, content, tags, author_login, status, featured) VALUES (?, ?, ?, ?, ?, '[]', ?, 'approved', 0)`);
+
+  // Reconstruct pre-upgrade production state: 112 bots + 859 external skills + 69 MCPs = 1,040 new rows, plus legacy 20 = 1,060 rows.
+  const preUpgradeCatalog = SEED_ITEMS.filter((it) => it.code && !String(it.code).startsWith('EN') && !String(it.code).startsWith('PG-'));
+  assert.equal(preUpgradeCatalog.length, 1040);
+  for (const it of preUpgradeCatalog) insert.run(it.slug, it.type, it.title, it.summary, it.content, it.author_login || 'echohaoran');
+  for (const [slug, type] of LEGACY_20) insert.run(slug, type, 'legacy ' + slug, 'legacy', 'legacy content', 'echohaoran');
+  insert.run('community-user-post-0001', 'prompt', '社区投稿测试 Prompt', '用户投稿不应被清理', '社区正文内容', 'community-user');
 
   const before = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
-  assert.equal(before, 1061);
-  const changesBefore = db.prepare('SELECT total_changes() c FROM main.sqlite_master').get();
+  assert.equal(before, 1061, 'Pre-upgrade + 1 community row must equal 1,061');
 
-  const runSqlWithChanges = () => {
-    const beforeChg = Number(db.prepare('SELECT total_changes() AS c FROM items').get().c);
-    db.exec(sql);
-    const afterChg = Number(db.prepare('SELECT total_changes() AS c FROM items').get().c);
-    return afterChg - beforeChg;
+  // Apply icon_seed migration (0003_add_icon_seed.sql). DDL: ALTER TABLE items ADD COLUMN icon_seed TEXT NOT NULL DEFAULT '';
+  db.exec(migrationSql);
+  const cols = db.prepare("PRAGMA table_info('items')").all().map((c) => c.name);
+  assert.ok(cols.includes('icon_seed'), 'icon_seed column must exist after migration');
+  assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE icon_seed = ''").get().c), 1061);
+
+  const runUpgradeOnce = () => {
+    db.exec(deleteSql);
+    db.exec(originalSkillsSql);
+    db.exec(promptGallerySql);
   };
 
-  const deleted1 = runSqlWithChanges();
-  assert.equal(deleted1, 20, `Expected 20 deleted rows, got ${deleted1}`);
-  const after = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
-  assert.equal(after, 1041);
-  const counts = Object.fromEntries(db.prepare("SELECT type, COUNT(*) AS c FROM items GROUP BY type").all().map((r) => [r.type, Number(r.c)]));
-  assert.deepEqual(counts, { bot: 112, skill: 859, mcp: 69, prompt: 1 });
+  runUpgradeOnce();
+  const afterFirst = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
+  assert.equal(afterFirst, 1063, 'Post-upgrade rows must equal 1,062 catalog + 1 community = 1,063');
+  const countsWithCommunity = Object.fromEntries(db.prepare('SELECT type, COUNT(*) AS c FROM items GROUP BY type').all().map((r) => [r.type, Number(r.c)]));
+  assert.deepEqual(countsWithCommunity, { bot: 112, mcp: 69, prompt: 11, skill: 871 });
+  const seedOnlyCounts = Object.fromEntries(
+    db.prepare("SELECT type, COUNT(*) AS c FROM items WHERE slug != 'community-user-post-0001' GROUP BY type").all().map((r) => [r.type, Number(r.c)]),
+  );
+  assert.deepEqual(seedOnlyCounts, { bot: 112, mcp: 69, prompt: 10, skill: 871 });
+
+  // Every catalog slug present and approved in D1.
+  for (const it of SEED_ITEMS) {
+    const row = db.prepare('SELECT status, type FROM items WHERE slug = ?').get(it.slug);
+    assert.ok(row && row.status === 'approved' && row.type === it.type, `D1 missing approved seed ${it.slug}`);
+  }
+
+  // Second pass idempotency check: snapshot of content + updated_at-independent counts.
+  const snapshotRows = () => db.prepare('SELECT slug, type, title, summary, content, tags, status, featured FROM items ORDER BY slug').all();
+  const beforeReplay = JSON.stringify(snapshotRows());
+  runUpgradeOnce();
+  const afterSecond = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
+  assert.equal(afterSecond, 1063, 'Replay must still yield 1,063 rows');
+  assert.equal(JSON.stringify(snapshotRows()), beforeReplay, 'Replay must not alter any row content or delete community post');
   assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE slug = 'community-user-post-0001'").get().c), 1);
   assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE slug = 'agent-chief-orchestrator' AND type = 'bot'").get().c), 1);
 
-  const deleted2 = runSqlWithChanges();
-  assert.equal(deleted2, 0, `Idempotency failed: replay deleted ${deleted2} rows`);
-
-  // Check legacy code M01 bot slug still intact, legacy mcp M01 slug gone
-  assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE slug = 'mcp-filesystem-safe-dir'").get().c), 0);
-  console.log(JSON.stringify({ ok: true, before, deleted_first: deleted1, after, counts: counts, deleted_replay: deleted2 }, null, 2));
+  console.log(JSON.stringify({
+    ok: true,
+    migration_file: 'migrations/0003_add_icon_seed.sql',
+    migration_ddl: "ALTER TABLE items ADD COLUMN icon_seed TEXT NOT NULL DEFAULT '';",
+    before_rows: before,
+    after_first_rows: afterFirst,
+    after_replay_rows: afterSecond,
+    seed_counts: seedOnlyCounts,
+    counts_with_community: countsWithCommunity,
+    community_preserved: true,
+    idempotent_replay: true,
+  }, null, 2));
 } finally {
   db.close();
 }

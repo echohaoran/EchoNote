@@ -81,7 +81,11 @@
       const data = (await res.json()) as { items?: PlazaItem[] };
       if (Array.isArray(data.items) && data.items.length) {
         const map = new Map<string, PlazaItem>();
-        for (const it of data.items) map.set(String(it.slug), it);
+        for (const it of data.items) {
+          const slug = String(it.slug);
+          const base = SEED_ITEMS.find((s) => String(s.slug) === slug);
+          map.set(slug, base ? { ...base, ...it, code: it.code || base.code, group: it.group || base.group } : it);
+        }
         for (const it of SEED_ITEMS) if (!map.has(String(it.slug))) map.set(String(it.slug), it);
         const counters: Record<string, number> = { bot: 0, skill: 0, tool: 0, mcp: 0, prompt: 0 };
         items = Array.from(map.values()).map((raw) => {

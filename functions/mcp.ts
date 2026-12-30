@@ -100,7 +100,6 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Type: ${it.type} (${GROUP_META[it.type]?.title || it.type})`,
     `- Summary: ${it.summary}`,
     `- Best For: ${it.scenario || 'General'}`,
-    `- Level: ${it.difficulty || 2}/3`,
     `- Tags: ${(it.tags || []).join(', ')}`,
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];

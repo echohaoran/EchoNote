@@ -208,3 +208,13 @@ html[data-theme="light"] .mcp-d-pre { background: #f4f5f8; color: #15170d; }
   border: 1px solid var(--m-line, rgba(148,163,184,.25));
 }
 .mcp-card-logo svg { display: block; width: 100%; height: 100%; }
+
+.mcp-card-logo.card-logo-box.mcp-official-logo {
+  background: #ffffff !important;
+  padding: 6px !important;
+  box-sizing: border-box;
+}
+.mcp-card-logo .mcp-official-icon-img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.mcp-d-heading-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mcp-d-heading-row .mcp-d-title { flex: 1; min-width: 0; margin: 0; }
+.mcp-d-logo.card-logo-box { width: 44px; height: 44px; flex: 0 0 44px; }

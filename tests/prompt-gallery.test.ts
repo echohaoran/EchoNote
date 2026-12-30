@@ -105,7 +105,8 @@ test('prompt gallery integrates into SEED_ITEMS, /api/items and MCP handlers', a
   const data = (await res.json()) as { items: { code?: string }[] };
   const codes = data.items.map((i) => i.code);
   for (const it of PROMPT_GALLERY_ITEMS) assert.ok(codes.includes(it.code), `/api/items missing ${it.code}`);
-  for (const legacy of ['P01', 'P02', 'P03', 'P04']) assert.ok(codes.includes(legacy), `Legacy ${legacy} must remain`);
+  for (const legacy of ['P01', 'P02', 'P03', 'P04']) assert.ok(!codes.includes(legacy), `Legacy ${legacy} must be removed`);
+  assert.equal(data.items.length, 10);
 
   const mcpMod = await importTs(path.join(root, 'functions/mcp.ts'));
   const callRpc = (body: unknown) =>
@@ -116,4 +117,15 @@ test('prompt gallery integrates into SEED_ITEMS, /api/items and MCP handlers', a
   const promptGetRes = await callRpc({ jsonrpc: '2.0', id: 2, method: 'prompts/get', params: { name: PROMPT_GALLERY_ITEMS[0].slug } });
   const promptGetJson = (await promptGetRes.json()) as { result: { messages: { content: { text: string } }[] } };
   assert.ok(promptGetJson.result.messages[0].content.text.includes(PROMPT_GALLERY_ITEMS[0].promptEn));
+
+  const statsRes = await callRpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_catalog_stats', arguments: {} } });
+  const statsJson = (await statsRes.json()) as { result: { content: { text: string }[] } };
+  const stats = JSON.parse(statsJson.result.content[0].text) as { total: number; counts: Record<string, number> };
+  assert.equal(stats.total, 1062);
+  assert.deepEqual(stats.counts, { bot: 112, skill: 871, tool: 0, mcp: 69, prompt: 10 });
+
+  const allApiRes = await apiMod.onRequestGet({ request: new Request('http://localhost/api/items'), env: {} });
+  const allApi = (await allApiRes.json()) as { items: { type: string; code?: string }[] };
+  assert.equal(allApi.items.length, 1062);
+  assert.equal(allApi.items.filter((i) => i.type === 'skill').length, 871);
 });

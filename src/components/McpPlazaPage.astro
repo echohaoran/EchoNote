@@ -166,7 +166,10 @@ for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCou
         <span class="mcp-maintainer-badge" id="mcp-d-maintainer"></span>
         <button type="button" class="mcp-d-close" id="mcp-d-close" aria-label="关闭详情">×</button>
       </div>
-      <h2 class="mcp-d-title" id="mcp-d-title"></h2>
+      <div class="mcp-d-heading-row">
+        <div class="mcp-card-logo card-logo-box mcp-d-logo" id="mcp-d-logo"></div>
+        <h2 class="mcp-d-title" id="mcp-d-title"></h2>
+      </div>
       <p class="mcp-d-summary" id="mcp-d-summary"></p>
 
       <div class="mcp-d-links">
@@ -219,6 +222,7 @@ for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCou
     import { getLang } from '../scripts/i18n';
     import { initDetailDrawer, copyItemText } from '../scripts/plaza-shared';
     import { generateCardLogoSvg, resolveItemIconSeed } from '../lib/card-logo';
+    import { renderMcpLogoHtml, resolveMcpOfficialIcon } from '../lib/mcp-icons';
 
     type EnrichedMeta = {
       category: McpCategory;
@@ -328,6 +332,9 @@ for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCou
         dm.textContent = m.maintainer === 'Official' ? (en ? 'Official' : 'Official 官方维护') : 'MCP Reference';
         dm.className = `mcp-maintainer-badge ${m.maintainer === 'Official' ? 'is-official' : 'is-ref'}`;
         $('mcp-d-title').textContent = itemTitle(it);
+        const dLogo = $('mcp-d-logo');
+        dLogo.classList.toggle('mcp-official-logo', Boolean(resolveMcpOfficialIcon(it.slug)));
+        dLogo.innerHTML = renderMcpLogoHtml(it.slug, generateCardLogoSvg(resolveItemIconSeed(it), 'mcp'));
         $('mcp-d-summary').textContent = itemSummary(it);
         const urlEl = $<HTMLAnchorElement>('mcp-d-url');
         urlEl.href = it.url || m.serverUrl || 'https://modelcontextprotocol.io/';
@@ -525,7 +532,8 @@ for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCou
           titleRow.className = 'mcp-card-title-row';
           const logoBox = document.createElement('div');
           logoBox.className = 'mcp-card-logo card-logo-box';
-          logoBox.innerHTML = generateCardLogoSvg(resolveItemIconSeed(it), 'mcp');
+          logoBox.classList.toggle('mcp-official-logo', Boolean(resolveMcpOfficialIcon(it.slug)));
+          logoBox.innerHTML = renderMcpLogoHtml(it.slug, generateCardLogoSvg(resolveItemIconSeed(it), 'mcp'));
           const h3 = document.createElement('h3');
           h3.className = 'mcp-card-title';
           h3.textContent = itemTitle(it);
@@ -577,9 +585,17 @@ for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCou
               copyItemText(it);
             }
           }, { signal: ac.signal });
-          foot.replaceChildren(link, copyBtn);
+          const footMeta = document.createElement('div');
+          footMeta.className = 'mcp-foot-meta';
+          footMeta.append(vChip, trChip);
+          foot.replaceChildren(footMeta, copyBtn, link);
+          // Keep link accessible as secondary text action: place link+btn in a right action group
+          const footActions = document.createElement('div');
+          footActions.className = 'mcp-foot-actions';
+          footActions.append(link, copyBtn);
+          foot.replaceChildren(footMeta, footActions);
 
-          card.replaceChildren(top, titleRow, vendorRow, p, sec, foot);
+          card.replaceChildren(titleRow, top, p, sec, foot);
           card.addEventListener('click', () => openDetail(it), { signal: ac.signal });
           card.addEventListener('keydown', (e) => {
             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(it); }

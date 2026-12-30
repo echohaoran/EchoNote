@@ -122,6 +122,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     const preType = new URLSearchParams(window.location.search).get('type');
     if (preType && ['prompt', 'skill', 'tool', 'mcp', 'bot'].includes(preType)) {
       (document.getElementById('type') as HTMLSelectElement).value = preType;
+      refreshIconPreview();
     }
     const loginPanel = document.getElementById('login-panel') as HTMLElement;
     const submitPanel = document.getElementById('submit-panel') as HTMLElement;

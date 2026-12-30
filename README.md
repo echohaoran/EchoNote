@@ -10,7 +10,7 @@
 
 ```
 src/
-  data/seed-items.ts        1,040 条内置目录（bot 112 / skill 859 / mcp 69；tool 与 prompt 种子为 0，另有 23 个本地交互工具页）
+  data/seed-items.ts        1,062 条内置目录（bot 112 / skill 871（含 EN01–EN12 原创 12 条）/ mcp 69 / prompt 10 / tool 0；另有 23 个本地交互工具页）
   layouts/BaseLayout.astro  跨站统一导航 + 登录状态 + 黑底页脚 + 设计 Tokens
   pages/index.astro         广场首页（筛选、搜索、一键复制、详情弹层）
   pages/submit.astro        投稿页（GitHub 登录引导 + 表单 + 我的投稿）

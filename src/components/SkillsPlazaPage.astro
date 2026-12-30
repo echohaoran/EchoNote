@@ -244,7 +244,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
       const COPY = {
         zh: {
           heroTitle: 'Skill 技能包',
-          heroDesc: `收录来自 skills.sh（${COUNTS.ssCount} 个）与 ClawHub（${COUNTS.chCount} 个）的第三方技能公开索引，共 ${COUNTS.ssCount + COUNTS.chCount} 个。仅搬运公开元数据与安装命令，每条均标明原始出处。`,
+          heroDesc: `共 ${COUNTS.originalCount + COUNTS.ssCount + COUNTS.chCount} 条技能：${COUNTS.originalCount} 条 EchoNote 原创实用技能（全文内置），以及 skills.sh（${COUNTS.ssCount}）与 ClawHub（${COUNTS.chCount}）第三方公开索引。`,
           riskTitle: '⚠ 第三方社区技能安全与版权风险声明',
           riskText: '本页收录了来自 skills.sh 与 ClawHub 的第三方社区技能，仅作公开索引与学习参考。EchoNote 不对其安全性、合法性或稳定性背书；使用或安装前请务必自行审查源码、权限、外部依赖与联网行为，谨防提示词注入或供应链风险，切勿在未审阅情况下赋予高危权限或传入密钥。',
           riskMeta: '版权归属原技能作者与仓库 · 本页仅索引标题/简介/安装命令与原站链接，完整 SKILL.md 以原站为准',
@@ -293,7 +293,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         },
         en: {
           heroTitle: 'Skills Directory',
-          heroDesc: `${COUNTS.ssCount + COUNTS.chCount} community skills indexed from skills.sh (${COUNTS.ssCount}) and ClawHub (${COUNTS.chCount}). Public index metadata and install commands only — every entry links to its original author and URL.`,
+          heroDesc: `${COUNTS.originalCount + COUNTS.ssCount + COUNTS.chCount} skills: ${COUNTS.originalCount} original EchoNote skills (full SKILL.md included) plus ${COUNTS.ssCount} from skills.sh and ${COUNTS.chCount} from ClawHub public indexes.`,
           riskTitle: '⚠ Third-Party Community Skill Risk Notice',
           riskText: 'This page indexes third-party community skills from skills.sh and ClawHub for reference only. EchoNote does not endorse their security, legality, or stability. Review source code, permissions, external dependencies, and network behavior before use. Beware of prompt injection and supply-chain risks: never grant high-risk permissions or pass secrets without careful review.',
           riskMeta: 'Copyright belongs to original authors & repos · Only public metadata and install commands are indexed here.',
@@ -587,9 +587,12 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         } else {
           stats.textContent = it.tags.slice(0, 2).join(' · ');
         }
-        foot.appendChild(stats);
+        const viewBtn = document.createElement('span');
+        viewBtn.className = 'sk-card-open-cta';
+        viewBtn.textContent = en ? 'View →' : '查看详情 →';
+        foot.replaceChildren(srcLine, viewBtn);
 
-        card.append(head, titleRow, summary, srcLine, risk, cmdRow, foot);
+        card.append(titleRow, head, summary, risk, cmdRow, foot);
         card.addEventListener('click', onOpen);
         card.addEventListener('keydown', (e) => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(); }
