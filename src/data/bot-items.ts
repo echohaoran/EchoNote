@@ -2,11 +2,10 @@ import type { PlazaItem } from './seed-items';
 
 /**
  * 通用 Bot 提示词目录：112 个多角色智能体预设（源自 OpenViking 提示词档案，已做平台解绑改写，适用于任意 Agent 平台）。
- * 原始 B01–B04 仍保留在 `seed-items.ts` 中，与本表合并后 `/bots/` 共 116 条通用 Bot。
+ * 共 112 条通用 Bot 预设（原 B01–B04 示例预设已移除）。
  * 所有正文均已清理平台绑定名词、Obsidian 双链与敏感信息。
  */
 export const BOT_GROUP_ORDER = [
-  "原创精选",
   "底座",
   "打工人",
   "自媒体",
@@ -21,7 +20,6 @@ export const BOT_GROUP_ORDER = [
 export type BotGroup = (typeof BOT_GROUP_ORDER)[number];
 
 export const BOT_GROUP_LABELS_EN: Record<BotGroup, string> = {
-  原创精选: "Original Picks",
   底座: "Foundation",
   打工人: "Workforce",
   自媒体: "Creators",

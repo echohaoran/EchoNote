@@ -92,7 +92,7 @@ function formatItemMarkdown(it: PlazaItem): string {
     `- Author: ${it.author_login || 'EchoHaoRan'}`,
   ];
   if (it.url) lines.push(`- Reference: ${it.url}`);
-  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0 && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))) {
+  if (it.type === 'skill' && EXTERNAL_SKILLS.length > 0) {
     lines.push('- Risk Notice: Third-party community skill. Review source, permissions and network behavior before installing. Do not pass secrets without auditing.');
   }
   if (it.prep) lines.push('', '## Before You Start', it.prep);
@@ -130,7 +130,7 @@ function findItem(items: PlazaItem[], ref: string): PlazaItem | undefined {
 const TOOLS = [
   {
     name: 'list_items',
-    description: 'List EchoNote entries (bot presets, skills, CLI/debug tools, MCP configs, and prompts). Optionally filter by category type, tag, or featured status.',
+    description: 'List EchoNote entries (bot presets, skills, MCP configs, and prompts; tool category returns seed entries while 23 interactive local tools live at /tools/<slug>/). Optionally filter by category type, tag, or featured status.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -156,11 +156,11 @@ const TOOLS = [
   },
   {
     name: 'get_item',
-    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. B01, P01, or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP/Tool codes), or id.',
+    description: 'Get the full content, preparation notes, and verification checklist of a single EchoNote item by slug, code (e.g. M05 or bot:M01 / agent-chief-orchestrator for bot presets whose codes overlap Skill/MCP codes), or id.',
     inputSchema: {
       type: 'object',
       properties: {
-        ref: { type: 'string', description: 'Item code (e.g. P01), slug, or id.' },
+        ref: { type: 'string', description: 'Item code (e.g. M05 or bot:M01), slug, or id.' },
       },
       required: ['ref'],
       additionalProperties: false,
@@ -168,7 +168,7 @@ const TOOLS = [
   },
   {
     name: 'get_catalog_stats',
-    description: 'Return total count, per-category counts, and available tags in the EchoNote library.',
+    description: 'Return total seed/catalog count, per-category counts (tool seed entries may be 0; 23 local interactive tools are available separately on the website), and available tags.',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
 ];
@@ -229,7 +229,7 @@ async function handleRpc(msg: JsonRpcReq, env: Env): Promise<Record<string, unkn
       const summary = list.map((it) => ({
         code: it.code, slug: it.slug, type: it.type, title: it.title,
         title_en: it.title_en, summary: it.summary, tags: it.tags, featured: Boolean(it.featured),
-        ...(it.url && it.type === 'skill' && !['S01', 'S02', 'S03', 'S04'].includes(String(it.code || '')) ? { origin_url: it.url, third_party: true } : {}),
+        ...(it.url && it.type === 'skill' ? { origin_url: it.url, third_party: true } : {}),
       }));
       return ok({ content: [{ type: 'text', text: JSON.stringify({ source, count: summary.length, items: summary }, null, 2) }] });
     }

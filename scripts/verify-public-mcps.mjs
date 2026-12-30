@@ -4,23 +4,27 @@
  */
 import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
-import { SEED_ITEMS, normalizeItem } from '../src/data/seed-items.ts';
-import { PUBLIC_MCP_CATALOG } from '../src/data/public-mcps.ts';
-import { onRequestPost as mcpRpc } from '../functions/mcp.ts';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { importTs } from './_ts-loader.mjs';
+const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const { SEED_ITEMS, normalizeItem } = await importTs(path.join(rootDir, 'src/data/seed-items.ts'));
+const { PUBLIC_MCP_CATALOG } = await importTs(path.join(rootDir, 'src/data/public-mcps.ts'));
+const { onRequestPost: mcpRpc } = await importTs(path.join(rootDir, 'functions/mcp.ts'));
 
 const fail = (msg) => { console.error('❌ ' + msg); process.exitCode = 1; };
 const ok = (msg) => console.log('✅ ' + msg);
 
-// 1. 目录完整性 & M01–M04 保留
+// 1. 目录完整性（M05–M73，共 69 条；旧 M01–M04 已移除）
 const mcpSeeds = SEED_ITEMS.filter((i) => i.type === 'mcp').map((it, i) => normalizeItem(it, i));
-if (mcpSeeds.length !== PUBLIC_MCP_CATALOG.length + 4) fail(`MCP 种子总数异常: ${mcpSeeds.length}`);
-else ok(`SEED_ITEMS 中 MCP 总数 = ${mcpSeeds.length}（4 条保留 + ${PUBLIC_MCP_CATALOG.length} 条官方目录）`);
+if (mcpSeeds.length !== PUBLIC_MCP_CATALOG.length) fail(`MCP 种子总数异常: ${mcpSeeds.length}`);
+else ok(`SEED_ITEMS 中 MCP 总数 = ${mcpSeeds.length}（全部为 M05–M73 官方 / Reference 目录）`);
 
 const legacySlugs = ['mcp-filesystem-safe-dir', 'mcp-fetch-and-memory', 'mcp-git-repo-inspector', 'mcp-sequential-thinking'];
 for (const s of legacySlugs) {
-  if (!mcpSeeds.some((m) => m.slug === s)) fail(`旧条目丢失: ${s}`);
+  if (mcpSeeds.some((m) => m.slug === s)) fail(`旧条目仍在 seed 中: ${s}`);
 }
-ok('M01–M04 四个原有条目完整保留');
+ok('旧 M01–M04 四个示例条目已从目录移除');
 
 const slugs = new Set(), codes = new Set();
 for (const m of mcpSeeds) {
@@ -38,7 +42,7 @@ for (const m of mcpSeeds) {
     if (cfg.url && !/^https:\/\//.test(cfg.url)) fail(`非 HTTPS 端点: ${m.slug} ${cfg.url}`);
   }
 }
-ok('全部 73 个 MCP slug/code 唯一，JSON 配置均为合法 mcpServers 结构且远程端点强制 HTTPS');
+ok('全部 69 个 MCP slug/code 唯一，JSON 配置均为合法 mcpServers 结构且远程端点强制 HTTPS');
 
 for (const e of PUBLIC_MCP_CATALOG) {
   if (e.verified !== '2026-12-30') fail(`验证日期不一致: ${e.slug}`);
@@ -46,7 +50,7 @@ for (const e of PUBLIC_MCP_CATALOG) {
   if (!e.security || !e.security_en || !e.auth || !e.auth_en || !e.summary_en) fail(`缺少中英字段: ${e.slug}`);
   if (!['Official', 'MCP Reference'].includes(e.maintainer)) fail(`非法维护方分级: ${e.slug}`);
 }
-ok('69 条新增数据均具备中/EN 简介、维护方分级、认证方式、安全提醒与 2026-12-30 验证标记');
+ok('69 条目录数据均具备中/EN 简介、维护方分级、认证方式、安全提醒与 2026-12-30 验证标记');
 
 // 2. 敏感信息正则审计（真实 Token 格式 + JSON 内凭证占位符检查）
 const PLACEHOLDER_PATTERNS = [/YOUR_[A-Z0-9_]+/g, /\/Users\/YOUR_USERNAME/g, /\/path\/to\//g, /PATH_TO_[A-Z0-9_]+/g];
@@ -59,7 +63,7 @@ const secretRegexes = [
 ];
 const filesToAudit = ['src/data/public-mcps.ts', 'scripts/d1/seed-public-mcps.sql'];
 for (const f of filesToAudit) {
-  const text = readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+  const text = readFileSync(path.join(rootDir, f), 'utf8');
   for (const { name, re } of secretRegexes) {
     if (re.test(text)) fail(`敏感信息命中 (${name}) in ${f}`);
   }
@@ -82,19 +86,19 @@ ok('敏感信息审计通过：0 真实 Token/Key，JSON 配置中所有凭证�
 
 // 3. 内存 SQLite 幂等 SQL 测试
 const db = new DatabaseSync(':memory:');
-const schema = readFileSync(new URL('../migrations/0001_init.sql', import.meta.url), 'utf8');
+const schema = readFileSync(path.join(rootDir, 'migrations/0001_init.sql'), 'utf8');
 db.exec(schema);
-db.exec(`INSERT INTO items (slug, type, title, summary, content, status, author_login) VALUES ('mcp-filesystem-safe-dir', 'mcp', '保留原有 M01', '原有摘要', '{}', 'approved', 'echohaoran');`);
-const sql = readFileSync(new URL('../scripts/d1/seed-public-mcps.sql', import.meta.url), 'utf8');
+db.exec(`INSERT INTO items (slug, type, title, summary, content, status, author_login) VALUES ('community-mcp-keep', 'mcp', '用户社区投稿', '社区摘要', '{"mcpServers":{"c":{"url":"https://example.com/mcp"}}}', 'approved', 'someone');`);
+const sql = readFileSync(path.join(rootDir, 'scripts/d1/seed-public-mcps.sql'), 'utf8');
 db.exec(sql);
 db.exec(sql); // 第二次执行验证幂等
 const totalAfter2 = db.prepare("SELECT COUNT(*) AS c FROM items WHERE type = 'mcp'").get().c;
 const distinctSlugs = db.prepare("SELECT COUNT(DISTINCT slug) AS c FROM items WHERE type = 'mcp'").get().c;
-const legacyPreserved = db.prepare("SELECT title FROM items WHERE slug = 'mcp-filesystem-safe-dir'").get().title;
+const legacyPreserved = db.prepare("SELECT title FROM items WHERE slug = 'community-mcp-keep'").get().title;
 if (totalAfter2 !== PUBLIC_MCP_CATALOG.length + 1 || distinctSlugs !== totalAfter2) {
   fail(`D1 SQL 幂等失败: count=${totalAfter2}, distinct=${distinctSlugs}`);
 } else {
-  ok(`D1 幂等 SQL 在内存 SQLite 连续执行两次通过：${totalAfter2} 行无重复，原 M01 行（slug=mcp-filesystem-safe-dir）保持未改动`);
+  ok(`D1 幂等 SQL 在内存 SQLite 连续执行两次通过：${totalAfter2} 行无重复，社区投稿行（slug=community-mcp-keep）保持未改动`);
 }
 db.close();
 

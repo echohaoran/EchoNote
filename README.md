@@ -10,7 +10,7 @@
 
 ```
 src/
-  data/seed-items.ts        10 条精选种子数据（覆盖 4 类）
+  data/seed-items.ts        1,040 条内置目录（bot 112 / skill 859 / mcp 69；tool 与 prompt 种子为 0，另有 23 个本地交互工具页）
   layouts/BaseLayout.astro  跨站统一导航 + 登录状态 + 黑底页脚 + 设计 Tokens
   pages/index.astro         广场首页（筛选、搜索、一键复制、详情弹层）
   pages/submit.astro        投稿页（GitHub 登录引导 + 表单 + 我的投稿）
@@ -31,7 +31,7 @@ migrations/0001_init.sql    users 与 items 建表 SQL
 ## 数据库表摘要
 
 - `users`：`id`, `github_id` (UNIQUE), `login`, `name`, `avatar_url`, `is_admin`, `created_at`
-- `items`：`id`, `slug` (UNIQUE), `type` (`prompt|tool|mcp|bot`), `title`, `summary`, `content`, `url`, `tags` (JSON 字符串), `author_id`, `author_login`, `status` (`pending|approved|rejected`), `featured`, `created_at`, `updated_at`
+- `items`：`id`, `slug` (UNIQUE), `type` (`prompt|skill|tool|mcp|bot`), `title`, `summary`, `content`, `url`, `tags` (JSON 字符串), `author_id`, `author_login`, `status` (`pending|approved|rejected`), `featured`, `created_at`, `updated_at`
 
 ## 本地开发
 

@@ -1,5 +1,5 @@
 import { EXTERNAL_SKILLS } from './skills-external-data';
-import { SEED_ITEMS, normalizeItem, type PlazaItem } from './seed-items';
+import type { PlazaItem } from './seed-items';
 
 export type SkillSourceFilter = 'all' | 'original' | 'skills.sh' | 'clawhub';
 
@@ -12,7 +12,6 @@ export interface SkillSourceMeta {
 
 export const SKILL_SOURCE_META: SkillSourceMeta[] = [
   { key: 'all', labelZh: '全部来源', labelEn: 'All Sources', shortLabel: 'ALL' },
-  { key: 'original', labelZh: '原创 / EchoNote', labelEn: 'Original / EchoNote', shortLabel: 'ORIGINAL' },
   { key: 'skills.sh', labelZh: 'skills.sh', labelEn: 'skills.sh', shortLabel: 'skills.sh' },
   { key: 'clawhub', labelZh: 'ClawHub', labelEn: 'ClawHub', shortLabel: 'ClawHub' },
 ];
@@ -70,21 +69,6 @@ function compactCount(n: number): string {
 }
 
 export function buildSkillCatalog(): SkillEntry[] {
-  const originals: SkillEntry[] = SEED_ITEMS.filter((it) => it.type === 'skill' && ['S01', 'S02', 'S03', 'S04'].includes(String(it.code || ''))).map((it, idx) => {
-    const norm = normalizeItem(it, idx);
-    return {
-      ...norm,
-      code: it.code || `S0${idx + 1}`,
-      origin: 'original',
-      originLabel: 'EchoNote 原创',
-      originAuthor: it.author_login || 'echohaoran',
-      originUrl: '',
-      installCmd: norm.content,
-      categoryKeys: [],
-      content: norm.content,
-    };
-  });
-
   let ssIdx = 0;
   let chIdx = 0;
   const external: SkillEntry[] = EXTERNAL_SKILLS.map((rec, idx) => {
@@ -159,7 +143,7 @@ export function buildSkillCatalog(): SkillEntry[] {
     };
   });
 
-  return [...originals, ...external];
+  return external;
 }
 
 export const SKILL_CATALOG: SkillEntry[] = buildSkillCatalog();

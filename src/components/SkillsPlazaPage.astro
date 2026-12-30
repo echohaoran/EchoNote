@@ -9,7 +9,7 @@ const originalCount = SKILL_CATALOG.filter((s) => s.origin === 'original').lengt
 const ssCount = SKILL_CATALOG.filter((s) => s.origin === 'skills.sh').length;
 const chCount = SKILL_CATALOG.filter((s) => s.origin === 'clawhub').length;
 const externalCount = ssCount + chCount;
-const pageDesc = `Skill 技能包目录：收录 EchoNote 原创 ${originalCount} 个与来自 skills.sh、ClawHub 的 ${externalCount} 个社区技能公开索引（仅元数据，附来源与风险提示）。`;
+const pageDesc = `Skill 技能包目录：收录来自 skills.sh、ClawHub 的 ${externalCount} 个社区技能公开索引（仅元数据，附来源与风险提示）。`;
 
 // Cap JSON-LD item list to first 40 to keep HTML size reasonable
 const schemaItems = SKILL_CATALOG.slice(0, 40);
@@ -233,7 +233,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
       const COPY = {
         zh: {
           heroTitle: 'Skill 技能包',
-          heroDesc: `收录 EchoNote 原创 ${COUNTS.originalCount} 个，以及来自 skills.sh（${COUNTS.ssCount} 个）与 ClawHub（${COUNTS.chCount} 个）的第三方技能公开索引。仅搬运公开元数据与安装命令，每条均标明原始出处。`,
+          heroDesc: `收录来自 skills.sh（${COUNTS.ssCount} 个）与 ClawHub（${COUNTS.chCount} 个）的第三方技能公开索引，共 ${COUNTS.ssCount + COUNTS.chCount} 个。仅搬运公开元数据与安装命令，每条均标明原始出处。`,
           riskTitle: '⚠ 第三方社区技能安全与版权风险声明',
           riskText: '本页收录了来自 skills.sh 与 ClawHub 的第三方社区技能，仅作公开索引与学习参考。EchoNote 不对其安全性、合法性或稳定性背书；使用或安装前请务必自行审查源码、权限、外部依赖与联网行为，谨防提示词注入或供应链风险，切勿在未审阅情况下赋予高危权限或传入密钥。',
           riskMeta: '版权归属原技能作者与仓库 · 本页仅索引标题/简介/安装命令与原站链接，完整 SKILL.md 以原站为准',
@@ -281,7 +281,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         },
         en: {
           heroTitle: 'Skills Directory',
-          heroDesc: `${COUNTS.originalCount} original EchoNote skills plus ${COUNTS.ssCount} indexed from skills.sh and ${COUNTS.chCount} from ClawHub. Public index metadata and install commands only — every third-party entry links to its original author and URL.`,
+          heroDesc: `${COUNTS.ssCount + COUNTS.chCount} community skills indexed from skills.sh (${COUNTS.ssCount}) and ClawHub (${COUNTS.chCount}). Public index metadata and install commands only — every entry links to its original author and URL.`,
           riskTitle: '⚠ Third-Party Community Skill Risk Notice',
           riskText: 'This page indexes third-party community skills from skills.sh and ClawHub for reference only. EchoNote does not endorse their security, legality, or stability. Review source code, permissions, external dependencies, and network behavior before use. Beware of prompt injection and supply-chain risks: never grant high-risk permissions or pass secrets without careful review.',
           riskMeta: 'Copyright belongs to original authors & repos · Only public metadata and install commands are indexed here.',
@@ -330,8 +330,8 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
       };
 
       function sourceLabel(src: SkillSourceFilter, en: boolean): string {
-        const metaItem = SKILL_SOURCE_META.find((s) => s.key === src)!;
-        return en ? metaItem.labelEn : metaItem.labelZh;
+        const metaItem = SKILL_SOURCE_META.find((s) => s.key === src);
+        return metaItem ? (en ? metaItem.labelEn : metaItem.labelZh) : src;
       }
 
       function renderBannerAndStatic() {
@@ -373,6 +373,10 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
         const box = $('sk-source-row');
         box.replaceChildren();
         for (const s of SKILL_SOURCE_META) {
+          if (s.key !== 'all' && s.key !== source) {
+            const c = s.key === 'skills.sh' ? COUNTS.ssCount : s.key === 'clawhub' ? COUNTS.chCount : COUNTS.originalCount;
+            if (c === 0) continue;
+          }
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `sk-source-pill${source === s.key ? ' active' : ''}`;

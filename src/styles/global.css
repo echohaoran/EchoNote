@@ -385,6 +385,7 @@ button { font-family: inherit; }
 .copy-pill.copied { background: #16a34a !important; animation: pulseGreen .45s ease; }
 @keyframes pulseGreen { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
 
+[hidden] { display: none !important; }
 .empty-state { text-align: center; color: var(--muted); padding: 56px 20px; border: 2px dashed #e2e8f0; border-radius: 22px; background: #fff; }
 
 /* ─── 右侧滑出详情抽屉 ─── */
@@ -2087,3 +2088,9 @@ html[data-theme="light"] .mcp-tab-copy:hover { background: #0c0c0e; color: #fff;
   .mcp-tab { padding: 9px 10px; }
   .mcp-tab-copy { margin: 6px 0 6px auto; }
 }
+
+.cat-zero-state { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px; }
+.cat-zero-emoji { margin: 0; font-size: 32px; }
+.cat-zero-state h2 { margin: 0; font-size: 22px; }
+.cat-zero-state p { margin: 0; max-width: 640px; line-height: 1.7; }
+.cat-zero-state a { margin-top: 8px; }
