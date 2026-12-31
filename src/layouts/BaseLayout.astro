@@ -156,7 +156,7 @@ const navItems = [
     </footer>
 
     <script>
-      import { initI18nControls, getLang } from '../scripts/i18n';
+      import { initI18nControls, applyStaticTranslations, getLang } from '../scripts/i18n';
       import { initDetailDrawer } from '../scripts/plaza-shared';
 
       initI18nControls();
@@ -256,6 +256,7 @@ const navItems = [
         window.scrollTo(0, 0);
       });
       document.addEventListener('astro:page-load', () => {
+        applyStaticTranslations();
         syncNavActive();
         syncThemeButton();
         renderAuth();

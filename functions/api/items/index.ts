@@ -5,6 +5,46 @@ import { SEED_ITEMS, normalizeItem } from '../../../src/data/seed-items';
 import { SKILL_CATALOG } from '../../../src/data/skills-catalog';
 
 const VALID_TYPES = new Set(['prompt', 'skill', 'tool', 'mcp', 'bot']);
+const PROMPT_KINDS = new Set(['image', 'video', '3d']);
+const ITEM_SELECT_BASE = 'SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at';
+const ITEM_SELECT_ICON = 'SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at, icon_seed';
+const ITEM_SELECT_FULL = ITEM_SELECT_ICON + ', kind, prompt_en, media_url, poster_url, model, aspect, prompt_meta';
+
+function isValidMediaRef(raw: string, allowLocal = true): boolean {
+  if (!raw || raw.length > 1000) return false;
+  if (allowLocal && /^\/prompts-media\/[a-zA-Z0-9._/-]+$/.test(raw) && !raw.includes('..')) return true;
+  try {
+    const u = new URL(raw);
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+function cleanShortText(value: unknown, maxLen: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, maxLen) : '';
+}
+
+function cleanStringList(value: unknown, maxItems: number, maxItemLen: number): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((v): v is string => typeof v === 'string').map((s) => s.trim()).filter(Boolean).slice(0, maxItems).map((s) => s.slice(0, maxItemLen));
+}
+
+export function sanitizePromptMeta(raw: unknown): Record<string, unknown> {
+  const src = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return {
+    title_en: cleanShortText(src.title_en, 200),
+    summary_en: cleanShortText(src.summary_en, 500),
+    params: cleanStringList(src.params, 8, 80),
+    tagsEn: cleanStringList(src.tagsEn, 6, 20),
+    tipsZh: cleanShortText(src.tipsZh, 1000),
+    tipsEn: cleanShortText(src.tipsEn, 1000),
+    scenario: cleanShortText(src.scenario, 120),
+    scenario_en: cleanShortText(src.scenario_en, 120),
+    videoDuration: cleanShortText(src.videoDuration, 20),
+    group: cleanShortText(src.group, 50),
+  };
+}
 
 function filterSeed(type: string | null, q: string | null) {
   const query = (q || '').trim().toLowerCase();
@@ -27,25 +67,28 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 
   if (env.DB) {
     try {
-      let sql = `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
-                 FROM items WHERE status = 'approved'`;
+      let whereExtra = '';
       const binds: (string | number)[] = [];
-      if (type && type !== 'all' && VALID_TYPES.has(type)) {
-        sql += ' AND type = ?';
-        binds.push(type);
+      if (typeFilter) {
+        whereExtra += ' AND type = ?';
+        binds.push(typeFilter);
       }
       if (q && q.trim()) {
-        sql += ' AND (title LIKE ? OR summary LIKE ? OR tags LIKE ?)';
+        whereExtra += ' AND (title LIKE ? OR summary LIKE ? OR tags LIKE ?)';
         const like = `%${q.trim().slice(0, 50)}%`;
         binds.push(like, like, like);
       }
-      sql += ' ORDER BY featured DESC, id DESC LIMIT 2000';
+      const suffix = ' FROM items WHERE status = \'approved\'' + whereExtra + ' ORDER BY featured DESC, id DESC LIMIT 2000';
+      const runQuery = (selectSql: string) => env.DB!.prepare(selectSql + suffix).bind(...binds).all();
       let queryResult;
       try {
-        const withIconSql = sql.replace('SELECT id,', 'SELECT id, icon_seed,');
-        queryResult = await env.DB.prepare(withIconSql).bind(...binds).all();
+        queryResult = await runQuery(ITEM_SELECT_FULL);
       } catch {
-        queryResult = await env.DB.prepare(sql).bind(...binds).all();
+        try {
+          queryResult = await runQuery(ITEM_SELECT_ICON);
+        } catch {
+          queryResult = await runQuery(ITEM_SELECT_BASE);
+        }
       }
       const results = queryResult.results;
       const d1Items: Record<string, unknown>[] = (results || []).map((row: Record<string, unknown>) => ({
@@ -100,10 +143,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   if (summary.length < 4 || summary.length > 200) return json({ error: '简介长度需在 4–200 字之间' }, 400);
   if (content.length < 10 || content.length > 20000) return json({ error: '正文长度需在 10–20000 字之间' }, 400);
   if (urlStr) {
-    try {
-      const u = new URL(urlStr);
-      if (u.protocol !== 'https:' && u.protocol !== 'http:') return json({ error: '链接仅支持 http/https' }, 400);
-    } catch {
+    if (!isValidMediaRef(urlStr, false)) {
       return json({ error: '外部链接格式不正确' }, 400);
     }
   }
@@ -111,9 +151,35 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     try { JSON.parse(content); } catch { return json({ error: 'MCP 正文必须是合法的 JSON' }, 400); }
   }
 
+  const slug = `${type}-${crypto.randomUUID().slice(0, 8)}`;
+
+  if (type === 'prompt') {
+    const kindRaw = String(body.kind || 'image').trim();
+    const kind = PROMPT_KINDS.has(kindRaw) ? kindRaw : 'image';
+    const mediaUrl = String(body.media_url || '').trim();
+    const posterUrl = String(body.poster_url || '').trim();
+    const promptEn = String(body.prompt_en || '').trim();
+    const aspect = cleanShortText(body.aspect, 20);
+    const model = cleanShortText(body.model, 120);
+    if (!mediaUrl || !isValidMediaRef(mediaUrl, true)) {
+      return json({ error: 'Prompt 成果示例媒体地址（media_url）不能为空，且必须为合法的 http/https 链接或同源路径（≤1000 字符）' }, 400);
+    }
+    if (posterUrl && !isValidMediaRef(posterUrl, true)) {
+      return json({ error: '封面图地址（poster_url）格式不正确（需为合法的 http/https 链接或同源路径，≤1000 字符）' }, 400);
+    }
+    if (promptEn.length > 20000) return json({ error: 'English Prompt 最长 20000 字符' }, 400);
+    const promptMetaJson = JSON.stringify(sanitizePromptMeta(body.prompt_meta));
+    const itemUrl = urlStr || mediaUrl;
+    const result = await env.DB.prepare(
+      `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status, icon_seed, kind, prompt_en, media_url, poster_url, model, aspect, prompt_meta)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', ?, ?, ?, ?, ?, ?, ?)
+       RETURNING id, slug, status, kind`,
+    ).bind(slug, type, title, summary, content, itemUrl, JSON.stringify(tags), user.id, user.login, kind, promptEn, mediaUrl, posterUrl, model, aspect, promptMetaJson).first();
+    return json({ item: result }, 201);
+  }
+
   const iconSeedRaw = typeof body.icon_seed === 'string' ? body.icon_seed.trim() : '';
   const iconSeed = /^[a-zA-Z0-9_-]{1,64}$/.test(iconSeedRaw) ? iconSeedRaw : '';
-  const slug = `${type}-${crypto.randomUUID().slice(0, 8)}`;
   let result;
   if (iconSeed) {
     try {

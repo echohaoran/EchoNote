@@ -14,9 +14,9 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
       <p class="pg-hero-sub-en" id="pg-title-en">Visual Prompt Gallery — Image · Video · Three.js 3D</p>
       <p class="pg-hero-desc" id="pg-desc">{description}</p>
       <div class="pg-stats">
-        <span class="pg-stat-chip"><span class="dot"></span><b>4</b> <span data-i18n-text="imgStat">图片预设</span></span>
-        <span class="pg-stat-chip"><span class="dot"></span><b>2</b> <span data-i18n-text="vidStat">短视频预设</span></span>
-        <span class="pg-stat-chip"><span class="dot"></span><b>4</b> <span data-i18n-text="3dStat">可交互 3D 场景</span></span>
+        <span class="pg-stat-chip"><span class="dot"></span><b data-stat-kind="image">4</b> <span data-i18n-text="imgStat">图片预设</span></span>
+        <span class="pg-stat-chip"><span class="dot"></span><b data-stat-kind="video">2</b> <span data-i18n-text="vidStat">短视频预设</span></span>
+        <span class="pg-stat-chip"><span class="dot"></span><b data-stat-kind="3d">4</b> <span data-i18n-text="3dStat">可交互 3D 场景</span></span>
       </div>
       <div class="pg-hero-actions" style="margin-top:18px;display:flex;flex-wrap:wrap;gap:10px;">
         <a class="hg-cta-outline" href="/submit/?type=prompt" data-i18n-text="submitThis">+ 投稿此类</a>
@@ -39,66 +39,16 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
     </div>
     <div class="pg-grid" id="pg-grid"></div>
     <div class="pg-empty" id="pg-empty" hidden>没有找到匹配的预设，换个关键词或清除标签试试？</div>
-
-    <div class="pg-modal" id="pg-modal" hidden role="dialog" aria-modal="true" aria-labelledby="pg-modal-title">
-      <div class="pg-modal-backdrop" id="pg-modal-backdrop"></div>
-      <div class="pg-dialog">
-        <div class="pg-dialog-head">
-          <span class="pg-dialog-code" id="pg-modal-code"></span>
-          <div class="pg-dialog-head-actions">
-            <span class="pg-lang-mini" role="group" aria-label="Modal language"><button type="button" id="pg-modal-lang-zh" data-modal-lang="zh">中</button><button type="button" id="pg-modal-lang-en" data-modal-lang="en">EN</button></span>
-            <button type="button" class="pg-icon-btn" id="pg-modal-prev" aria-label="Previous">←</button>
-            <button type="button" class="pg-icon-btn" id="pg-modal-next" aria-label="Next">→</button>
-            <button type="button" class="pg-icon-btn" id="pg-modal-close" aria-label="Close">✕ <span id="pg-close-label">关闭</span></button>
-          </div>
-        </div>
-        <div class="pg-dialog-body">
-          <div class="pg-stage">
-            <div class="pg-stage-media" id="pg-stage-media"></div>
-            <div class="pg-3d-toolbar" id="pg-3d-toolbar" hidden>
-              <button type="button" class="pg-btn" id="pg-btn-rotate">自动旋转</button>
-              <button type="button" class="pg-btn" id="pg-btn-wire">线框模式</button>
-              <button type="button" class="pg-btn" id="pg-btn-reset">重置视角</button>
-              <button type="button" class="pg-btn" id="pg-btn-shape" hidden>切换拓扑</button>
-            </div>
-            <div class="pg-stage-foot" id="pg-stage-foot"></div>
-          </div>
-          <div class="pg-info">
-            <div>
-              <h2 id="pg-modal-title"></h2>
-              <div class="pg-info-title-en" id="pg-modal-title-en"></div>
-            </div>
-            <p class="pg-info-summary" id="pg-modal-summary"></p>
-            <div class="pg-meta-grid" id="pg-modal-meta"></div>
-            <div class="pg-prompt-block">
-              <div class="pg-prompt-head">
-                <span id="pg-label-prompt-zh">中文提示词</span>
-                <button type="button" class="pg-btn" id="pg-copy-zh">复制中文</button>
-              </div>
-              <pre class="pg-prompt-pre" id="pg-prompt-zh"></pre>
-            </div>
-            <div class="pg-prompt-block">
-              <div class="pg-prompt-head">
-                <span>English Prompt</span>
-                <button type="button" class="pg-btn" id="pg-copy-en">Copy English</button>
-              </div>
-              <pre class="pg-prompt-pre mono-en" id="pg-prompt-en"></pre>
-            </div>
-            <div class="pg-tips" id="pg-tips"></div>
-          </div>
-        </div>
-      </div>
-    </div>
     <script type="application/json" id="pg-data" is:inline set:html={initialJson} />
   </div>
 
   <script>
-    import type { PromptGalleryItem, PromptMediaKind } from '../data/prompt-gallery';
-        import { recordCopy, showToast } from '../scripts/plaza-shared';
-    import { getLang, applyLanguage } from '../scripts/i18n';
-    import type { SceneHandle } from '../scripts/prompt-scenes';
+    import type { PromptGalleryItem } from '../data/prompt-gallery';
+    import { getLang } from '../scripts/i18n';
+    import { mergePromptGalleryItems, type ApiItemRow } from '../lib/prompt-gallery-map';
+    import { buildPromptCardElement, createPromptPreviewModal } from '../scripts/prompt-preview';
 
-    type FilterKind = 'all' | PromptMediaKind;
+    type FilterKind = 'all' | PromptGalleryItem['kind'];
     let cleanupGallery: (() => void) | null = null;
 
     const STR = {
@@ -111,17 +61,6 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         searchPh: '搜索提示词、标签或编号…', allTags: '全部标签',
         showing: (n: number, total: number) => `显示 ${n} / ${total} 个视觉效果预设`,
         empty: '没有找到匹配的预设，换个关键词或清除标签试试？',
-        close: '关闭', copy: '复制', copied: '✓ 已复制',
-        copyZh: '复制中文', copyEn: '复制英文', labelZh: '中文提示词',
-        promptOf: (l: string) => `复制${l} Prompt`, copiedPrompt: (l: string) => `✓ 已复制${l} Prompt`,
-        model: '推荐模型', ratio: '比例 / 画幅', params: '推荐参数',
-        tips: '使用小贴士',
-        viewDetail: '查看详情', copyShort: '复制', playHint: '悬停预览 · 点击打开完整播放器',
-        threeHint: 'WEBGL · 实时程序化场景', threeCta: '点击交互 3D ↗', threeBadge: '3D · INTERACTIVE',
-        dragHint: '左键拖拽旋转 · 滚轮缩放 · 右键平移',
-        autoRotate: '自动旋转', wireframe: '线框模式', reset: '重置视角', shape: '切换几何体',
-        webglFallback: '当前浏览器未开启 WebGL 或 GPU 上下文不可用，已自动降级展示静态预览。你仍可完整复制中英文提示词在本地运行。',
-        directLink: '直达此条目 ↗', legacyOpen: '旧文字提示词直达',
       },
       en: {
         title: 'Visual Prompt Gallery',
@@ -132,74 +71,42 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         searchPh: 'Search prompts, tags or codes…', allTags: 'All tags',
         showing: (n: number, total: number) => `Showing ${n} of ${total} visual presets`,
         empty: 'No presets match your filters. Try another keyword or clear tags.',
-        close: 'Close', copy: 'Copy', copied: '✓ Copied',
-        copyZh: '复制中文', copyEn: 'Copy EN', labelZh: '中文提示词 (Chinese)',
-        promptOf: (l: string) => `Copy ${l} prompt`, copiedPrompt: (l: string) => `✓ Copied ${l} prompt`,
-        model: 'Model', ratio: 'Aspect', params: 'Parameters',
-        tips: 'Pro Tips',
-        viewDetail: 'View details', copyShort: 'Copy', playHint: 'Hover to play · Click for full player',
-        threeHint: 'WEBGL · Procedural 3D scene', threeCta: 'Interact in 3D ↗', threeBadge: '3D · INTERACTIVE',
-        dragHint: 'Drag to rotate · Scroll to zoom · Right-click to pan',
-        autoRotate: 'Auto-rotate', wireframe: 'Wireframe', reset: 'Reset view', shape: 'Switch shape',
-        webglFallback: 'WebGL is unavailable in this browser or GPU context was lost. Showing a static fallback preview — you can still copy and run the prompts locally.',
-        directLink: 'Direct link ↗', legacyOpen: 'Open legacy text prompt',
       },
     };
 
     function initPromptGallery() {
       const root = document.getElementById('pg-root');
-      if (root && (root as HTMLElement).dataset.pgBound === '1' && document.getElementById('pg-grid')?.childElementCount) return;
-      if (cleanupGallery) { cleanupGallery(); cleanupGallery = null; }
+      if (root && (root as HTMLElement).dataset.pgBound === '1') return;
+      if (!root) return;
+      root.setAttribute('data-pg-bound', '1');
       const dataEl = document.getElementById('pg-data');
-      if (!root || !dataEl) return;
+      if (!dataEl) return;
 
-      let allItems: PromptGalleryItem[] = [];
-      try { allItems = JSON.parse(dataEl.textContent || '[]'); } catch { return; }
+      let staticItems: PromptGalleryItem[] = [];
+      try { staticItems = JSON.parse(dataEl.textContent || '[]'); } catch { return; }
+      let allItems: PromptGalleryItem[] = [...staticItems];
       const ac = new AbortController();
-      const sceneModulesPromise = { current: null as null | Promise<typeof import('../scripts/prompt-scenes')> };
+      const modal = createPromptPreviewModal();
 
       let activeKind: FilterKind = 'all';
       let query = '';
       let activeTag = '';
-      let currentItem: PromptGalleryItem | null = null;
-      let currentList: PromptGalleryItem[] = allItems;
-      let sceneHandle: SceneHandle | null = null;
-      let sceneLoadingToken = 0;
-      let autoRotateOn = true;
-      let wireOn = false;
-      const playingVideos = new Set<HTMLVideoElement>();
-
       const tStr = () => STR[getLang()];
       const isEn = () => getLang() === 'en';
       const tagsOf = (it: PromptGalleryItem) => (isEn() ? it.tagsEn : it.tags);
 
-      async function copyText(text: string) {
-        try { await navigator.clipboard.writeText(text); }
-        catch {
-          const ta = document.createElement('textarea');
-          ta.value = text;
-          ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-        }
-      }
-
-      function flashBtn(btn: HTMLElement, labelDone: string, labelBack: string) {
-        btn.textContent = labelDone;
-        btn.classList.add('copied');
-        window.setTimeout(() => { btn.textContent = labelBack; btn.classList.remove('copied'); }, 1500);
-      }
-
-      function disposeScene() {
-        sceneLoadingToken++;
-        if (sceneHandle) { sceneHandle.dispose(); sceneHandle = null; }
-      }
-
-      function stopVideos(except?: HTMLVideoElement) {
-        document.querySelectorAll<HTMLVideoElement>('#pg-grid video').forEach((v) => {
-          if (v !== except) {
-            v.pause();
-            v.closest('.pg-media')?.classList.remove('is-playing');
+      function filteredItems(): PromptGalleryItem[] {
+        const q = query.toLowerCase();
+        return allItems.filter((it) => {
+          if (activeKind !== 'all' && it.kind !== activeKind) return false;
+          if (activeTag) {
+            const keys = [...it.tags, ...it.tagsEn];
+            const matched = it.tags.some((tg, idx) => activeTag === tg || activeTag === it.tagsEn[idx]) || keys.includes(activeTag);
+            if (!matched) return false;
           }
+          if (!q) return true;
+          const hay = `${it.code} ${it.title} ${it.title_en} ${it.summary} ${it.summary_en} ${it.tags.join(' ')} ${it.tagsEn.join(' ')} ${it.promptZh} ${it.promptEn}`.toLowerCase();
+          return hay.includes(q);
         });
       }
 
@@ -209,8 +116,10 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         box.replaceChildren();
         (['all', 'image', 'video', '3d'] as FilterKind[]).forEach((kind) => {
           const b = document.createElement('button');
-          b.type = 'button'; b.className = `pg-tab${activeKind === kind ? ' active' : ''}`;
-          b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', activeKind === kind ? 'true' : 'false');
+          b.type = 'button';
+          b.className = `pg-tab${activeKind === kind ? ' active' : ''}`;
+          b.setAttribute('role', 'tab');
+          b.setAttribute('aria-selected', activeKind === kind ? 'true' : 'false');
           b.dataset.filterKind = kind;
           const labelSpan = document.createElement('span');
           labelSpan.textContent = s.tabs[kind];
@@ -223,6 +132,13 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
             renderTabs(); renderTags(); renderGrid();
           }, { signal: ac.signal });
           box.appendChild(b);
+        });
+      }
+
+      function renderStats() {
+        document.querySelectorAll<HTMLElement>('[data-stat-kind]').forEach((el) => {
+          const k = el.dataset.statKind as FilterKind;
+          el.textContent = String(allItems.filter((i) => i.kind === k).length);
         });
       }
 
@@ -244,7 +160,8 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         }
         const mk = (label: string, key: string) => {
           const b = document.createElement('button');
-          b.type = 'button'; b.className = `pg-tag-btn${activeTag === key ? ' active' : ''}`;
+          b.type = 'button';
+          b.className = `pg-tag-btn${activeTag === key ? ' active' : ''}`;
           b.textContent = label;
           b.addEventListener('click', () => {
             activeTag = activeTag === key ? '' : key;
@@ -256,439 +173,85 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
         tagLabels.forEach((t) => mk(t.label, t.key));
       }
 
-      function filteredItems(): PromptGalleryItem[] {
-        const q = query.toLowerCase();
-        return allItems.filter((it) => {
-          if (activeKind !== 'all' && it.kind !== activeKind) return false;
-          if (activeTag) {
-            const keys = [...it.tags, ...it.tagsEn];
-            const matched = it.tags.some((tg, idx) => activeTag === tg || activeTag === it.tagsEn[idx]) || keys.includes(activeTag);
-            if (!matched) return false;
-          }
-          if (!q) return true;
-          const hay = `${it.code} ${it.title} ${it.title_en} ${it.summary} ${it.summary_en} ${it.tags.join(' ')} ${it.tagsEn.join(' ')} ${it.promptZh} ${it.promptEn}`.toLowerCase();
-          return hay.includes(q);
-        });
-      }
-
-      function createMediaBox(it: PromptGalleryItem, interactive: boolean): HTMLElement {
-        const box = document.createElement('div');
-        box.className = 'pg-media';
-        if (!interactive) box.dataset.cardMedia = it.code;
-
-        const badges = document.createElement('div');
-        badges.className = 'pg-media-badges';
-        const left = document.createElement('span');
-        const right = document.createElement('span');
-        right.className = 'pg-badge';
-        right.textContent = it.code;
-
-        if (it.kind === 'image') {
-          left.className = 'pg-badge accent'; left.textContent = 'IMAGE';
-          const img = document.createElement('img');
-          img.src = it.media; img.alt = isEn() ? it.title_en : it.title;
-          img.loading = 'lazy'; img.className = 'pg-cover';
-          box.appendChild(img);
-        } else if (it.kind === 'video') {
-          left.className = 'pg-badge accent'; left.textContent = `VIDEO · ${it.videoDuration || '5s'}`;
-          const img = document.createElement('img');
-          img.src = it.poster || ''; img.alt = isEn() ? it.title_en : it.title;
-          img.loading = 'lazy'; img.className = 'pg-cover';
-          const vid = document.createElement('video');
-          vid.src = it.media; vid.poster = it.poster || '';
-          vid.muted = true; vid.loop = true; vid.playsInline = true;
-          vid.preload = interactive ? 'auto' : 'none';
-          vid.setAttribute('muted', '');
-          box.append(img, vid);
-          if (!interactive) {
-            box.addEventListener('mouseenter', () => {
-              stopVideos(vid);
-              vid.play().then(() => {
-                box.classList.add('is-playing');
-                playingVideos.add(vid);
-              }).catch(() => {});
-            });
-            box.addEventListener('mouseleave', () => {
-              vid.pause(); box.classList.remove('is-playing');
-            });
-          }
-        } else {
-          left.className = 'pg-badge accent'; left.textContent = tStr().threeBadge;
-          const img = document.createElement('img');
-          img.src = it.media; img.alt = isEn() ? it.title_en : it.title;
-          img.loading = 'lazy'; img.className = 'pg-cover';
-          box.appendChild(img);
-        }
-        badges.append(left, right);
-        box.appendChild(badges);
-
-        const shade = document.createElement('div');
-        shade.className = 'pg-media-shade';
-        box.appendChild(shade);
-
-        const hint = document.createElement('div');
-        hint.className = 'pg-card-caption-hint';
-        hint.textContent = it.kind === 'video' ? tStr().playHint : (it.kind === '3d' ? tStr().threeHint : (isEn() ? 'Click to inspect original ratio' : '点击放大查看原比例'));
-        box.appendChild(hint);
-
-        if (it.kind === '3d') {
-          const cta = document.createElement('div');
-          cta.className = 'pg-3d-cta'; cta.textContent = tStr().threeCta;
-          box.appendChild(cta);
-        }
-        return box;
-      }
-
       function renderGrid() {
-        stopVideos();
-        const list = filteredItems();
-        currentList = list;
         const grid = document.getElementById('pg-grid')!;
-        const s = tStr();
+        const list = filteredItems();
         grid.replaceChildren();
-        (document.getElementById('pg-empty') as HTMLElement).hidden = list.length > 0;
-        (document.getElementById('pg-empty') as HTMLElement).textContent = s.empty;
-        document.getElementById('pg-showing')!.textContent = s.showing(list.length, allItems.length);
-
-        list.forEach((it) => {
-          const card = document.createElement('article');
-          card.className = 'pg-card';
-          card.dataset.code = it.code;
-          card.dataset.kind = it.kind;
-
-          const mediaBtn = createMediaBox(it, false) as HTMLDivElement;
-          mediaBtn.setAttribute('role', 'button');
-          mediaBtn.tabIndex = 0;
-          mediaBtn.setAttribute('aria-label', `${s.viewDetail}: ${isEn() ? it.title_en : it.title}`);
-          mediaBtn.addEventListener('click', () => openModal(it, list));
-          mediaBtn.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openModal(it, list); }
-          });
-
-          const body = document.createElement('div');
-          body.className = 'pg-card-body';
-          const codeRow = document.createElement('div');
-          codeRow.className = 'pg-code-row';
-          codeRow.innerHTML = `<span class="pg-code"></span><span></span>`;
-          (codeRow.children[0] as HTMLElement).textContent = it.code;
-          (codeRow.children[1] as HTMLElement).textContent = isEn() ? it.aspect : it.aspect;
-
-          const h3 = document.createElement('h3');
-          h3.className = 'pg-card-title';
-          h3.textContent = isEn() ? it.title_en : it.title;
-          h3.addEventListener('click', () => openModal(it, list));
-
-          const enSub = document.createElement('div');
-          enSub.className = 'pg-card-title-en';
-          enSub.textContent = isEn() ? it.title : it.title_en;
-          const titleWrap = document.createElement('div');
-          titleWrap.append(h3, enSub);
-
-          const p = document.createElement('p');
-          p.className = 'pg-card-summary'; p.textContent = isEn() ? it.summary_en : it.summary;
-
-          const tagBox = document.createElement('div');
-          tagBox.className = 'pg-card-tags';
-          tagsOf(it).forEach((tag, idx) => {
-            const chip = document.createElement('button');
-            chip.type = 'button'; chip.className = 'pg-card-tag';
-            chip.style.cursor = 'pointer'; chip.style.background = 'transparent'; chip.style.fontFamily = 'inherit';
-            chip.textContent = `#${tag}`;
-            chip.addEventListener('click', () => {
-              const original = it.tags[idx];
-              activeTag = tag;
-              activeKind = activeKind === 'all' ? 'all' : activeKind;
-              if (!it.tags.includes(activeTag) && !it.tagsEn.includes(activeTag)) activeTag = original;
-              renderTags(); renderGrid();
-            });
-            tagBox.appendChild(chip);
-          });
-
-          body.append(codeRow, titleWrap, p, tagBox);
-
-          const foot = document.createElement('div');
-          foot.className = 'pg-card-foot';
-          const modelEl = document.createElement('span');
-          modelEl.className = 'pg-foot-model'; modelEl.textContent = it.model;
-          const actions = document.createElement('div');
-          actions.style.display = 'flex'; actions.style.gap = '8px';
-          const copyBtn = document.createElement('button');
-          copyBtn.type = 'button'; copyBtn.className = 'pg-btn';
-          copyBtn.dataset.copyLang = 'primary';
-          copyBtn.textContent = s.copyShort;
-          copyBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            const useEn = isEn();
-            await copyText(useEn ? it.promptEn : it.promptZh);
-            recordCopy({ slug: it.slug } as Parameters<typeof recordCopy>[0]);
-            flashBtn(copyBtn, s.copied, s.copyShort);
-            showToast(s.copied);
-          });
-          const detailBtn = document.createElement('button');
-          detailBtn.type = 'button'; detailBtn.className = 'pg-btn primary';
-          detailBtn.textContent = s.viewDetail;
-          detailBtn.addEventListener('click', () => openModal(it, list));
-          actions.append(copyBtn, detailBtn);
-          foot.append(modelEl, actions);
-          card.append(mediaBtn, body, foot);
-          grid.appendChild(card);
-        });
-      }
-
-      async function mountSceneFor(it: PromptGalleryItem, stageMedia: HTMLElement, fallback: HTMLElement) {
-        disposeScene();
-        if (!it.sceneKey) return;
-        const token = ++sceneLoadingToken;
-        try {
-          if (!sceneModulesPromise.current) sceneModulesPromise.current = import('../scripts/prompt-scenes');
-          const mod = await sceneModulesPromise.current;
-          if (token !== sceneLoadingToken || currentItem?.id !== it.id) return;
-          let box = stageMedia.querySelector<HTMLElement>('.pg-canvas-box');
-          if (!box) {
-            box = document.createElement('div');
-            box.className = 'pg-canvas-box';
-            box.dataset.sceneBox = it.sceneKey;
-            stageMedia.appendChild(box);
-          }
-          sceneHandle = mod.createPromptScene(box, it.sceneKey, document.documentElement.dataset.theme || 'dark');
-          if (!sceneHandle) {
-            fallback.hidden = false;
-            (document.getElementById('pg-3d-toolbar') as HTMLElement).hidden = true;
-            return;
-          }
-          sceneHandle.setAutoRotate(autoRotateOn);
-          sceneHandle.setWireframe(wireOn);
-          const img = stageMedia.querySelector<HTMLImageElement>('img.pg-full-img');
-          if (img) img.style.opacity = '0';
-          (document.getElementById('pg-btn-rotate') as HTMLElement).classList.toggle('active', autoRotateOn);
-        } catch (err) {
-          console.warn('3D scene failed, falling back', err);
-          fallback.hidden = false;
-        }
-      }
-
-      function renderModalContent(it: PromptGalleryItem) {
         const s = tStr();
-        disposeScene();
-        currentItem = it;
-        autoRotateOn = true; wireOn = false;
-        const codeEl = document.getElementById('pg-modal-code')!;
-        codeEl.textContent = `${it.code} // ${it.kind === 'image' ? 'IMAGE PRESET' : it.kind === 'video' ? 'VIDEO PRESET' : 'THREE.JS SCENE'}`;
-        document.getElementById('pg-close-label')!.textContent = s.close;
-        document.getElementById('pg-modal-lang-zh')?.classList.toggle('active', !isEn());
-        document.getElementById('pg-modal-lang-en')?.classList.toggle('active', isEn());
-        document.getElementById('pg-modal-title')!.textContent = isEn() ? it.title_en : it.title;
-        document.getElementById('pg-modal-title-en')!.textContent = isEn() ? it.title : it.title_en;
-        document.getElementById('pg-modal-summary')!.textContent = isEn() ? it.summary_en : it.summary;
-
-        const meta = document.getElementById('pg-modal-meta')!;
-        meta.replaceChildren();
-        const entries: [string, string][] = [
-          [s.model, it.model], [s.ratio, it.aspect], [s.params, it.params.join(' · ')], ['TAGS', tagsOf(it).join(' / ')],
-        ];
-        entries.forEach(([k, v]) => {
-          const box = document.createElement('div'); box.className = 'pg-meta-box';
-          const lab = document.createElement('div'); lab.className = 'pg-meta-label'; lab.textContent = k;
-          const val = document.createElement('div'); val.className = 'pg-meta-val'; val.textContent = v;
-          box.append(lab, val); meta.appendChild(box);
-        });
-
-        document.getElementById('pg-label-prompt-zh')!.textContent = s.labelZh;
-        const copyZhBtn = document.getElementById('pg-copy-zh') as HTMLButtonElement;
-        copyZhBtn.textContent = isEn() ? s.copyZh : s.copyZh;
-        copyZhBtn.classList.remove('copied');
-        const copyEnBtn = document.getElementById('pg-copy-en') as HTMLButtonElement;
-        copyEnBtn.textContent = isEn() ? s.copyEn : s.copyEn;
-        copyEnBtn.classList.remove('copied');
-        document.getElementById('pg-prompt-zh')!.textContent = it.promptZh;
-        document.getElementById('pg-prompt-en')!.textContent = it.promptEn;
-        document.getElementById('pg-tips')!.innerHTML = `<strong></strong><span></span>`;
-        (document.querySelector('#pg-tips strong') as HTMLElement).textContent = `💡 ${s.tips}`;
-        (document.querySelector('#pg-tips span') as HTMLElement).textContent = isEn() ? it.tipsEn : it.tipsZh;
-
-        const stageMedia = document.getElementById('pg-stage-media')!;
-        stageMedia.replaceChildren();
-        const toolbar = document.getElementById('pg-3d-toolbar') as HTMLElement;
-        toolbar.hidden = it.kind !== '3d';
-        (document.getElementById('pg-btn-rotate') as HTMLElement).className = 'pg-btn active';
-        (document.getElementById('pg-btn-wire') as HTMLElement).className = 'pg-btn';
-        const btnText = () => {
-          document.getElementById('pg-btn-rotate')!.textContent = s.autoRotate;
-          document.getElementById('pg-btn-wire')!.textContent = s.wireframe;
-          document.getElementById('pg-btn-reset')!.textContent = s.reset;
-          document.getElementById('pg-btn-shape')!.textContent = s.shape;
-        };
-        btnText();
-        (document.getElementById('pg-btn-shape') as HTMLElement).hidden = it.sceneKey !== 'mobius-knot';
-
-        const foot = document.getElementById('pg-stage-foot')!;
-        foot.replaceChildren();
-        const dragSpan = document.createElement('span');
-        dragSpan.textContent = it.kind === '3d' ? s.dragHint : (it.kind === 'video' ? `${it.model} · ${it.aspect}` : `${it.aspect} · Original ratio preview`);
-        const aLink = document.createElement('a');
-        aLink.href = `?item=${encodeURIComponent(it.slug)}`;
-        aLink.textContent = s.directLink;
-        foot.append(dragSpan, aLink);
-
-        if (it.kind === 'image') {
-          const img = document.createElement('img');
-          img.src = it.media; img.alt = it.title; img.className = 'pg-full-img';
-          stageMedia.appendChild(img);
-        } else if (it.kind === 'video') {
-          const video = document.createElement('video');
-          video.src = it.media; video.poster = it.poster || '';
-          video.className = 'pg-full-video'; video.controls = true; video.loop = true;
-          video.muted = true; video.playsInline = true; video.autoplay = true;
-          video.setAttribute('muted', '');
-          video.addEventListener('canplay', () => { if (video.isConnected && !document.getElementById('pg-modal')?.hidden) video.play().catch(() => {}); }, { once: true });
-          stageMedia.appendChild(video);
-          if (video.readyState >= 3) video.play().catch(() => {});
-        } else {
-          const img = document.createElement('img');
-          img.src = it.media; img.alt = it.title; img.className = 'pg-full-img';
-          img.style.transition = 'opacity .2s';
-          stageMedia.appendChild(img);
-          const fallback = document.createElement('div');
-          fallback.className = 'pg-webgl-fallback'; fallback.hidden = true;
-          const p = document.createElement('p'); p.textContent = s.webglFallback;
-          fallback.appendChild(p);
-          stageMedia.appendChild(fallback);
-          mountSceneFor(it, stageMedia, fallback);
+        document.getElementById('pg-empty')!.hidden = list.length > 0;
+        (document.getElementById('pg-empty')!).textContent = s.empty;
+        document.getElementById('pg-showing')!.textContent = s.showing(list.length, allItems.length);
+        for (const it of list) {
+          grid.appendChild(buildPromptCardElement(it, {
+            onOpen: () => modal.open(it, list),
+            onFilterTag: (tag) => {
+              activeTag = tag;
+              activeKind = 'all';
+              renderTabs(); renderTags(); renderGrid();
+            },
+          }));
         }
       }
 
-      function openModal(it: PromptGalleryItem, list: PromptGalleryItem[]) {
-        currentList = list.length ? list : allItems;
-        renderModalContent(it);
-        const modal = document.getElementById('pg-modal')!;
-        modal.hidden = false;
-        document.body.classList.add('pg-modal-open');
-        const url = new URL(window.location.href);
-        url.searchParams.set('item', it.slug);
-        try { history.replaceState(null, '', url.toString()); } catch {}
-        (document.getElementById('pg-modal-close') as HTMLButtonElement).focus();
-      }
-
-      function closeModal() {
-        disposeScene();
-        document.querySelectorAll<HTMLVideoElement>('#pg-stage-media video').forEach((v) => { v.pause(); });
-        const modal = document.getElementById('pg-modal')!;
-        if (modal.hidden) return;
-        modal.hidden = true;
-        currentItem = null;
-        document.body.classList.remove('pg-modal-open');
-        const url = new URL(window.location.href);
-        if (url.searchParams.get('item')) {
-          url.searchParams.delete('item');
-          try { history.replaceState(null, '', url.toString()); } catch {}
+      function syncUrlItemParam() {
+        const openParam = new URLSearchParams(window.location.search).get('item');
+        if (!openParam) return;
+        const match = allItems.find((it) => it.slug === openParam || it.code.toLowerCase() === openParam.toLowerCase());
+        if (match) {
+          const list = filteredItems();
+          modal.open(match, list.some((x) => x.slug === match.slug) ? list : allItems);
+          try { window.history.replaceState(null, '', window.location.pathname); } catch {}
         }
-      }
-
-      function stepModal(dir: number) {
-        if (!currentItem) return;
-        const list = currentList.length ? currentList : allItems;
-        const idx = list.findIndex((x) => x.id === currentItem!.id);
-        const next = list[(idx + dir + list.length) % list.length];
-        if (next) renderModalContent(next);
       }
 
       const onLangChange = () => {
-        if (!document.getElementById('pg-root')?.isConnected) return;
+        if (!root.isConnected) return;
         const s = tStr();
         document.getElementById('pg-title')!.textContent = s.title;
         document.getElementById('pg-title-en')!.textContent = s.titleEn;
         document.getElementById('pg-desc')!.textContent = s.desc;
-        const chips = document.querySelectorAll<HTMLElement>('[data-i18n-text]');
-        chips.forEach((el) => {
+        document.querySelectorAll<HTMLElement>('[data-i18n-text]').forEach((el) => {
           const k = el.dataset.i18nText as keyof typeof s;
           const val = s[k];
           if (typeof val === 'string') el.textContent = val;
         });
         (document.getElementById('pg-search') as HTMLInputElement).placeholder = s.searchPh;
         renderTabs(); renderTags(); renderGrid();
-        if (currentItem && !document.getElementById('pg-modal')!.hidden) renderModalContent(currentItem);
-      };
-
-      const onThemeChange = () => {
-        const theme = document.documentElement.dataset.theme || 'dark';
-        if (sceneHandle) sceneHandle.setTheme(theme);
-      };
-
-      const onKeyDown = (e: KeyboardEvent) => {
-        if (document.getElementById('pg-modal')?.hidden) return;
-        if (e.key === 'Escape') { e.preventDefault(); closeModal(); }
-        else if (e.key === 'ArrowRight') { stepModal(1); }
-        else if (e.key === 'ArrowLeft') { stepModal(-1); }
       };
 
       document.getElementById('pg-search')!.addEventListener('input', (e) => {
         query = (e.target as HTMLInputElement).value.trim();
         renderGrid();
       }, { signal: ac.signal });
-      document.getElementById('pg-modal-close')!.addEventListener('click', closeModal, { signal: ac.signal });
-      document.getElementById('pg-modal-backdrop')!.addEventListener('click', closeModal, { signal: ac.signal });
-      document.getElementById('pg-modal-prev')!.addEventListener('click', () => stepModal(-1), { signal: ac.signal });
-      document.getElementById('pg-modal-next')!.addEventListener('click', () => stepModal(1), { signal: ac.signal });
-      document.getElementById('pg-btn-rotate')!.addEventListener('click', (e) => {
-        autoRotateOn = !autoRotateOn;
-        sceneHandle?.setAutoRotate(autoRotateOn);
-        (e.currentTarget as HTMLElement).classList.toggle('active', autoRotateOn);
-      }, { signal: ac.signal });
-      document.getElementById('pg-btn-wire')!.addEventListener('click', (e) => {
-        wireOn = !wireOn;
-        sceneHandle?.setWireframe(wireOn);
-        (e.currentTarget as HTMLElement).classList.toggle('active', wireOn);
-      }, { signal: ac.signal });
-      document.getElementById('pg-btn-reset')!.addEventListener('click', () => {
-        sceneHandle?.resetCamera();
-      }, { signal: ac.signal });
-      document.getElementById('pg-btn-shape')!.addEventListener('click', () => {
-        sceneHandle?.toggleShape?.();
-      }, { signal: ac.signal });
-      document.getElementById('pg-modal-lang-zh')!.addEventListener('click', () => applyLanguage('zh'), { signal: ac.signal });
-      document.getElementById('pg-modal-lang-en')!.addEventListener('click', () => applyLanguage('en'), { signal: ac.signal });
-      document.getElementById('pg-copy-zh')!.addEventListener('click', async () => {
-        if (!currentItem) return;
-        const s = tStr();
-        await copyText(currentItem.promptZh);
-        flashBtn(document.getElementById('pg-copy-zh')!, s.copied, s.copyZh);
-      }, { signal: ac.signal });
-      document.getElementById('pg-copy-en')!.addEventListener('click', async () => {
-        if (!currentItem) return;
-        const s = tStr();
-        await copyText(currentItem.promptEn);
-        flashBtn(document.getElementById('pg-copy-en')!, s.copied, s.copyEn);
-      }, { signal: ac.signal });
-
       window.addEventListener('echo-lang-change', onLangChange, { signal: ac.signal });
-      window.addEventListener('echo-theme-change', onThemeChange, { signal: ac.signal });
-      document.addEventListener('keydown', onKeyDown, { signal: ac.signal });
-      document.addEventListener('astro:before-swap', () => { closeModal(); }, { signal: ac.signal });
 
+      renderStats();
       onLangChange();
+      syncUrlItemParam();
 
-      const openParam = new URLSearchParams(window.location.search).get('item');
-      if (openParam) {
-        const match = allItems.find((it) => it.slug === openParam || it.code.toLowerCase() === openParam.toLowerCase());
-        if (match) openModal(match, allItems);
-      }
-      (window as unknown as { __pgDebug?: unknown }).__pgDebug = {
-        getScene: () => sceneHandle,
-        getCurrent: () => currentItem,
-        closeModal,
-      };
+      fetch('/api/items?type=prompt')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data: { items?: ApiItemRow[] } | null) => {
+          if (!data || !Array.isArray(data.items) || !root.isConnected) return;
+          allItems = mergePromptGalleryItems(staticItems, data.items);
+          renderStats();
+          renderTabs();
+          renderTags();
+          renderGrid();
+          if (!modal.isOpen()) syncUrlItemParam();
+        })
+        .catch(() => {});
 
-      (document.getElementById('pg-root') as HTMLElement | null)?.setAttribute('data-pg-bound', '1');
       cleanupGallery = () => {
         ac.abort();
-        disposeScene();
-        document.querySelectorAll<HTMLVideoElement>('#pg-stage-media video').forEach((v) => v.pause());
-        document.getElementById('pg-root')?.removeAttribute('data-pg-bound');
-        delete (window as unknown as { __pgDebug?: unknown }).__pgDebug;
+        modal.destroy();
+        root.removeAttribute('data-pg-bound');
       };
+      document.addEventListener('astro:before-swap', () => {
+        if (cleanupGallery) { cleanupGallery(); cleanupGallery = null; }
+      }, { once: true, signal: ac.signal });
     }
 
-    document.addEventListener('astro:before-swap', () => { if (cleanupGallery) { cleanupGallery(); cleanupGallery = null; } });
     document.addEventListener('astro:page-load', () => initPromptGallery());
     initPromptGallery();
   </script>

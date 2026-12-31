@@ -1,17 +1,23 @@
-# 复制为 wrangler.toml 后填写自己的 D1 database_id（wrangler.toml 已被 .gitignore 忽略）
+# 复制为 wrangler.toml 后填写本地开发配置（wrangler.toml 已被 .gitignore 忽略）
+# 注意：线上 Cloudflare Pages 项目 echonote 的绑定在 Cloudflare Dashboard / API 配置，
+# 包括 D1（变量名 DB，数据库 echonote-db）、R2（变量名 MEDIA_BUCKET，桶 bucket，前缀 echonote/prompts/）。
 name = "meowai-plaza"
 pages_build_output_dir = "dist"
 compatibility_date = "2024-12-01"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "meowai-plaza"
+database_name = "echonote-db"
 database_id = "00000000-0000-0000-0000-000000000000"
+
+[[r2_buckets]]
+binding = "MEDIA_BUCKET"
+bucket_name = "bucket"
 
 # 敏感变量不要写进 wrangler.toml，请用：
 #   本地开发：.dev.vars
 #   线上：Cloudflare Dashboard -> Pages 项目 -> Settings -> Environment variables
-# 需要配置的 4 个变量：
+# 需要配置的 4 个环境变量：
 #   GITHUB_CLIENT_ID       GitHub OAuth App Client ID
 #   GITHUB_CLIENT_SECRET   GitHub OAuth App Client Secret
 #   SESSION_SECRET         随机长字符串（>=32 字符），用于 HMAC-SHA256 签名 Session Cookie

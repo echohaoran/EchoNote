@@ -15,8 +15,8 @@ src/
   pages/index.astro         广场首页（筛选、搜索、一键复制、详情弹层）
   pages/submit.astro        投稿页（GitHub 登录引导 + 表单 + 我的投稿）
   pages/admin/index.astro   极简审核页（仅管理员可见可操作）
-functions/
-  _lib/                     HMAC-SHA256 Session 签名/验证、Cookie、JSON 响应与校验
+migrations/0004_prompt_gallery_fields.sql  新增 kind/prompt_en/media_url/poster_url/model/aspect/prompt_meta 支持 Prompt 成果示例画廊
+migrations/    _lib/                     HMAC-SHA256 Session 签名/验证、Cookie、JSON 响应与校验
   api/auth/github.ts        发起 GitHub OAuth（带 CSRF state Cookie）
   api/auth/callback.ts      换 token、upsert users、签发 HttpOnly Session Cookie
   api/auth/me.ts            当前登录用户信息（含 is_admin）
@@ -90,3 +90,13 @@ npx wrangler pages dev dist
 - 所有 SQL 均使用 `.bind()` 参数化绑定，不拼接用户输入。
 - 前端渲染用户投稿一律使用 `textContent` / DOM API，不拼接 HTML，避免存储型 XSS。
 - `.env`、`.dev.vars`、`wrangler.toml` 均已加入 `.gitignore`，仓库内不提交任何真实密钥。
+
+
+## Prompt 成果示例投稿与画廊展示（2026-12-31 更新）
+
+- **绑定与存储**：
+  - 数据库：D1 `echonote-db`（绑定名 `DB`），新增列 `kind`（`image|video|3d`）、`prompt_en`、`media_url`、`poster_url`、`model`、`aspect`、`prompt_meta`（JSON 存 `title_en/summary_en/params/tagsEn/tipsZh/tipsEn/...`）。
+  - R2：Pages 绑定桶 `bucket` 到变量名 `MEDIA_BUCKET`；上传接口 `POST /api/upload-media`（需 GitHub 登录，白名单 MIME + 魔数校验，图片 ≤8MB、MP4 ≤50MB）写入独立前缀 `echonote/prompts/<userId>/<uuid>.<ext>`，公网 URL 为 `https://images.echohaoran.top/<key>`。未绑定 R2 时返回 503，前端仍支持粘贴外链 URL。
+- **投稿 `/submit/`**：选择「提示词」（`nav.z.prompt`）后隐藏卡片图标选择，改为填写提示词成果示例（文件直传 R2 或外链 URL、可选封面、13 种标准比例或自动识别、推荐模型、中文与英文提示词等），右侧实时显示与画廊一致的预览卡片和完整弹窗。
+- **审核与展示**：新投稿仍为 `pending`；`/admin/` 显示与 `/prompts/` 完全一致的画廊预览与自适应弹窗，管理员通过后状态改为 `approved`。`/prompts/` 页面会将静态 `PROMPT_GALLERY_ITEMS` 与 `GET /api/items?type=prompt` 返回的已审核 D1 数据按 `slug` 合并展示。
+- **自适应排版与毛玻璃**：弹窗统一根据 `aspect` 元数据与媒体实测尺寸（`naturalWidth` / `videoWidth`）自动判定 `landscape`（6 种横屏）、`square`（1:1）或 `portrait`（6 种竖屏）布局，并采用作品模糊放大铺底 + 毛玻璃遮罩替代纯黑留白。

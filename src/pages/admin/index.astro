@@ -1,14 +1,13 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 ---
-
 <BaseLayout title="EchoNote · Admin" robots="noindex, nofollow">
   <div class="container" style="padding-top:40px;">
     <p class="eyebrow" data-i18n="admin.eyebrow">ADMIN / 极简审核台</p>
     <h1 class="page-title" data-i18n="admin.title">投稿审核</h1>
-    <p style="color:var(--muted);">仅 <code>ADMIN_GITHUB_LOGINS</code> 中列出的 GitHub 账号可操作。</p>
+    <p style="color:var(--muted);"><span data-i18n="admin.onlyAdminPrefix">仅 </span><code>ADMIN_GITHUB_LOGINS</code><span data-i18n="admin.onlyAdminSuffix"> 中列出的 GitHub 账号可操作。</span></p>
 
-    <div id="admin-status" class="notice">正在校验管理员身份…</div>
+    <div id="admin-status" class="notice" data-i18n="admin.checking">正在校验管理员身份…</div>
 
     <div style="display:flex;gap:8px;margin-bottom:18px;">
       <button class="tab active" data-status="pending" data-i18n="admin.pending">待审核</button>
@@ -16,97 +15,212 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       <button class="tab" data-status="rejected" data-i18n="admin.rejected">已驳回</button>
     </div>
 
-    <div id="admin-list" class="admin-list" style="max-width:900px;"></div>
+    <div id="admin-list" class="admin-list" style="max-width:1040px;"></div>
   </div>
 
   <script>
-    import { t } from "../../scripts/i18n";
+    import { t } from '../../scripts/i18n';
+    import { apiItemToPromptGalleryItem, type ApiItemRow } from '../../lib/prompt-gallery-map';
+    import { buildPromptCardElement, createPromptPreviewModal } from '../../scripts/prompt-preview';
+    import '../../styles/prompt-gallery.css';
+
+    type AdminItem = ApiItemRow & { id: number; type: string; title: string; summary: string; content: string; author_login: string; status: string };
+    let cleanupAdmin: (() => void) | null = null;
+
     function initAdminPage() {
-      const g = document.getElementById('admin-list');
-      if (!g || g.dataset.bound === '1') return;
-      g.dataset.bound = '1';
+      const listEl = document.getElementById('admin-list');
+      if (!listEl || listEl.dataset.bound === '1') return;
+      listEl.dataset.bound = '1';
+      if (cleanupAdmin) { cleanupAdmin(); cleanupAdmin = null; }
+      const ac = new AbortController();
+      const statusEl = document.getElementById('admin-status') as HTMLElement;
+      const modal = createPromptPreviewModal();
 
+      let statusFilter = 'pending';
+      let itemsCache: AdminItem[] = [];
+      let state: 'idle' | 'loading' | 'ok' | 'error' | 'unauthorized' | 'apierr' = 'idle';
+      let userLogin = '';
+      let actionFailed = false;
 
-    const listEl = document.getElementById('admin-list')!;
-    const statusEl = document.getElementById('admin-status')!;
-    let statusFilter = 'pending';
-
-    async function loadList() {
-      listEl.replaceChildren();
-      const res = await fetch(`/api/admin/items?status=${statusFilter}`);
-      if (!res.ok) {
-        listEl.textContent = '无权限或 API 不可用。';
-        return;
-      }
-      const data = (await res.json()) as { items: Array<Record<string, string | number | string[]>> };
-      if (!data.items.length) {
-        listEl.textContent = '当前分类下暂无投稿。';
-        return;
-      }
-      for (const it of data.items) {
-        const box = document.createElement('div');
-        box.className = 'admin-item';
-        const h3 = document.createElement('h3');
-        h3.style.cssText = 'margin:0 0 6px;';
-        const typeNames: Record<string, string> = { prompt: 'Prompt', skill: 'Skill', tool: '工具', mcp: 'MCP', bot: 'BOT' };
-        h3.textContent = `[${typeNames[String(it.type)] || String(it.type)}] ${it.title}`;
-        const meta = document.createElement('div');
-        meta.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:8px;';
-        meta.textContent = `ID: ${it.id} · 作者 @${it.author_login} · ${it.summary}`;
-        const pre = document.createElement('pre');
-        pre.textContent = String(it.content);
-        const actions = document.createElement('div');
-        actions.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
-        const approve = document.createElement('button');
-        approve.className = 'btn btn-primary-solid btn-sm';
-        approve.textContent = t('admin.approve');
-        approve.onclick = () => patch(Number(it.id), 'approved');
-        const reject = document.createElement('button');
-        reject.className = 'btn btn-sm';
-        reject.textContent = t('admin.reject');
-        reject.onclick = () => patch(Number(it.id), 'rejected');
-        actions.append(approve, reject);
-        box.append(h3, meta, pre, actions);
-        listEl.appendChild(box);
-      }
-    }
-
-    async function patch(id: number, status: 'approved' | 'rejected') {
-      const res = await fetch(`/api/admin/items/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      });
-      if (res.ok) loadList();
-      else alert('操作失败');
-    }
-
-    document.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        statusFilter = btn.getAttribute('data-status') || 'pending';
-        document.querySelectorAll('[data-status]').forEach((b) => b.classList.toggle('active', b === btn));
-        loadList();
-      });
-    });
-
-    (async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        const data = (await res.json()) as { user?: { is_admin?: boolean; login?: string } | null };
-        if (data.user?.is_admin) {
+      function renderStatus() {
+        statusEl.classList.remove('notice-ok', 'notice-err');
+        statusEl.textContent = '';
+        if (state === 'ok') {
           statusEl.className = 'notice notice-ok';
-          statusEl.textContent = `管理员 @${data.user.login} 已登录`;
-          loadList();
-        } else {
+          statusEl.textContent = `${t('admin.adminLoggedInPrefix')}${userLogin}${t('admin.adminLoggedInSuffix')}`;
+        } else if (state === 'unauthorized') {
           statusEl.className = 'notice notice-err';
-          statusEl.textContent = data.user ? `当前账号 @${data.user.login} 不在管理员名单内。` : '请先点击右上角使用管理员 GitHub 账号登录。';
+          statusEl.textContent = userLogin
+            ? `${t('admin.notInListPrefix')}${userLogin}${t('admin.currentAccountSuffix')}`
+            : t('admin.pleaseLoginAdmin');
+        } else if (state === 'apierr') {
+          statusEl.className = 'notice notice-err';
+          statusEl.textContent = t('admin.apiUnavailable');
+        } else {
+          statusEl.className = 'notice';
+          statusEl.textContent = t('admin.checking');
         }
-      } catch {
-        statusEl.className = 'notice notice-err';
-        statusEl.textContent = 'API 不可用（纯静态预览模式下审核接口不可用）。';
       }
-    })();
-  
+
+      function renderList() {
+        listEl.replaceChildren();
+        if (state === 'loading') { listEl.textContent = t('submit.mineLoading'); return; }
+        if (state === 'error') { listEl.textContent = t('admin.noPermission'); return; }
+        if (!itemsCache.length) { listEl.textContent = t('admin.empty'); return; }
+
+        const promptItemsInList: AdminItem[] = itemsCache.filter((it) => it.type === 'prompt');
+        const mappedPromptMap = new Map<string, ReturnType<typeof apiItemToPromptGalleryItem>>();
+        promptItemsInList.forEach((it, idx) => {
+          const mapped = apiItemToPromptGalleryItem({ ...it, prompt_meta: it.prompt_meta_obj || it.prompt_meta }, idx);
+          mappedPromptMap.set(String(it.id), mapped);
+        });
+
+        for (const it of itemsCache) {
+          const box = document.createElement('div');
+          box.className = 'admin-item';
+          box.style.marginBottom = '20px';
+          box.style.padding = '18px';
+          box.style.border = '1px solid var(--border)';
+          box.style.borderRadius = '8px';
+
+          const h3 = document.createElement('h3');
+          h3.style.cssText = 'margin:0 0 6px;';
+          const navKey = 'nav.z.' + String(it.type);
+          const label = t(navKey);
+          h3.textContent = `[${label === navKey ? String(it.type) : label}] ${it.title}`;
+
+          const meta = document.createElement('div');
+          meta.style.cssText = 'font-size:13px;color:var(--muted);margin-bottom:10px;';
+          meta.textContent = `ID: ${it.id} · @${it.author_login} · ${it.summary}`;
+          box.append(h3, meta);
+
+          if (it.type === 'prompt') {
+            const mapped = mappedPromptMap.get(String(it.id));
+            const previewWrap = document.createElement('div');
+            previewWrap.className = 'admin-prompt-preview pg-page';
+            previewWrap.style.background = 'transparent';
+            if (mapped) {
+              const listMapped = promptItemsInList
+                .map((x) => mappedPromptMap.get(String(x.id)))
+                .filter((x): x is NonNullable<typeof x> => Boolean(x));
+              previewWrap.appendChild(buildPromptCardElement(mapped, {
+                onOpen: () => modal.open(mapped, listMapped),
+              }));
+            }
+            const hint = document.createElement('div');
+            hint.className = 'pg-inline-preview-meta';
+            hint.textContent = t('admin.promptPreviewHint');
+            const openBtn = document.createElement('button');
+            openBtn.type = 'button';
+            openBtn.className = 'btn btn-sm';
+            openBtn.textContent = t('admin.openFullPreview');
+            openBtn.style.marginTop = '8px';
+            openBtn.disabled = !mapped;
+            openBtn.addEventListener('click', () => {
+              if (mapped) {
+                const listMapped = promptItemsInList
+                  .map((x) => mappedPromptMap.get(String(x.id)))
+                  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+                modal.open(mapped, listMapped);
+              }
+            });
+            previewWrap.append(hint, openBtn);
+            box.appendChild(previewWrap);
+          }
+
+          const pre = document.createElement('pre');
+          pre.textContent = String(it.content);
+          pre.style.cssText = 'white-space:pre-wrap;word-break:break-word;max-height:220px;overflow:auto;font-size:13px;';
+          const actions = document.createElement('div');
+          actions.style.cssText = 'display:flex;gap:8px;margin-top:10px;';
+          const approve = document.createElement('button');
+          approve.type = 'button';
+          approve.className = 'btn btn-primary-solid btn-sm';
+          approve.textContent = t('admin.approve');
+          approve.addEventListener('click', () => patch(it.id, 'approved'));
+          const reject = document.createElement('button');
+          reject.type = 'button';
+          reject.className = 'btn btn-sm';
+          reject.textContent = t('admin.reject');
+          reject.addEventListener('click', () => patch(it.id, 'rejected'));
+          actions.append(approve, reject);
+          box.append(pre, actions);
+          listEl.appendChild(box);
+        }
+        if (actionFailed) {
+          const err = document.createElement('div');
+          err.className = 'notice notice-err';
+          err.style.marginTop = '12px';
+          err.textContent = t('admin.fail');
+          listEl.appendChild(err);
+        }
+      }
+
+      async function loadList() {
+        state = 'loading';
+        actionFailed = false;
+        renderList();
+        try {
+          const res = await fetch(`/api/admin/items?status=${statusFilter}`);
+          if (!res.ok) { state = 'error'; renderList(); return; }
+          const data = (await res.json()) as { items: AdminItem[] };
+          itemsCache = data.items || [];
+          state = 'ok';
+          renderList();
+        } catch {
+          state = 'error';
+          renderList();
+        }
+      }
+
+      async function patch(id: number, status: 'approved' | 'rejected') {
+        const res = await fetch(`/api/admin/items/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        });
+        if (res.ok) loadList();
+        else { actionFailed = true; renderList(); }
+      }
+
+      document.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          statusFilter = btn.getAttribute('data-status') || 'pending';
+          document.querySelectorAll<HTMLButtonElement>('[data-status]').forEach((b) => {
+            b.classList.toggle('active', b === btn);
+          });
+          loadList();
+        }, { signal: ac.signal });
+      });
+
+      window.addEventListener('echo-lang-change', () => {
+        renderStatus();
+        renderList();
+      }, { signal: ac.signal });
+
+      (async () => {
+        try {
+          const res = await fetch('/api/auth/me');
+          const data = (await res.json()) as { user?: { is_admin?: boolean; login?: string } | null };
+          if (data.user?.is_admin) {
+            userLogin = data.user.login || '';
+            state = 'ok';
+            renderStatus();
+            loadList();
+          } else {
+            userLogin = data.user?.login || '';
+            state = 'unauthorized';
+            renderStatus();
+            renderList();
+          }
+        } catch {
+          state = 'apierr';
+          renderStatus();
+        }
+      })();
+
+      cleanupAdmin = () => { ac.abort(); modal.destroy(); };
+      document.addEventListener('astro:before-swap', () => { cleanupAdmin?.(); cleanupAdmin = null; }, { once: true, signal: ac.signal });
     }
     document.addEventListener('astro:page-load', () => initAdminPage());
     initAdminPage();

@@ -1,38 +1,34 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 ---
-
 <BaseLayout title="EchoNote · Submit">
-  <div class="container" style="padding-top:40px;">
+  <div class="container" style="padding-top:40px;" id="submit-page-root">
     <p class="eyebrow" data-i18n="submit.eyebrow">SUBMIT / 用户投稿</p>
     <h1 class="page-title" data-i18n="submit.title">投稿到 EchoNote</h1>
-    <p class="submit-note" data-i18n="submit.note">审核通过后，你的精选会自动收录到首页 3D 书页的对应板块 ✨</p>
-    <p style="color:var(--muted);max-width:680px;" data-i18n="submit.desc">分享你打磨过的 Prompt、实用小工具、MCP 配置或 Bot 预设。投稿提交后进入人工审核，通过后公开展示。</p>
+    <p class="submit-note" data-i18n="submit.note">审核通过后，你的投稿会自动收录到对应分类页面（提示词投稿展示在 /prompts/ 画廊）✨</p>
+    <p style="color:var(--muted);max-width:680px;" data-i18n="submit.desc">分享你打磨过的 Prompt、Skill、实用工具、MCP 配置或 Bot 预设。投稿提交后进入人工审核，通过后公开展示。</p>
 
     <div id="login-panel" class="panel" hidden>
       <h2 style="margin-top:0;font-size:20px;" data-i18n="submit.loginH2">需要先登录 GitHub</h2>
       <p style="color:var(--muted);" data-i18n="submit.loginP">使用 GitHub 账号登录后即可投稿，并查看自己投稿的审核进度。不会获取你的公开资料以外的权限。</p>
-      <a class="cta-skew" href="/api/auth/github"><span>使用 GitHub 登录</span></a>
+      <a class="cta-skew" href="/api/auth/github"><span data-i18n="submit.loginBtn">使用 GitHub 登录</span></a>
       <p id="login-hint" class="field-hint" style="margin-top:12px;"></p>
     </div>
 
     <div id="submit-panel" class="submit-grid" hidden>
-      <form id="submit-form" class="panel">
+      <form id="submit-form" class="panel" novalidate>
         <div class="field">
           <label for="type" data-i18n="submit.labelType">分类 *</label>
           <select id="type" name="type" class="field-input" required>
-            <option value="bot" data-i18n="subnav.bot">BOT 机器人</option>
-            <option value="skill" data-i18n="subnav.skill">Skill</option>
-            <option value="tool" data-i18n="subnav.tool">工具</option>
-            <option value="mcp" data-i18n="subnav.mcp">MCP 服务</option>
-            <option value="prompt" data-i18n="subnav.prompt">Prompt</option>
+            <option value="bot" data-i18n="nav.z.bot">机器人</option>
+            <option value="skill" data-i18n="nav.z.skill">技能</option>
+            <option value="tool" data-i18n="nav.z.tool">工具</option>
+            <option value="mcp" data-i18n="nav.z.mcp">MCP</option>
+            <option value="prompt" data-i18n="nav.z.prompt">提示词</option>
           </select>
         </div>
-        <div class="field">
-          <label for="title" data-i18n="submit.labelTitle">标题 *</label>
-          <input id="title" name="title" class="field-input" maxlength="80" minlength="2" required placeholder="例如：PRD 转技术方案评审 Prompt" />
-        </div>
-        <div class="field">
+
+        <div class="field" id="icon-field">
           <label data-i18n="submit.iconPreviewLabel">卡片图标预览</label>
           <div class="submit-icon-preview">
             <div class="submit-icon-box card-logo-box" id="icon-preview-box" aria-live="polite"></div>
@@ -46,18 +42,88 @@ import BaseLayout from '../layouts/BaseLayout.astro';
             </div>
           </div>
         </div>
+
         <div class="field">
-          <label for="summary" data-i18n="submit.labelSummary">一句话简介 *</label>
+          <label for="title" id="label-title" data-i18n="submit.labelTitle">标题 *</label>
+          <input id="title" name="title" class="field-input" maxlength="80" minlength="2" required placeholder="例如：PRD 转技术方案评审 Prompt" />
+        </div>
+        <div class="field">
+          <label for="summary" id="label-summary" data-i18n="submit.labelSummary">一句话简介 *</label>
           <input id="summary" name="summary" class="field-input" maxlength="200" minlength="4" required placeholder="一句话说明它能解决什么问题" />
         </div>
+
+        <fieldset id="prompt-example-fieldset" class="prompt-example-box" style="border:1px solid var(--border);padding:16px;margin:8px 0 16px;border-radius:8px;" hidden>
+          <legend style="padding:0 8px;font-weight:700;" data-i18n="submit.resultExample">提示词成果示例</legend>
+
+          <div class="field">
+            <label for="prompt-kind" data-i18n="submit.exampleKind">成果类型 *</label>
+            <select id="prompt-kind" class="field-input">
+              <option value="image" data-i18n="submit.kind.image">图片生成效果</option>
+              <option value="video" data-i18n="submit.kind.video">视频生成效果</option>
+              <option value="3d" data-i18n="submit.kind.3d">3D 作品封面示例</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="media-url" data-i18n="submit.mediaLabel">成果示例文件 / URL *</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <input type="file" id="media-file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4" style="font-size:13px;flex:1;min-width:180px;" />
+              <button type="button" class="btn btn-sm" id="media-upload-btn" data-i18n="submit.uploadBtn">上传文件</button>
+            </div>
+            <input id="media-url" class="field-input" type="text" placeholder="https://..." />
+            <div class="field-hint" id="media-upload-status" data-i18n="submit.mediaHttpsHint">支持 http/https 链接或站内 /prompts-media/ 路径</div>
+          </div>
+
+          <div class="field" id="poster-field">
+            <label for="poster-url" data-i18n="submit.posterLabel">视频/3D 封面图（可选）</label>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <input type="file" id="poster-file" accept="image/jpeg,image/png,image/webp,image/gif" style="font-size:13px;flex:1;min-width:180px;" />
+              <button type="button" class="btn btn-sm" id="poster-upload-btn" data-i18n="submit.uploadPosterBtn">上传封面</button>
+            </div>
+            <input id="poster-url" class="field-input" type="text" placeholder="https://..." />
+          </div>
+
+          <div class="field">
+            <label for="aspect" data-i18n="submit.aspectLabel">画幅比例（自动识别 13 种标准比例）</label>
+            <select id="aspect" class="field-input"></select>
+          </div>
+
+          <div class="field">
+            <label for="model" data-i18n="submit.modelLabel">生成模型（推荐模型）</label>
+            <input id="model" class="field-input" type="text" maxlength="120" data-i18n-ph="submit.modelPh" placeholder="例如：Gemini 3 Pro Image / GPT Image / Kling 2.x" />
+          </div>
+
+          <div class="field">
+            <label for="prompt-en" data-i18n="submit.promptEnLabel">English Prompt（英文提示词）</label>
+            <textarea id="prompt-en" class="field-textarea" maxlength="20000" data-i18n-ph="submit.promptEnPh" placeholder="Paste the English prompt..."></textarea>
+          </div>
+
+          <div class="field">
+            <label for="title-en" data-i18n="submit.enTitleLabel">英文标题（可选）</label>
+            <input id="title-en" class="field-input" type="text" maxlength="200" data-i18n-ph="submit.enTitlePh" />
+          </div>
+          <div class="field">
+            <label for="summary-en" data-i18n="submit.enSummaryLabel">英文简介（可选）</label>
+            <input id="summary-en" class="field-input" type="text" maxlength="500" data-i18n-ph="submit.enSummaryPh" />
+          </div>
+          <div class="field">
+            <label for="params" data-i18n="submit.paramsLabel">推荐参数（逗号分隔，可选）</label>
+            <input id="params" class="field-input" type="text" maxlength="400" data-i18n-ph="submit.paramsPh" />
+          </div>
+          <div class="field">
+            <label for="tips-zh" data-i18n="submit.tipsZhLabel">使用小贴士（可选）</label>
+            <input id="tips-zh" class="field-input" type="text" maxlength="1000" data-i18n-ph="submit.tipsZhPh" />
+          </div>
+        </fieldset>
+
         <div class="field">
-          <label for="content" data-i18n="submit.labelContent">正文内容</label>
-          <textarea id="content" name="content" class="field-textarea" minlength="10" maxlength="20000" required placeholder="粘贴 Prompt 正文、MCP 配置 JSON、Bot 预设或工具说明…"></textarea>
-          <div class="field-hint">MCP 类型会校验 JSON 格式；最长 20000 字符。</div>
+          <label for="content" id="label-content" data-i18n="submit.labelContent">正文内容</label>
+          <textarea id="content" name="content" class="field-textarea" minlength="10" maxlength="20000" required placeholder="粘贴 Prompt 正文…"></textarea>
+          <div class="field-hint" id="content-hint" data-i18n="submit.contentHintDefault">支持纯文本内容，最长 20000 字符。</div>
         </div>
-        <div class="field">
+        <div class="field" id="url-field">
           <label for="url" data-i18n="submit.labelUrl">外部链接（可选）</label>
-          <input id="url" name="url" type="url" class="field-input" placeholder="https://github.com/..." />
+          <input id="url" name="url" type="text" class="field-input" placeholder="https://github.com/..." />
         </div>
         <div class="field">
           <label for="tags" data-i18n="submit.labelTags">标签（逗号分隔，最多 6 个）</label>
@@ -67,75 +133,311 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         <button type="submit" class="cta-skew" id="submit-btn"><span data-i18n="submit.btn">提交审核</span></button>
       </form>
 
-      <div class="panel" style="padding:20px;">
-        <h2 style="margin:0 0 12px;font-size:18px;" data-i18n="submit.mineH2">我的投稿</h2>
-        <div id="mine-list" style="display:flex;flex-direction:column;gap:12px;font-size:14px;">加载中…</div>
+      <div style="display:flex;flex-direction:column;gap:20px;">
+        <div id="live-preview-panel" class="panel" hidden style="padding:20px;">
+          <h2 style="margin:0 0 6px;font-size:18px;" data-i18n="submit.livePreviewTitle">实时画廊预览</h2>
+          <p style="margin:0 0 10px;font-size:13px;color:var(--muted);" data-i18n="submit.livePreviewHint">这就是审核通过后在 /prompts/ 展示的样式</p>
+          <div class="pg-inline-preview-meta" id="preview-layout-meta"></div>
+          <div id="live-preview-card-box" class="pg-inline-preview-card pg-page" style="background:transparent;max-width:none;"></div>
+          <button type="button" class="btn btn-sm" id="live-open-modal-btn" style="margin-top:12px;" data-i18n="submit.openPreviewBtn">打开完整效果预览</button>
+        </div>
+
+        <div class="panel" style="padding:20px;">
+          <h2 style="margin:0 0 12px;font-size:18px;" data-i18n="submit.mineH2">我的投稿</h2>
+          <div id="mine-list" style="display:flex;flex-direction:column;gap:12px;font-size:14px;" data-i18n="submit.mineLoading">加载中…</div>
+        </div>
       </div>
     </div>
   </div>
 
   <script>
-    import { t } from '../scripts/i18n';
+    import { t, getLang, applyStaticTranslations } from '../scripts/i18n';
     import { generateCardLogoSvg, randomIconSeed, type CardLogoType } from '../lib/card-logo';
+    import { STANDARD_ASPECTS, aspectRatioValueForCss } from '../lib/prompt-layout';
+    import { apiItemToPromptGalleryItem, type ApiItemRow } from '../lib/prompt-gallery-map';
+    import { buildPromptCardElement, createPromptPreviewModal, previewStrings } from '../scripts/prompt-preview';
+    import type { PromptGalleryItem } from '../data/prompt-gallery';
+    import '../styles/prompt-gallery.css';
+
+    let cleanupSubmit: (() => void) | null = null;
+
     function initSubmitPage() {
-      const g = document.getElementById('submit-form');
+      const g = document.getElementById('submit-form') as HTMLFormElement | null;
       if (!g || g.dataset.bound === '1') return;
       g.dataset.bound = '1';
+      if (cleanupSubmit) { cleanupSubmit(); cleanupSubmit = null; }
+      const ac = new AbortController();
 
-    const typeSelect = document.getElementById('type') as HTMLSelectElement;
-    const titleInput = document.getElementById('title') as HTMLInputElement;
-    const previewBox = document.getElementById('icon-preview-box') as HTMLElement;
-    const seedLabel = document.getElementById('icon-seed-label') as HTMLElement;
-    const previewHint = document.getElementById('icon-preview-hint') as HTMLElement;
-    const randomBtn = document.getElementById('icon-random-btn') as HTMLButtonElement;
-    const resetBtn = document.getElementById('icon-reset-btn') as HTMLButtonElement;
-    let customIconSeed = '';
-    let currentIconSeed = '';
+      const typeSelect = document.getElementById('type') as HTMLSelectElement;
+      const titleInput = document.getElementById('title') as HTMLInputElement;
+      const summaryInput = document.getElementById('summary') as HTMLInputElement;
+      const contentInput = document.getElementById('content') as HTMLTextAreaElement;
+      const tagsInput = document.getElementById('tags') as HTMLInputElement;
+      const iconField = document.getElementById('icon-field') as HTMLElement;
+      const promptFieldset = document.getElementById('prompt-example-fieldset') as HTMLElement;
+      const livePreviewPanel = document.getElementById('live-preview-panel') as HTMLElement;
+      const previewCardBox = document.getElementById('live-preview-card-box') as HTMLElement;
+      const previewLayoutMeta = document.getElementById('preview-layout-meta') as HTMLElement;
+      const aspectSelect = document.getElementById('aspect') as HTMLSelectElement;
+      const promptKindSelect = document.getElementById('prompt-kind') as HTMLSelectElement;
+      const mediaUrlInput = document.getElementById('media-url') as HTMLInputElement;
+      const posterUrlInput = document.getElementById('poster-url') as HTMLInputElement;
+      const contentHint = document.getElementById('content-hint') as HTMLElement;
+      const labelContent = document.getElementById('label-content') as HTMLElement;
+      const labelTitle = document.getElementById('label-title') as HTMLElement;
+      const labelSummary = document.getElementById('label-summary') as HTMLElement;
+      const iconHint = document.getElementById('icon-preview-hint') as HTMLElement;
+      const randomBtn = document.getElementById('icon-random-btn') as HTMLButtonElement;
+      const resetBtn = document.getElementById('icon-reset-btn') as HTMLButtonElement;
+      const previewBox = document.getElementById('icon-preview-box') as HTMLElement;
+      const seedLabel = document.getElementById('icon-seed-label') as HTMLElement;
+      const urlField = document.getElementById('url-field') as HTMLElement;
+      const urlInput = document.getElementById('url') as HTMLInputElement;
+      const mineList = document.getElementById('mine-list') as HTMLElement;
 
-    function refreshIconPreview() {
-      const typeVal = typeSelect.value as CardLogoType;
-      const titleVal = titleInput.value.trim();
-      const derived = `${typeVal}:${titleVal || 'untitled'}`;
-      currentIconSeed = customIconSeed || derived;
-      previewBox.innerHTML = generateCardLogoSvg(currentIconSeed, typeVal);
-      seedLabel.textContent = currentIconSeed;
-      previewHint.textContent = t(customIconSeed ? 'submit.iconHintCustom' : 'submit.iconHintTitle');
-      randomBtn.textContent = t('submit.iconRandom');
-      resetBtn.textContent = t('submit.iconReset');
-    }
-    refreshIconPreview();
-    window.addEventListener('echo-lang-change', refreshIconPreview);
-    titleInput.addEventListener('input', refreshIconPreview);
-    typeSelect.addEventListener('change', refreshIconPreview);
-    randomBtn.addEventListener('click', () => {
-      const prev = currentIconSeed;
-      let next = randomIconSeed();
-      if (next === prev) next = randomIconSeed();
-      customIconSeed = next;
-      refreshIconPreview();
-    });
-    resetBtn.addEventListener('click', () => {
-      customIconSeed = '';
-      refreshIconPreview();
-    });
+      const modal = createPromptPreviewModal();
+      let currentPreviewItem: PromptGalleryItem | null = null;
+      let customIconSeed = '';
+      let currentIconSeed = '';
+      let measuredRatioLabel = '';
+      let autoAspectFilled = false;
 
-    const preType = new URLSearchParams(window.location.search).get('type');
-    if (preType && ['prompt', 'skill', 'tool', 'mcp', 'bot'].includes(preType)) {
-      (document.getElementById('type') as HTMLSelectElement).value = preType;
-      refreshIconPreview();
-    }
-    const loginPanel = document.getElementById('login-panel') as HTMLElement;
-    const submitPanel = document.getElementById('submit-panel') as HTMLElement;
+      function fillAspectOptions() {
+        const cur = aspectSelect.value;
+        aspectSelect.replaceChildren();
+        const autoOpt = document.createElement('option');
+        autoOpt.value = '';
+        autoOpt.textContent = t('submit.aspectAuto');
+        aspectSelect.appendChild(autoOpt);
+        for (const a of STANDARD_ASPECTS) {
+          const opt = document.createElement('option');
+          opt.value = a.label;
+          const groupName = a.layout === 'landscape' ? (getLang() === 'zh' ? '横屏' : 'Landscape') : a.layout === 'square' ? (getLang() === 'zh' ? '方形' : 'Square') : (getLang() === 'zh' ? '竖屏' : 'Portrait');
+          opt.textContent = `${a.label} · ${groupName}`;
+          aspectSelect.appendChild(opt);
+        }
+        if (cur && Array.from(aspectSelect.options).some((o) => o.value === cur)) aspectSelect.value = cur;
+      }
+      fillAspectOptions();
 
-    async function loadMine() {
-      const mineEl = document.getElementById('mine-list')!;
-      try {
-        const res = await fetch('/api/items/mine');
-        if (!res.ok) { mineEl.textContent = '暂时无法获取投稿列表。'; return; }
-        const data = (await res.json()) as { items: Array<{ title: string; status: string; created_at?: string }> };
-        mineEl.replaceChildren();
-        if (!data.items.length) { mineEl.textContent = '还没有投稿，来发第一条吧。'; return; }
-        for (const it of data.items) {
+      function currentAspectValue(): string {
+        if (aspectSelect.value) return aspectSelect.value;
+        return measuredRatioLabel || '16:9';
+      }
+
+      function refreshIconPreview() {
+        const typeVal = typeSelect.value as CardLogoType;
+        const derived = `${typeVal}:${titleInput.value.trim() || 'untitled'}`;
+        currentIconSeed = customIconSeed || derived;
+        previewBox.innerHTML = generateCardLogoSvg(currentIconSeed, typeVal);
+        seedLabel.textContent = currentIconSeed;
+        iconHint.textContent = t(customIconSeed ? 'submit.iconHintCustom' : 'submit.iconHintTitle');
+        randomBtn.textContent = t('submit.iconRandom');
+        resetBtn.textContent = t('submit.iconReset');
+      }
+
+      function buildPreviewItem(): PromptGalleryItem {
+        const kind = promptKindSelect.value as 'image' | 'video' | '3d';
+        const media = mediaUrlInput.value.trim() || '/brand/meowai-plaza-visual.webp';
+        const poster = posterUrlInput.value.trim() || (kind === 'video' ? '/brand/meowai-plaza-visual.webp' : '');
+        const aspectVal = currentAspectValue();
+        const row: ApiItemRow = {
+          id: 'live-preview',
+          slug: 'live-preview',
+          code: 'LIVE-PREVIEW',
+          type: 'prompt',
+          title: titleInput.value.trim() || t('submit.livePreviewTitle'),
+          summary: summaryInput.value.trim() || t('submit.resultExample'),
+          content: contentInput.value || (getLang() === 'zh' ? '在这里输入中文提示词预览排版效果' : 'Type your Chinese prompt here'),
+          prompt_en: (document.getElementById('prompt-en') as HTMLTextAreaElement).value.trim() || contentInput.value,
+          tags: tagsInput.value.split(/[,，\s]+/).filter(Boolean).slice(0, 6),
+          model: (document.getElementById('model') as HTMLInputElement).value.trim() || 'GPT Image / Flux',
+          aspect: aspectVal,
+          kind,
+          media_url: media,
+          poster_url: poster,
+          prompt_meta: {
+            title_en: (document.getElementById('title-en') as HTMLInputElement).value.trim(),
+            summary_en: (document.getElementById('summary-en') as HTMLInputElement).value.trim(),
+            params: (document.getElementById('params') as HTMLInputElement).value.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+            tipsZh: (document.getElementById('tips-zh') as HTMLInputElement).value.trim(),
+          },
+        };
+        return apiItemToPromptGalleryItem(row, 0) || ({
+          id: 'live', slug: 'live', code: 'LIVE', type: 'prompt', kind, group: '', title: titleInput.value || 'Preview', title_en: '',
+          summary: summaryInput.value, summary_en: summaryInput.value, promptZh: contentInput.value, promptEn: contentInput.value,
+          tags: [], tagsEn: [], model: '', aspect: aspectVal, params: [], scenario: '', scenario_en: '', tipsZh: '', tipsEn: '', media,
+        } as PromptGalleryItem);
+      }
+
+      function renderLivePreview() {
+        if (typeSelect.value !== 'prompt') return;
+        currentPreviewItem = buildPreviewItem();
+        previewCardBox.replaceChildren();
+        previewCardBox.appendChild(buildPromptCardElement(currentPreviewItem, {
+          onOpen: () => { if (currentPreviewItem) modal.open(currentPreviewItem, [currentPreviewItem]); },
+        }));
+        previewLayoutMeta.replaceChildren();
+        const s = previewStrings();
+        const ratio = currentPreviewItem.aspect;
+        const layoutMode = aspectRatioValueForCss(ratio);
+        void layoutMode;
+        const lName = (aspectToLayoutLabel(currentPreviewItem.aspect));
+        const chip1 = document.createElement('span');
+        chip1.className = 'pg-badge';
+        chip1.textContent = currentPreviewItem.aspect || '16:9';
+        const chip2 = document.createElement('span');
+        chip2.className = 'pg-badge';
+        chip2.textContent = lName;
+        previewLayoutMeta.append(chip1, chip2);
+      }
+
+      function aspectToLayoutLabel(aspect: string): string {
+        const a = aspect || '';
+        const [w, h] = a.split(':').map(Number);
+        const ratio = w && h ? w / h : 16 / 9;
+        const mode = ratio >= 1.15 ? 'landscape' : ratio <= 0.87 ? 'portrait' : 'square';
+        return previewStrings().layoutNames[mode];
+      }
+
+      function updateTypeVisibility() {
+        const isPrompt = typeSelect.value === 'prompt';
+        iconField.hidden = isPrompt;
+        iconField.style.display = isPrompt ? 'none' : '';
+        promptFieldset.hidden = !isPrompt;
+        livePreviewPanel.hidden = !isPrompt;
+        urlField.hidden = isPrompt;
+        urlField.style.display = isPrompt ? 'none' : '';
+        labelContent.textContent = isPrompt ? t('submit.contentLabelPrompt') : t('submit.labelContent');
+        contentHint.textContent = isPrompt
+          ? t('submit.contentHintPrompt')
+          : typeSelect.value === 'mcp' ? t('submit.contentHintMcp') : t('submit.contentHintDefault');
+        labelTitle.textContent = isPrompt ? (getLang() === 'zh' ? '作品标题 *' : 'Title *') : t('submit.labelTitle');
+        labelSummary.textContent = isPrompt ? (getLang() === 'zh' ? '一句话简介（风格说明）*' : 'One-line summary *') : t('submit.labelSummary');
+        contentInput.placeholder = isPrompt ? t('submit.contentPhPrompt') : t('submit.contentPhDefault');
+        refreshIconPreview();
+        if (isPrompt) renderLivePreview();
+      }
+
+      async function uploadFile(input: HTMLInputElement, targetUrlInput: HTMLInputElement, statusEl: HTMLElement | null) {
+        const file = input.files && input.files[0];
+        if (!file) return;
+        const isImage = /^image\/(jpeg|png|webp|gif)$/.test(file.type);
+        const isVideo = file.type === 'video/mp4';
+        if (!isImage && !isVideo) {
+          if (statusEl) statusEl.textContent = t('submit.uploadTypeErr');
+          return;
+        }
+        if (statusEl) statusEl.textContent = t('submit.uploading');
+        try {
+          const fd = new FormData();
+          fd.append('file', file);
+          const res = await fetch('/api/upload-media', { method: 'POST', body: fd });
+          const data = (await res.json()) as { url?: string; error?: string };
+          if (res.ok && data.url) {
+            targetUrlInput.value = data.url;
+            if (statusEl) statusEl.textContent = t('submit.uploadDone') + ' · ' + data.url;
+            if (targetUrlInput === mediaUrlInput) detectAspectFromMedia(data.url, isVideo);
+            renderLivePreview();
+          } else {
+            if (statusEl) statusEl.textContent = `${t('submit.uploadErr')}${data.error ? '：' + data.error : ''}`;
+          }
+        } catch {
+          if (statusEl) statusEl.textContent = t('submit.uploadErr');
+        } finally {
+          input.value = '';
+        }
+      }
+
+      function detectAspectFromMedia(url: string, isVideo: boolean) {
+        if (!aspectSelect.value) {
+          const finish = (label: string) => {
+            if (label && !aspectSelect.value) {
+              measuredRatioLabel = label;
+              autoAspectFilled = true;
+              renderLivePreview();
+            }
+          };
+          if (isVideo) {
+            const v = document.createElement('video');
+            v.preload = 'metadata';
+            v.muted = true;
+            v.addEventListener('loadedmetadata', () => {
+              const w = v.videoWidth, h = v.videoHeight;
+              import('../lib/prompt-layout').then((m) => finish(m.detectNearestAspectLabel(w, h)));
+            }, { once: true });
+            v.src = url;
+          } else {
+            const img = new Image();
+            img.addEventListener('load', () => {
+              import('../lib/prompt-layout').then((m) => finish(m.detectNearestAspectLabel(img.naturalWidth, img.naturalHeight)));
+            }, { once: true });
+            img.src = url;
+          }
+        }
+      }
+
+      document.getElementById('media-upload-btn')!.addEventListener('click', () => {
+        const statusEl = document.getElementById('media-upload-status')!;
+        uploadFile(document.getElementById('media-file') as HTMLInputElement, mediaUrlInput, statusEl);
+      }, { signal: ac.signal });
+      document.getElementById('poster-upload-btn')!.addEventListener('click', () => {
+        uploadFile(document.getElementById('poster-file') as HTMLInputElement, posterUrlInput, null);
+      }, { signal: ac.signal });
+
+      mediaUrlInput.addEventListener('change', () => {
+        if (mediaUrlInput.value.trim()) detectAspectFromMedia(mediaUrlInput.value.trim(), promptKindSelect.value === 'video');
+        renderLivePreview();
+      }, { signal: ac.signal });
+      mediaUrlInput.addEventListener('input', () => renderLivePreview(), { signal: ac.signal });
+      posterUrlInput.addEventListener('input', () => renderLivePreview(), { signal: ac.signal });
+      promptKindSelect.addEventListener('change', () => {
+        measuredRatioLabel = '';
+        renderLivePreview();
+      }, { signal: ac.signal });
+      aspectSelect.addEventListener('change', () => renderLivePreview(), { signal: ac.signal });
+      titleInput.addEventListener('input', () => { refreshIconPreview(); renderLivePreview(); }, { signal: ac.signal });
+      formInputsListen();
+      function formInputsListen() {
+        [summaryInput, contentInput, tagsInput,
+          document.getElementById('prompt-en') as HTMLTextAreaElement,
+          document.getElementById('title-en') as HTMLInputElement,
+          document.getElementById('summary-en') as HTMLInputElement,
+          document.getElementById('params') as HTMLInputElement,
+          document.getElementById('tips-zh') as HTMLInputElement,
+          document.getElementById('model') as HTMLInputElement,
+        ].forEach((el) => el.addEventListener('input', () => { renderLivePreview(); }, { signal: ac.signal }));
+      }
+
+      typeSelect.addEventListener('change', () => { refreshIconPreview(); updateTypeVisibility(); }, { signal: ac.signal });
+      randomBtn.addEventListener('click', () => {
+        customIconSeed = randomIconSeed();
+        refreshIconPreview();
+      }, { signal: ac.signal });
+      resetBtn.addEventListener('click', () => {
+        customIconSeed = '';
+        refreshIconPreview();
+      }, { signal: ac.signal });
+
+      document.getElementById('live-open-modal-btn')!.addEventListener('click', () => {
+        if (currentPreviewItem) modal.open(currentPreviewItem, [currentPreviewItem]);
+      }, { signal: ac.signal });
+
+      const preType = new URLSearchParams(window.location.search).get('type');
+      if (preType && ['prompt', 'skill', 'tool', 'mcp', 'bot'].includes(preType)) {
+        typeSelect.value = preType;
+      }
+      updateTypeVisibility();
+
+      let mineCache: Array<{ title: string; status: string; created_at?: string }> = [];
+      let mineState: 'loading' | 'loaded' | 'err' = 'loading';
+
+      function renderMine() {
+        if (mineState === 'loading') { mineList.textContent = t('submit.mineLoading'); return; }
+        if (mineState === 'err') { mineList.textContent = t('submit.mineFetchErr'); return; }
+        mineList.replaceChildren();
+        if (!mineCache.length) { mineList.textContent = t('submit.mineEmpty'); return; }
+        for (const it of mineCache) {
           const row = document.createElement('div');
           row.style.cssText = 'border-bottom:1px solid var(--border);padding-bottom:10px;';
           const title = document.createElement('div');
@@ -145,70 +447,128 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           meta.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;';
           const pill = document.createElement('span');
           pill.className = `status-pill status-${it.status}`;
-          pill.textContent = t("status." + it.status);
+          pill.textContent = t('status.' + it.status);
           const date = document.createElement('span');
           date.style.cssText = 'font-size:12px;color:var(--muted);';
           date.textContent = (it.created_at || '').slice(0, 10);
           meta.append(pill, date);
           row.append(title, meta);
-          mineEl.appendChild(row);
+          mineList.appendChild(row);
         }
-      } catch {
-        mineEl.textContent = '网络异常，稍后再试。';
       }
-    }
 
-    (async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        const data = (await res.json()) as { user?: unknown };
-        if (data.user) {
-          submitPanel.hidden = false;
-          submitPanel.style.display = '';
-          loadMine();
-          return;
+      async function loadMine() {
+        mineState = 'loading';
+        renderMine();
+        try {
+          const res = await fetch('/api/items/mine');
+          if (!res.ok) { mineState = 'err'; renderMine(); return; }
+          const data = (await res.json()) as { items: Array<{ title: string; status: string; created_at?: string }> };
+          mineCache = data.items || [];
+          mineState = 'loaded';
+          renderMine();
+        } catch {
+          mineState = 'err';
+          mineList.textContent = t('submit.mineNetErr');
         }
-      } catch {}
-      loginPanel.hidden = false;
-      document.getElementById('login-hint')!.textContent = '提示：若线上点击登录报 503，说明还未在 Cloudflare Pages 配置 GITHUB_CLIENT_ID 等环境变量。';
-    })();
-
-    const form = document.getElementById('submit-form') as HTMLFormElement;
-    const msg = document.getElementById('form-msg')!;
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      msg.innerHTML = '';
-      const fd = new FormData(form);
-      const payload = {
-        type: fd.get('type'),
-        title: fd.get('title'),
-        summary: fd.get('summary'),
-        content: fd.get('content'),
-        url: fd.get('url'),
-        tags: String(fd.get('tags') || '').split(/[,，\s]+/).filter(Boolean),
-        icon_seed: currentIconSeed,
-      };
-      const btn = document.getElementById('submit-btn') as HTMLButtonElement;
-      btn.disabled = true;
-      try {
-        const res = await fetch('/api/items', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        const data = (await res.json()) as { error?: string };
-        const div = document.createElement('div');
-        div.className = `notice ${res.ok ? 'notice-ok' : 'notice-err'}`;
-        div.textContent = res.ok ? t('submit.ok') : (data.error || t('submit.fail'));
-        msg.appendChild(div);
-        if (res.ok) { form.reset(); loadMine(); }
-      } catch {
-        msg.textContent = ''; const d = document.createElement('div'); d.className = 'notice notice-err'; d.textContent = t('submit.netErr'); msg.appendChild(d);
-      } finally {
-        btn.disabled = false;
       }
-    });
-  
+
+      const loginPanel = document.getElementById('login-panel') as HTMLElement;
+      const submitPanel = document.getElementById('submit-panel') as HTMLElement;
+      (async () => {
+        try {
+          const res = await fetch('/api/auth/me');
+          const data = (await res.json()) as { user?: unknown };
+          if (data.user) {
+            submitPanel.hidden = false;
+            submitPanel.style.display = '';
+            updateTypeVisibility();
+            loadMine();
+            return;
+          }
+        } catch {}
+        loginPanel.hidden = false;
+        document.getElementById('login-hint')!.textContent = t('submit.login503Hint');
+      })();
+
+      window.addEventListener('echo-lang-change', () => {
+        fillAspectOptions();
+        applyStaticTranslations();
+        refreshIconPreview();
+        updateTypeVisibility();
+        renderMine();
+      }, { signal: ac.signal });
+
+      g.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const msg = document.getElementById('form-msg')!;
+        msg.replaceChildren();
+        const type = typeSelect.value;
+        const payload: Record<string, unknown> = {
+          type,
+          title: titleInput.value.trim(),
+          summary: summaryInput.value.trim(),
+          content: contentInput.value.trim(),
+          url: type === 'prompt' ? '' : urlInput.value.trim(),
+          tags: tagsInput.value.split(/[,，\s]+/).filter(Boolean),
+          icon_seed: type === 'prompt' ? '' : currentIconSeed,
+        };
+        if (type === 'prompt') {
+          if (!mediaUrlInput.value.trim()) {
+            const div = document.createElement('div');
+            div.className = 'notice notice-err';
+            div.textContent = t('submit.mediaRequiredErr');
+            msg.appendChild(div);
+            return;
+          }
+          payload.kind = promptKindSelect.value;
+          payload.media_url = mediaUrlInput.value.trim();
+          payload.poster_url = posterUrlInput.value.trim();
+          payload.aspect = currentAspectValue();
+          payload.model = (document.getElementById('model') as HTMLInputElement).value.trim();
+          payload.prompt_en = (document.getElementById('prompt-en') as HTMLTextAreaElement).value.trim();
+          payload.prompt_meta = {
+            title_en: (document.getElementById('title-en') as HTMLInputElement).value.trim(),
+            summary_en: (document.getElementById('summary-en') as HTMLInputElement).value.trim(),
+            params: (document.getElementById('params') as HTMLInputElement).value.split(/[,，]/).map((s) => s.trim()).filter(Boolean),
+            tipsZh: (document.getElementById('tips-zh') as HTMLInputElement).value.trim(),
+          };
+        }
+
+        const btn = document.getElementById('submit-btn') as HTMLButtonElement;
+        btn.disabled = true;
+        try {
+          const res = await fetch('/api/items', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+          });
+          const data = (await res.json()) as { error?: string };
+          const div = document.createElement('div');
+          div.className = `notice ${res.ok ? 'notice-ok' : 'notice-err'}`;
+          div.textContent = res.ok ? t('submit.ok') : (data.error || t('submit.fail'));
+          msg.appendChild(div);
+          if (res.ok) {
+            const prevType = type;
+            form.reset();
+            typeSelect.value = prevType;
+            customIconSeed = '';
+            measuredRatioLabel = '';
+            updateTypeVisibility();
+            loadMine();
+          }
+        } catch {
+          const div = document.createElement('div');
+          div.className = 'notice notice-err';
+          div.textContent = t('submit.netErr');
+          msg.appendChild(div);
+        } finally {
+          btn.disabled = false;
+        }
+      });
+
+      cleanupSubmit = () => { ac.abort(); modal.destroy(); };
+      document.addEventListener('astro:before-swap', () => { cleanupSubmit?.(); cleanupSubmit = null; }, { once: true, signal: ac.signal });
     }
     document.addEventListener('astro:page-load', () => initSubmitPage());
     initSubmitPage();
