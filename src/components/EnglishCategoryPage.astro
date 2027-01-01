@@ -1,8 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import CrossSitePromo from './CrossSitePromo.astro';
 import { SEED_ITEMS, GROUP_META, normalizeItem, type ItemType } from '../data/seed-items';
-import { BLOG_ARTICLES } from '../lib/seo';
+import { BLOG_ARTICLES, blogPostUrl, HOME_ORIGIN, SITE_ORIGIN } from '../lib/seo';
 
 interface Props { type: ItemType; }
 const { type } = Astro.props;
@@ -27,6 +26,8 @@ const collectionLd = {
   description,
   url: `https://note.echohaoran.top${enPath}`,
   inLanguage: 'en',
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  relatedLink: [`${HOME_ORIGIN}/`, ...articles.map((a) => blogPostUrl(a, 'jsonld_related'))],
   mainEntity: {
     '@type': 'ItemList',
     numberOfItems: items.length,
@@ -68,7 +69,6 @@ const collectionLd = {
       ))}
     </ul>
 
-    <CrossSitePromo articles={articles} lang="en" contextLabel={meta.title_en} />
   </div>
 </BaseLayout>
 

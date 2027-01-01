@@ -1,14 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { SEED_ITEMS, GROUP_META, TYPE_LABELS, CATEGORY_ORDER, normalizeItem } from '../data/seed-items';
-import { TOOLS } from '../lib/tools/catalog';
+import { SEED_ITEMS, GROUP_META, TYPE_LABELS, normalizeItem } from '../data/seed-items';
 
 interface Props { lang?: 'zh' | 'en'; }
 const { lang = 'zh' } = Astro.props;
 const en = lang === 'en';
 const total = SEED_ITEMS.length;
-const normalizedSeed = SEED_ITEMS.map((it, i) => normalizeItem(it, i));
-const prefix = en ? '/en' : '';
 ---
 <BaseLayout
   title={en ? 'EchoNote — AI Notes & Prompt Dictionary | 1,062 Entries + 23 Local Tools' : 'EchoNote — 精选 AI 笔记词典 · 1062 词条与 23 工具'}
@@ -36,35 +33,15 @@ const prefix = en ? '/en' : '';
       <p class="hero-eyebrow-mono">ECHONOTE // 05 SECTIONS · <span id="hero-total">{total}</span> ENTRIES</p>
       <h1 class="hg-hero-h1">
         <span class="hg-brand-title">EchoNote</span>
-        <span class="hg-cn-title">{en ? 'AI Notes & Dictionary' : '精选 AI 笔记'}</span>
+        <span class="hg-cn-title" data-i18n="hero.h1cn">{en ? 'AI Notes & Dictionary' : '精选 AI 笔记'}</span>
       </h1>
-      <p class="hero-one-liner">{en ? '1,062 curated Bot · Skill · MCP · Prompt entries + 23 local-first browser tools.' : 'Bot · Skill · MCP · Prompt 目录 1062 条 + 23 个纯本地交互小工具。'}</p>
+      <p class="hero-one-liner" data-i18n="hero.subnew">{en ? '1,062 curated Bot · Skill · MCP · Prompt entries + 23 local-first browser tools.' : 'Bot · Skill · MCP · Prompt 目录 1062 条 + 23 个纯本地交互小工具。'}</p>
       <div class="hero-actions-min">
-        <button type="button" class="hg-cta-outline" id="hero-open-page-btn">{en ? 'Zoom Into Book →' : '翻开当前页 →'}</button>
-        <a class="hg-cta-outline secondary-cta" href="/submit/">{en ? 'Contribute' : '参与投稿'}</a>
-        <a class="hg-cta-outline secondary-cta" href={`${prefix}/terms-index/`} hreflang={en ? 'en' : 'zh-CN'}>{en ? 'Static Directory' : '静态词条索引'}</a>
-        <a class="hg-cta-outline secondary-cta" href={en ? '/' : '/en/'} hreflang={en ? 'zh-CN' : 'en'}>{en ? '中文' : 'English'}</a>
+        <button type="button" class="hg-cta-outline" id="hero-open-page-btn" data-i18n="hero.explore">{en ? 'Zoom Into Book →' : '翻开当前页 →'}</button>
+        <a class="hg-cta-outline secondary-cta" href="/submit/" data-i18n="hero.contribute">{en ? 'Contribute' : '参与投稿'}</a>
       </div>
     </div>
   </section>
-
-  <nav class="container home-static-directory" aria-label="EchoNote 全站词条与工具快速索引" style="padding-bottom:40px">
-    <p class="home-static-eyebrow">DIRECTORY // 全部独立词条与工具静态直达链接（无需 3D 渲染即可访问）</p>
-    <div class="home-static-tools">
-      <strong>{en ? `Tools (${TOOLS.length}):` : `工具（${TOOLS.length}）：`}</strong>
-      {TOOLS.map((t) => <a href={en ? `/en/tools/${t.slug}/` : `/tools/${t.slug}/`}>{en ? t.nameEn : t.nameZh}</a>)}
-    </div>
-    {CATEGORY_ORDER.filter((t) => t !== 'tool').map((type) => (
-      <details class="home-static-group">
-        <summary>{en ? GROUP_META[type].title_en : GROUP_META[type].title} · {GROUP_META[type].title_en} ({normalizedSeed.filter((i) => i.type === type).length})</summary>
-        <ul class="home-static-list">
-          {normalizedSeed.filter((i) => i.type === type).map((it) => (
-            <li><a href={en ? `/en/terms/${it.slug}/` : `/terms/${it.slug}/`}>{it.code} {en ? (it.title_en || it.title) : it.title} · {en ? it.title : (it.title_en || it.title)}</a></li>
-          ))}
-        </ul>
-      </details>
-    ))}
-  </nav>
 
   <div class="town-tooltip" id="town-tooltip"></div>
 

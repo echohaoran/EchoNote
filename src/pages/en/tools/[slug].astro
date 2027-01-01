@@ -1,9 +1,7 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import { TOOLS, getCategoryBySlug } from '../../../lib/tools/catalog';
-import CrossSitePromo from '../../../components/CrossSitePromo.astro';
-import ToolResourceSlots from '../../../components/ToolResourceSlots.astro';
-import { getBlogArticlesForTool, toolUrl } from '../../../lib/seo';
+import { getBlogArticlesForTool, toolUrl, blogPostUrl, HOME_ORIGIN, SITE_ORIGIN } from '../../../lib/seo';
 import '../../../styles/tools.css';
 
 export function getStaticPaths() {
@@ -29,6 +27,11 @@ const softwareLd = {
   offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
   featureList: [...tool.tagsEn, ...tool.tags],
   author: { '@type': 'Person', name: 'EchoHaoRan', url: 'https://echohaoran.top/' },
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  relatedLink: [
+    `${HOME_ORIGIN}/`,
+    ...articles.map((a) => blogPostUrl(a, 'jsonld_related')),
+  ],
 };
 const breadcrumbLd = {
   '@type': 'BreadcrumbList',
@@ -100,8 +103,6 @@ const breadcrumbLd = {
       </ul>
     </section>
 
-    <ToolResourceSlots tool={tool} lang="en" />
-
     <section class="tl-related" aria-label="Related Tools">
       <h3 class="tl-panel-title" style="margin-bottom:16px">Related Tools</h3>
       <div class="tools-cat-row">
@@ -112,7 +113,6 @@ const breadcrumbLd = {
       </div>
     </section>
 
-    <CrossSitePromo articles={articles} lang="en" contextLabel={tool.nameEn} />
   </div>
 
   <script>

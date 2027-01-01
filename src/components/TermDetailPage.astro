@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import CrossSitePromo from './CrossSitePromo.astro';
 import { GROUP_META, TYPE_LABELS, normalizeItem } from '../data/seed-items';
 import type { PlazaItem } from '../data/seed-items';
 import { SEED_ITEMS } from '../data/seed-items';
@@ -13,6 +12,8 @@ import {
   getRelatedTerms,
   getRelatedToolsForTerm,
   getBlogArticlesForTerm,
+  blogPostUrl,
+  HOME_ORIGIN,
   cleanMetaDescription,
 } from '../lib/seo';
 
@@ -58,6 +59,11 @@ const definedTermLd = {
     url: catUrl,
   },
   keywords: tags.join(', '),
+  isPartOf: { '@id': `${SITE_ORIGIN}/#website` },
+  relatedLink: [
+    `${HOME_ORIGIN}/`,
+    ...articles.map((a) => blogPostUrl(a, 'jsonld_related')),
+  ],
 };
 
 const breadcrumbLd = {
@@ -160,7 +166,6 @@ const breadcrumbLd = {
       )}
     </section>
 
-    <CrossSitePromo articles={articles} lang={lang} contextLabel={primaryTitle} />
   </article>
 
   <script is:inline>

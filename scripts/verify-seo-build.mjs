@@ -32,8 +32,8 @@ function checkHtml(file, html, { expectTerm, expectTool, expectLang }) {
     'type="application/ld+json"',
     `data-cf-beacon='{"token": "${beaconToken}", "spa": true}'`,
     'rel="canonical"',
-    'blog.echohaoran.top',
-    'echohaoran.top',
+    'https://echohaoran.top/',
+    'blog.echohaoran.top/posts/',
   ];
   for (const token of mustContain) {
     if (!html.includes(token)) errors.push(`${rel}: missing ${token}`);
@@ -43,12 +43,17 @@ function checkHtml(file, html, { expectTerm, expectTool, expectLang }) {
     for (const ld of ['"DefinedTerm"', '"BreadcrumbList"']) {
       if (!html.includes(ld)) errors.push(`${rel}: missing JSON-LD ${ld}`);
     }
+    if (html.includes('class="hg-promo"')) errors.push(`${rel}: visible EchoBlog promo card must be removed`);
+    if (!html.includes('"relatedLink"')) errors.push(`${rel}: missing JSON-LD relatedLink`);
     for (const href of ['hreflang="zh-CN"', 'hreflang="en"', `hreflang="x-default"`]) {
       if (!html.includes(href)) errors.push(`${rel}: missing ${href}`);
     }
   }
   if (expectTool && !html.includes('"SoftwareApplication"')) {
     errors.push(`${rel}: missing SoftwareApplication JSON-LD`);
+  }
+  if (expectTool && (html.includes('class="hg-promo"') || html.includes('class="tool-resources"') || html.includes('tool-affiliate-list'))) {
+    errors.push(`${rel}: visible promo/affiliate block must be removed`);
   }
   if (expectLang === 'en' && expectedHreflangEn && !html.includes(expectedHreflangEn)) {
     errors.push(`${rel}: missing en hreflang`);
@@ -107,10 +112,21 @@ if (!robots.includes('Sitemap: https://note.echohaoran.top/sitemap.xml')) errors
 if (robots.includes('Disallow: /terms')) errors.push('robots.txt blocks /terms/');
 
 const homeHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
-if (!homeHtml.includes('/terms/')) errors.push('homepage has no static <a href="/terms/..."> links');
+const enHomeHtml = fs.readFileSync(path.join(distDir, 'en', 'index.html'), 'utf-8');
+for (const [label, html] of [['zh home', homeHtml], ['en home', enHomeHtml]]) {
+  if (html.includes('home-static-directory') || html.includes('static-term-links') || html.includes('href="/terms/') || html.includes('href="/en/terms/')) {
+    errors.push(`${label} still contains static SEO link blocks`);
+  }
+  if (html.includes('class="hg-promo"')) errors.push(`${label} contains promo cards`);
+  if (!html.includes('town-canvas')) errors.push(`${label} missing 3D book canvas`);
+}
 const homeScripts = [...homeHtml.matchAll(/<script[^>]+src="([^"]+)"[^>]*>/g)].map((m) => m[1]).filter((s) => s.startsWith('/_astro/'));
 const homeModulesText = homeScripts.map((s) => fs.readFileSync(path.join(distDir, s), 'utf-8')).join('\n');
-if (!homeHtml.includes('town-canvas') || !homeModulesText.includes('book3d')) errors.push('homepage 3D book script missing');
+if (!homeModulesText.includes('book3d')) errors.push('homepage 3D book script missing');
+
+const llmsTxt = fs.readFileSync(path.join(distDir, 'llms.txt'), 'utf-8');
+if (!llmsTxt.includes('https://blog.echohaoran.top/')) errors.push('llms.txt missing EchoBlog link');
+if (!llmsTxt.includes('https://echohaoran.top/') || !llmsTxt.includes('/mcp')) errors.push('llms.txt missing EchoHome or MCP link');
 
 const totalFiles = countFiles(distDir);
 if (totalFiles > 5000) errors.push(`dist file count ${totalFiles} exceeds 5000 safety budget`);
