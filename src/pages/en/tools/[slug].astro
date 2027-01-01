@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../../layouts/BaseLayout.astro';
+import NoteFooterAd from '../../../components/NoteFooterAd.astro';
 import { TOOLS, getCategoryBySlug } from '../../../lib/tools/catalog';
 import { getBlogArticlesForTool, toolUrl, blogPostUrl, HOME_ORIGIN, SITE_ORIGIN } from '../../../lib/seo';
 import '../../../styles/tools.css';
@@ -114,6 +115,8 @@ const breadcrumbLd = {
     </section>
 
   </div>
+
+  <NoteFooterAd lang="en" />
 
   <script>
     import { mountToolBySlug } from '../../../components/tools/mount';

@@ -1,0 +1,91 @@
+---
+interface Props {
+  lang?: 'zh' | 'en';
+}
+const { lang = 'zh' } = Astro.props;
+const client = (import.meta.env.PUBLIC_ADSENSE_CLIENT || '').trim();
+const slot = (import.meta.env.PUBLIC_ADSENSE_SLOT || '').trim();
+const enabled = Boolean(client && slot);
+---
+{enabled && (
+  <section class="note-footer-ad container" aria-label={lang === 'en' ? 'Advertisement' : '广告'} data-note-footer-ad>
+    <div class="note-footer-ad-box">
+      <span class="note-footer-ad-label" aria-hidden="true">AD</span>
+      <ins
+        class="adsbygoogle note-footer-ad-ins"
+        data-ad-client={client}
+        data-ad-slot={slot}
+        data-ad-format="horizontal"
+        data-full-width-responsive="true"
+      ></ins>
+    </div>
+  </section>
+)}
+{enabled && (
+  <script is:inline define:vars={{ client }}>
+    (function () {
+      function ensureScript() {
+        if (document.querySelector('script[data-adsbygoogle-loader]')) return;
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(client);
+        s.crossOrigin = 'anonymous';
+        s.setAttribute('data-adsbygoogle-loader', '1');
+        document.head.appendChild(s);
+      }
+      function pushAds() {
+        document.querySelectorAll('section[data-note-footer-ad] ins.adsbygoogle').forEach(function (el) {
+          if (el.getAttribute('data-note-ad-pushed') === '1') return;
+          el.setAttribute('data-note-ad-pushed', '1');
+          try {
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+          } catch (e) {}
+        });
+      }
+      function run() {
+        if (!document.querySelector('section[data-note-footer-ad]')) return;
+        ensureScript();
+        pushAds();
+      }
+      run();
+      if (!window.__noteFooterAdBound) {
+        window.__noteFooterAdBound = true;
+        document.addEventListener('astro:page-load', run);
+      }
+    })();
+  </script>
+)}
+
+<style is:inline>
+  .note-footer-ad { margin-top: 32px; margin-bottom: 32px; }
+  .note-footer-ad-box {
+    position: relative;
+    min-height: 90px;
+    max-height: 120px;
+    overflow: hidden;
+    border: 1px solid rgba(128, 128, 128, 0.28);
+    background: rgba(128, 128, 128, 0.04);
+    padding: 18px 12px 8px;
+    box-sizing: border-box;
+  }
+  .note-footer-ad-label {
+    position: absolute;
+    top: 3px;
+    left: 8px;
+    font: 500 9px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.08em;
+    color: rgba(128, 128, 128, 0.8);
+  }
+  .note-footer-ad-ins {
+    display: block;
+    width: 100%;
+    min-height: 90px;
+    max-height: 120px;
+    overflow: hidden;
+    margin: 0 auto;
+  }
+  @media (max-width: 768px) {
+    .note-footer-ad-box { max-height: 100px; }
+    .note-footer-ad-ins { max-height: 100px; }
+  }
+</style>

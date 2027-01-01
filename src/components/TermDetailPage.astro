@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import NoteFooterAd from './NoteFooterAd.astro';
 import { GROUP_META, TYPE_LABELS, normalizeItem } from '../data/seed-items';
 import type { PlazaItem } from '../data/seed-items';
 import { SEED_ITEMS } from '../data/seed-items';
@@ -167,6 +168,8 @@ const breadcrumbLd = {
     </section>
 
   </article>
+
+  <NoteFooterAd lang={lang} />
 
   <script is:inline>
     (function () {
