@@ -21,6 +21,8 @@ export function GET() {
     ...CATEGORY_ORDER.map((t) => `- ${GROUP_META[t].title}（${GROUP_META[t].title_en}）：https://note.echohaoran.top${GROUP_META[t].path} — ${GROUP_META[t].desc}`),
     '- 友链与媒体矩阵：https://note.echohaoran.top/links/',
     '- 投稿入口：https://note.echohaoran.top/submit/ （支持 GitHub OAuth 登录投稿）',
+    '- 远程 MCP Server 接口：https://note.echohaoran.top/mcp （接入说明见 https://note.echohaoran.top/mcps/ ）',
+    '- 全部独立词条索引：https://note.echohaoran.top/terms-index/ （英文：https://note.echohaoran.top/en/terms-index/ ）',
     '',
     '## 个人媒体矩阵',
     ...SITE_LINKS.map((l) => `- ${l.name}：${l.url}`),
@@ -38,7 +40,7 @@ export function GET() {
     const catItems = items.filter((i) => i.type === t);
     lines.push(`### ${meta.emoji} ${meta.title} / ${meta.title_en}（专区：https://note.echohaoran.top${meta.path}）`, meta.desc, '');
     for (const it of catItems) {
-      lines.push(`- [${it.code}] ${it.title} / ${it.title_en || it.title}${it.featured ? '（站长精选）' : ''}`);
+      lines.push(`- [${it.code}] [${it.title} / ${it.title_en || it.title}](https://note.echohaoran.top/terms/${it.slug}/)${it.featured ? '（站长精选）' : ''}`);
       lines.push(`  - 摘要：${it.summary} | EN: ${it.summary_en || it.summary}`);
       lines.push(`  - 适用场景：${it.scenario}；标签：${it.tags.join('、')}`);
     }

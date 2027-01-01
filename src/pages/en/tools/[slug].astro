@@ -1,0 +1,139 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { TOOLS, getCategoryBySlug } from '../../../lib/tools/catalog';
+import CrossSitePromo from '../../../components/CrossSitePromo.astro';
+import ToolResourceSlots from '../../../components/ToolResourceSlots.astro';
+import { getBlogArticlesForTool, toolUrl } from '../../../lib/seo';
+import '../../../styles/tools.css';
+
+export function getStaticPaths() {
+  return TOOLS.map((tool) => ({ params: { slug: tool.slug }, props: { tool } }));
+}
+
+const { tool } = Astro.props;
+const catMeta = getCategoryBySlug(tool.category);
+const pageDesc = `${tool.descEn} ${tool.descZh}`;
+const related = TOOLS.filter((t) => t.category === tool.category && t.slug !== tool.slug).slice(0, 6);
+const articles = getBlogArticlesForTool(tool);
+const enCanonical = toolUrl(tool.slug, 'en');
+const softwareLd = {
+  '@type': 'SoftwareApplication',
+  name: tool.nameEn,
+  alternateName: tool.nameZh,
+  description: tool.descEn,
+  url: enCanonical,
+  applicationCategory: 'BrowserApplication',
+  operatingSystem: 'Any (Web Browser)',
+  inLanguage: ['en', 'zh-CN'],
+  isAccessibleForFree: true,
+  offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' },
+  featureList: [...tool.tagsEn, ...tool.tags],
+  author: { '@type': 'Person', name: 'EchoHaoRan', url: 'https://echohaoran.top/' },
+};
+const breadcrumbLd = {
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'EchoNote Home', item: 'https://note.echohaoran.top/en/' },
+    { '@type': 'ListItem', position: 2, name: 'Interactive Tools', item: 'https://note.echohaoran.top/en/tools/' },
+    { '@type': 'ListItem', position: 3, name: tool.nameEn, item: enCanonical },
+  ],
+};
+---
+
+<BaseLayout
+  title={`${tool.nameEn} · Free Local Browser Tool | EchoNote`}
+  description={pageDesc}
+  lang="en"
+  activeSection="tool"
+  zhUrl={`/tools/${tool.slug}/`}
+  enUrl={`/en/tools/${tool.slug}/`}
+  ogType="website"
+  extraJsonLd={[softwareLd, breadcrumbLd]}
+>
+  <div class="container cat-page-wrap tools-wrap" id="tool-detail-root" data-slug={tool.slug}>
+    <div class="tl-topbar">
+      <a class="tl-back" href="/en/tools/">← All Tools</a>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+        <a class="tl-back" href={`/tools/${tool.slug}/`} hreflang="zh-CN" lang="zh-CN">中文页面 →</a>
+        <a class="tl-back" href="/en/">3D Book Desk</a>
+      </div>
+      <span class="tl-crumb">TOOL / {tool.code} / {tool.slug}</span>
+    </div>
+
+    <section class="tl-hero">
+      <div class="tl-hero-main">
+        <div class="tool-hub-sym tool-hub-sym-lg" aria-hidden="true">{tool.symbol}</div>
+        <div>
+          <p class="cat-eyebrow-mono" style="margin-bottom:6px">{tool.code} // {catMeta?.en.toUpperCase() || 'TOOL'}</p>
+          <h1>{tool.nameEn}</h1>
+          <p lang="zh-CN" style="font-size:1.05rem;font-weight:600;opacity:.8;margin:4px 0 8px">{tool.nameZh}</p>
+          <p class="tl-hero-desc">{tool.descEn}</p>
+          <p lang="zh-CN" style="font-size:.92rem;opacity:.72;margin:6px 0 0">{tool.descZh}</p>
+          <div class="tl-hero-meta">
+            <span class="tl-mini-pill">{catMeta?.en}</span>
+            {tool.tagsEn.map((tg) => <span class="tl-mini-pill">#{tg}</span>)}
+          </div>
+        </div>
+      </div>
+      <div class="tl-hero-actions">
+        {tool.originUrl && (
+          <a class="tl-btn" href={tool.originUrl} target="_blank" rel="noopener noreferrer">Reference Source ↗</a>
+        )}
+      </div>
+    </section>
+
+    <div class="tools-local-badge" style="margin:0 0 20px">
+      LOCAL MODE ACTIVE: All inputs, files and secrets are processed in this browser tab only — never sent over the network.
+    </div>
+
+    <div class="tl-workbench" id="tool-workbench-root" data-tool-slug={tool.slug} aria-label={`${tool.nameEn} Workbench`}>
+      <noscript><p class="tl-note">Enable JavaScript to run this tool locally in your browser. Full tool descriptions remain readable without JavaScript.</p></noscript>
+    </div>
+
+    <section class="tl-seo-about" aria-labelledby="en-tool-about-heading" style="margin-top:32px;padding:20px 22px;border:1px solid rgba(128,128,128,.25)">
+      <h2 id="en-tool-about-heading" style="margin:0 0 10px;font-size:1.15rem">About {tool.nameEn}</h2>
+      <p style="line-height:1.75">{tool.descEn} Everything is processed locally on your device — ideal for JSON payloads, tokens, hashes, and private text.</p>
+      <p lang="zh-CN" style="line-height:1.75;opacity:.8">{tool.nameZh}：{tool.descZh}</p>
+      <ul style="line-height:1.8;font-size:.9rem">
+        <li>Tags: {tool.tagsEn.join(', ')} ({tool.tags.join(' / ')})</li>
+        <li>Chinese version: <a href={`/tools/${tool.slug}/`}>{toolUrl(tool.slug, 'zh')}</a></li>
+      </ul>
+    </section>
+
+    <ToolResourceSlots tool={tool} lang="en" />
+
+    <section class="tl-related" aria-label="Related Tools">
+      <h3 class="tl-panel-title" style="margin-bottom:16px">Related Tools</h3>
+      <div class="tools-cat-row">
+        {related.map((r) => (
+          <a class="cat-tag-pill" href={`/en/tools/${r.slug}/`} style="text-decoration:none">{r.code} {r.nameEn}</a>
+        ))}
+        <a class="cat-tag-pill" href="/en/tools/" style="text-decoration:none">Browse all 23 tools →</a>
+      </div>
+    </section>
+
+    <CrossSitePromo articles={articles} lang="en" contextLabel={tool.nameEn} />
+  </div>
+
+  <script>
+    import { mountToolBySlug } from '../../../components/tools/mount';
+
+    let cleanupTool: (() => void) | null = null;
+    let initSeq = 0;
+
+    async function initToolPage() {
+      const wb = document.getElementById('tool-workbench-root');
+      if (!wb || !wb.isConnected) return;
+      const slug = wb.dataset.toolSlug || '';
+      const seq = ++initSeq;
+      if (cleanupTool) { cleanupTool(); cleanupTool = null; }
+      const cleanup = await mountToolBySlug(slug, wb);
+      if (!wb.isConnected || seq !== initSeq) { cleanup(); return; }
+      cleanupTool = cleanup;
+    }
+
+    document.addEventListener('astro:before-swap', () => { if (cleanupTool) { cleanupTool(); cleanupTool = null; } });
+    document.addEventListener('astro:page-load', initToolPage);
+    initToolPage();
+  </script>
+</BaseLayout>

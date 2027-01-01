@@ -46,6 +46,18 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
     </div>
 
     <div class="card-grid cat-card-grid" id="tools-grid"></div>
+    <noscript>
+      <p class="tl-note">以下 23 个工具均可直接点击进入静态详情页与交互工作台：</p>
+    </noscript>
+    <ul class="tools-static-list" aria-label="全部 23 个工具直达链接" style="list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin:16px 0 0">
+      {TOOLS.map((t) => (
+        <li>
+          <a href={`/tools/${t.slug}/`} style="display:block;padding:10px 12px;border:1px solid rgba(128,128,128,.25);color:inherit;text-decoration:none">
+            <strong>{t.code} {t.nameZh}</strong> · <span style="opacity:.75">{t.nameEn}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
     <div class="empty-state" id="tools-empty" hidden>没有找到匹配的交互工具，换个关键词或切换分类试试？</div>
 
     <section class="tools-cheat-section" id="tools-community-section" aria-label="社区工具投稿" hidden>
@@ -140,7 +152,7 @@ const pageDesc = 'EchoNote 纯前端交互式小工具箱：进制转换、JSON 
         $('tools-showing').textContent = en() ? `Showing ${list.length} of ${TOOLS.length} tools` : `显示 ${list.length} / ${TOOLS.length} 个交互工具`;
         for (const t of list) {
           const card = document.createElement('a');
-          card.href = `/tools/${t.slug}/`;
+          card.href = en() && window.location.pathname.startsWith('/en/') ? `/en/tools/${t.slug}/` : `/tools/${t.slug}/`;
           card.className = 'tool-hub-card plaza-card';
           card.dataset.slug = t.slug;
 

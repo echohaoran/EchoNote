@@ -2,26 +2,37 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Allow: /terms/
+Allow: /en/
+Allow: /tools/
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Allow: /terms/
+Allow: /en/
 
 User-agent: GPTBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Allow: /terms/
+Allow: /en/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Allow: /terms/
+Allow: /en/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /admin/
 Disallow: /api/
+Allow: /terms/
+Allow: /en/
 
 Sitemap: https://note.echohaoran.top/sitemap.xml
 # LLMs: https://note.echohaoran.top/llms.txt

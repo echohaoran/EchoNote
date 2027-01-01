@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { TOOLS, TOOL_CATEGORIES, getCategoryBySlug } from '../../lib/tools/catalog';
+import '../../styles/tools.css';
+
+const description = '23 free browser-native developer, text, image, QR code and productivity tools — 100% local execution, zero data upload. 23 个纯本地浏览器交互工具箱。';
+---
+<BaseLayout title="23 Free Online Browser Tools — Local & Private | EchoNote" description={description} lang="en" activeSection="tool" zhUrl="/tools/" enUrl="/en/tools/">
+  <div class="container cat-page-wrap tools-wrap" id="en-tools-hub">
+    <section class="cat-min-head">
+      <div class="cat-min-text">
+        <p class="cat-eyebrow-mono">TOOLS // 23 LOCAL WORKBENCHES</p>
+        <h1 class="cat-min-h1">Interactive Browser Tools</h1>
+        <div class="cat-yellow-bar"></div>
+        <p class="cat-min-desc">23 genuinely useful browser-native tools: JSON formatter, base converter, scientific calculator, hashing, QR codes and image utilities. All processing stays in your browser.</p>
+        <p class="cat-min-desc" lang="zh-CN">23 个纯本地运行的浏览器交互工具：JSON、进制、计算器、哈希加密、二维码与图像处理，数据绝不上传。</p>
+        <div class="tools-local-badge">100% LOCAL IN BROWSER · ZERO UPLOAD · FREE · NO SIGN-UP</div>
+      </div>
+      <div class="cat-min-actions">
+        <a class="hg-cta-outline" href="/tools/" hreflang="zh-CN">中文工具箱 →</a>
+        <a class="hg-text-link" href="/en/">Back to 3D Desk</a>
+      </div>
+    </section>
+
+    {TOOL_CATEGORIES.map((c) => {
+      const list = TOOLS.filter((t) => t.category === c.slug);
+      return (
+        <section style="margin-top:30px">
+          <h2 style="font-size:1.2rem;margin-bottom:6px">{c.en} · {c.zh}</h2>
+          <p style="opacity:.75;font-size:.92rem;margin-bottom:14px">{c.descEn}</p>
+          <div class="card-grid cat-card-grid">
+            {list.map((t) => (
+              <a class="tool-hub-card plaza-card" href={`/en/tools/${t.slug}/`} style="text-decoration:none;color:inherit">
+                <span class="tool-hub-code">{t.code} // TOOL</span>
+                <h3 class="tool-hub-title" style="margin:10px 0 8px">{t.nameEn} · {t.nameZh}</h3>
+                <p class="tool-hub-desc">{t.descEn}</p>
+                <div class="tool-hub-foot"><span>{getCategoryBySlug(t.category)?.en}</span><span class="tool-hub-open">Open →</span></div>
+              </a>
+            ))}
+          </div>
+        </section>
+      );
+    })}
+  </div>
+</BaseLayout>

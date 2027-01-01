@@ -13,6 +13,11 @@ interface Props {
   robots?: string;
   collectionItems?: PlazaItem[];
   activeSection?: string;
+  lang?: 'zh' | 'en';
+  zhUrl?: string;
+  enUrl?: string;
+  ogType?: string;
+  extraJsonLd?: Record<string, unknown>[];
 }
 const {
   title = 'EchoNote',
@@ -20,12 +25,20 @@ const {
   robots = 'index, follow, max-image-preview:large',
   collectionItems,
   activeSection = 'home',
+  lang = 'zh',
+  zhUrl,
+  enUrl,
+  ogType = 'website',
+  extraJsonLd = [],
 } = Astro.props;
 
 const siteOrigin = 'https://note.echohaoran.top';
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
 const canonicalUrl = `${siteOrigin}${pathname}`;
 const ogImage = `${siteOrigin}/brand/meowai-plaza-visual.webp`;
+const htmlLang = lang === 'en' ? 'en' : 'zh-CN';
+const zhHref = zhUrl ? (zhUrl.startsWith('http') ? zhUrl : `${siteOrigin}${zhUrl}`) : null;
+const enHref = enUrl ? (enUrl.startsWith('http') ? enUrl : `${siteOrigin}${enUrl}`) : null;
 const listForSchema = collectionItems || (pathname === '/' ? SEED_ITEMS.map((it, i) => normalizeItem(it, i)) : null);
 
 const graph: Record<string, unknown>[] = [
@@ -54,26 +67,37 @@ if (listForSchema && listForSchema.length) {
     },
   });
 }
+graph.push(...extraJsonLd);
 const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 
-const navItems = [
-  { key: 'all', label: '总览', href: '/', sec: 'home' },
-  { key: 'bot', label: '机器人', href: '/bots/', sec: 'bot' },
-  { key: 'skill', label: '技能', href: '/skills/', sec: 'skill' },
-  { key: 'tool', label: '工具', href: '/tools/', sec: 'tool' },
-  { key: 'mcp', label: 'MCP', href: '/mcps/', sec: 'mcp' },
-  { key: 'prompt', label: '提示词', href: '/prompts/', sec: 'prompt' },
-];
+const navItems = lang === 'en'
+  ? [
+      { key: 'all', label: 'Overview', href: '/en/', sec: 'home' },
+      { key: 'bot', label: 'Bots', href: '/en/bots/', sec: 'bot' },
+      { key: 'skill', label: 'Skills', href: '/en/skills/', sec: 'skill' },
+      { key: 'tool', label: 'Tools', href: '/en/tools/', sec: 'tool' },
+      { key: 'mcp', label: 'MCP', href: '/en/mcps/', sec: 'mcp' },
+      { key: 'prompt', label: 'Prompts', href: '/en/prompts/', sec: 'prompt' },
+    ]
+  : [
+      { key: 'all', label: '总览', href: '/', sec: 'home' },
+      { key: 'bot', label: '机器人', href: '/bots/', sec: 'bot' },
+      { key: 'skill', label: '技能', href: '/skills/', sec: 'skill' },
+      { key: 'tool', label: '工具', href: '/tools/', sec: 'tool' },
+      { key: 'mcp', label: 'MCP', href: '/mcps/', sec: 'mcp' },
+      { key: 'prompt', label: '提示词', href: '/prompts/', sec: 'prompt' },
+    ];
 ---
 <!doctype html>
-<html lang="zh-CN" data-theme="dark" data-lang="zh">
+<html lang={htmlLang} data-theme="dark" data-lang={lang} data-page-lang={lang}>
   <head>
     <script is:inline>
       (function () {
         try {
           var savedLang = localStorage.getItem('echo_lang');
           var navLang = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-          var lang = (savedLang === 'zh' || savedLang === 'en') ? savedLang : (String(navLang).toLowerCase().indexOf('en') === 0 ? 'en' : 'zh');
+          var forced = document.documentElement.getAttribute('data-page-lang');
+          var lang = (forced === 'zh' || forced === 'en') ? forced : ((savedLang === 'zh' || savedLang === 'en') ? savedLang : (String(navLang).toLowerCase().indexOf('en') === 0 ? 'en' : 'zh'));
           document.documentElement.dataset.lang = lang;
           document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
           var savedTheme = localStorage.getItem('echo_theme');
@@ -89,14 +113,18 @@ const navItems = [
     <meta name="author" content="EchoHaoRan" />
     <meta name="robots" content={robots} />
     <link rel="canonical" href={canonicalUrl} />
+    {zhHref && <link rel="alternate" hreflang="zh-CN" href={zhHref} />}
+    {enHref && <link rel="alternate" hreflang="en" href={enHref} />}
+    {(zhHref || enHref) && <link rel="alternate" hreflang="x-default" href={zhHref || enHref} />}
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:site_name" content="EchoNote" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImage} />
+    <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
@@ -104,10 +132,11 @@ const navItems = [
     <link rel="icon" type="image/svg+xml" href="/brand/favicon-meowai.svg" />
     <ClientRouter />
     <script type="application/ld+json" is:inline set:html={jsonLd} />
+    <script is:inline set:html={`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bfde6549e5c24066af4153cfff6a88f5", "spa": true}'><\/script>`}></script>
   </head>
   <body>
     <header class="site-header" id="site-header" transition:persist="echonote-header" style="view-transition-name: echonote-header;">
-      <a class="hg-brand" href="/" aria-label="EchoNote Home">
+      <a class="hg-brand" href={lang === 'en' ? '/en/' : '/'} aria-label="EchoNote Home">
         <img src="/brand/favicon-meowai.svg" width="24" height="24" alt="" />
         <span>ECHONOTE</span>
       </a>
@@ -122,7 +151,7 @@ const navItems = [
           <button type="button" data-lang-set="zh" class="active">中</button><span>/</span><button type="button" data-lang-set="en">EN</button>
         </div>
         <button type="button" id="theme-toggle" class="hg-tool-btn hg-theme-btn" aria-label="Toggle theme">☀️</button>
-        <div class="hg-auth" id="auth-area"><a class="hg-auth-link" href="/submit/">登录 / 投稿</a></div>
+        <div class="hg-auth" id="auth-area"><a class="hg-auth-link" href="/submit/">{lang === 'en' ? 'Sign in / Submit' : '登录 / 投稿'}</a></div>
       </div>
     </header>
 
@@ -140,11 +169,16 @@ const navItems = [
     <footer class="site-footer" style="view-transition-name: none;">
       <div class="container hg-footer-inner">
         <span class="hg-footer-brand">EchoNote</span>
+        <nav class="hg-footer-links" aria-label="隐私与合规">
+          <a href="/privacy/">{lang === 'en' ? 'Privacy & Cookies' : '隐私与 Cookie 政策'}</a>
+          <a href="/mcps/">{lang === 'en' ? 'MCP Server' : 'MCP 接入说明'}</a>
+          <a href="/terms-index/">{lang === 'en' ? 'All Entries' : '全部词条索引'}</a>
+        </nav>
         <nav class="hg-footer-links" aria-label="跨站与社交链接">
           <a href="https://echohaoran.top/" target="_blank" rel="noopener noreferrer">EchoHome</a>
           <a href="https://blog.echohaoran.top/" target="_blank" rel="noopener noreferrer">EchoBlog</a>
-          <a href="https://echohaoran.top/#contact" target="_blank" rel="noopener noreferrer" data-i18n="nav.contact">联系与合作</a>
-          <a href="/links/">友链矩阵</a>
+          <a href="https://echohaoran.top/#contact" target="_blank" rel="noopener noreferrer" data-i18n="nav.contact">{lang === 'en' ? 'Contact' : '联系与合作'}</a>
+          <a href="/links/">{lang === 'en' ? 'Links' : '友链矩阵'}</a>
           <a href="/submit/">GitHub 投稿</a>
           <span class="hg-footer-sep">/</span>
           <a href="http://xhslink.com/m/8eqzBqQl4f" target="_blank" rel="noopener noreferrer">小红书</a>
@@ -166,7 +200,20 @@ const navItems = [
       const PATH_SEC: Record<string, string> = { '/': 'home', '/bots/': 'bot', '/skills/': 'skill', '/tools/': 'tool', '/mcps/': 'mcp', '/prompts/': 'prompt' };
       function syncNavActive() {
         const p = window.location.pathname;
-        const sec = PATH_SEC[p] || (p.startsWith('/tools/') ? 'tool' : p.startsWith('/submit') ? 'submit' : '');
+        const isEn = document.documentElement.dataset.lang === 'en';
+        const enHrefMap: Record<string, string> = { home: '/en/', bot: '/en/bots/', skill: '/en/skills/', tool: '/en/tools/', mcp: '/en/mcps/', prompt: '/en/prompts/' };
+        const zhHrefMap: Record<string, string> = { home: '/', bot: '/bots/', skill: '/skills/', tool: '/tools/', mcp: '/mcps/', prompt: '/prompts/' };
+        const labelEn: Record<string, string> = { all: 'Overview', bot: 'Bots', skill: 'Skills', tool: 'Tools', mcp: 'MCP', prompt: 'Prompts' };
+        const labelZh: Record<string, string> = { all: '总览', bot: '机器人', skill: '技能', tool: '工具', mcp: 'MCP', prompt: '提示词' };
+        document.querySelectorAll<HTMLAnchorElement>('.hg-nav a[data-sec]').forEach((a) => {
+          const k = a.dataset.sec || 'home';
+          a.href = isEn ? (enHrefMap[k] || '/en/') : (zhHrefMap[k] || '/');
+          if (k !== 'submit') a.textContent = (isEn ? labelEn : labelZh)[k] || a.textContent;
+        });
+        const brand = document.querySelector<HTMLAnchorElement>('.hg-brand');
+        if (brand) brand.href = isEn ? '/en/' : '/';
+        const enPath = p.replace(/^\/en/, '') || '/';
+        const sec = PATH_SEC[enPath] || (enPath.startsWith('/tools/') ? 'tool' : p.startsWith('/submit') ? 'submit' : '');
         document.querySelectorAll<HTMLAnchorElement>('.hg-nav a[data-sec]').forEach((a) => {
           const on = a.dataset.sec === sec;
           a.classList.toggle('active', on);
@@ -225,7 +272,16 @@ const navItems = [
         const span = document.createElement('span'); span.textContent = getLang() === 'en' ? 'Submit' : '投稿';
         a.appendChild(span); box.replaceChildren(a);
       }
-      window.addEventListener('echo-lang-change', () => { renderAuth(); syncThemeButton(); });
+      window.addEventListener('echo-lang-change', () => {
+        renderAuth(); syncThemeButton();
+        const pageLang = document.documentElement.getAttribute('data-page-lang');
+        const current = getLang();
+        if (pageLang && current !== pageLang) {
+          const sel = current === 'en' ? 'link[rel="alternate"][hreflang="en"]' : 'link[rel="alternate"][hreflang="zh-CN"]';
+          const alt = document.querySelector<HTMLLinkElement>(sel)?.href;
+          if (alt && alt !== window.location.href) window.location.href = alt;
+        }
+      });
       (async () => {
         try {
           const res = await fetch('/api/auth/me');
@@ -248,8 +304,9 @@ const navItems = [
         const ev = e as unknown as { newDocument?: Document };
         drawer.closeDrawer();
         if (ev.newDocument) {
-          ev.newDocument.documentElement.dataset.lang = document.documentElement.dataset.lang || getLang();
-          ev.newDocument.documentElement.lang = ev.newDocument.documentElement.dataset.lang === 'zh' ? 'zh-CN' : 'en';
+          const nextLang = ev.newDocument.documentElement.dataset.pageLang || document.documentElement.dataset.lang || getLang();
+          ev.newDocument.documentElement.dataset.lang = nextLang;
+          ev.newDocument.documentElement.lang = nextLang === 'zh' ? 'zh-CN' : 'en';
           ev.newDocument.documentElement.dataset.theme = document.documentElement.dataset.theme || 'dark';
           ev.newDocument.documentElement.dataset.navDir = document.documentElement.dataset.navDir || 'forward';
         }

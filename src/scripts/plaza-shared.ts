@@ -109,7 +109,19 @@ export function renderItemCard(item: PlazaItem, onOpen: (it: PlazaItem) => void)
   }
   const h3 = document.createElement('h3');
   h3.className = 'card-title';
-  h3.textContent = loc.title;
+  const h3Link = document.createElement('a');
+  h3Link.href = `/terms/${item.slug}/`;
+  h3Link.textContent = loc.title;
+  h3Link.style.color = 'inherit';
+  h3Link.style.textDecoration = 'none';
+  h3Link.addEventListener('click', (e) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    onOpen(item);
+  });
+  h3Link.addEventListener('mousedown', (e) => e.stopPropagation());
+  h3.appendChild(h3Link);
   headText.replaceChildren(codeRow, h3);
   head.replaceChildren(avatar, headText);
 
@@ -184,6 +196,8 @@ function populateDrawer(it: PlazaItem) {
   } else {
     urlEl.hidden = true;
   }
+  const permalink = $<HTMLAnchorElement>('drawer-permalink');
+  if (permalink) permalink.href = `/terms/${it.slug}/`;
 
   const pos = navList.findIndex((x) => x.id === it.id);
   navIndex = pos >= 0 ? pos : 0;

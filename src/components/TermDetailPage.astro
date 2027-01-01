@@ -1,0 +1,226 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CrossSitePromo from './CrossSitePromo.astro';
+import { GROUP_META, TYPE_LABELS, normalizeItem } from '../data/seed-items';
+import type { PlazaItem } from '../data/seed-items';
+import { SEED_ITEMS } from '../data/seed-items';
+import { TOOLS } from '../lib/tools/catalog';
+import {
+  SITE_ORIGIN,
+  termPath,
+  termUrl,
+  categoryUrl,
+  getRelatedTerms,
+  getRelatedToolsForTerm,
+  getBlogArticlesForTerm,
+  cleanMetaDescription,
+} from '../lib/seo';
+
+interface Props {
+  rawItem: PlazaItem;
+  lang: 'zh' | 'en';
+}
+
+const { rawItem, lang } = Astro.props;
+const en = lang === 'en';
+const item = normalizeItem(rawItem, 0);
+const meta = GROUP_META[item.type];
+const allItems = SEED_ITEMS.map((it, i) => normalizeItem(it, i));
+const related = getRelatedTerms(item, allItems, 5);
+const relatedTools = getRelatedToolsForTerm(item, TOOLS, 3);
+const articles = getBlogArticlesForTerm(item);
+
+const primaryTitle = en ? (item.title_en || item.title) : item.title;
+const secondaryTitle = en ? item.title : (item.title_en || item.title);
+const primarySummary = en ? (item.summary_en || item.summary) : item.summary;
+const secondarySummary = en ? item.summary : (item.summary_en || item.summary);
+const pageTitle = `${primaryTitle} / ${en ? item.title : item.title_en || item.title} - ${meta.title_en} | EchoNote`.slice(0, 118);
+const descSource = `${item.summary} ${item.summary_en ? ` — ${item.summary_en}` : ''}`;
+const description = cleanMetaDescription(descSource, 158);
+const canonical = termUrl(item.slug, lang);
+const zhUrl = termPath(item.slug, 'zh');
+const enUrl = termPath(item.slug, 'en');
+const catUrl = categoryUrl(item.type, lang);
+const tags = item.tags || [];
+const scenario = en ? (item.scenario_en || item.scenario || '') : (item.scenario || '');
+
+const definedTermLd = {
+  '@type': 'DefinedTerm',
+  '@id': `${canonical}#definedterm`,
+  name: item.title,
+  alternateName: item.title_en || item.title,
+  description: item.summary_en || item.summary,
+  url: canonical,
+  termCode: item.code,
+  inDefinedTermSet: {
+    '@type': 'DefinedTermSet',
+    name: `EchoNote ${meta.title_en}`,
+    url: catUrl,
+  },
+  keywords: tags.join(', '),
+};
+
+const breadcrumbLd = {
+  '@type': 'BreadcrumbList',
+  '@id': `${canonical}#breadcrumb`,
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: en ? 'EchoNote Home' : 'EchoNote 首页', item: en ? `${SITE_ORIGIN}/en/` : `${SITE_ORIGIN}/` },
+    { '@type': 'ListItem', position: 2, name: en ? meta.title_en : meta.title, item: catUrl },
+    { '@type': 'ListItem', position: 3, name: item.title, item: canonical },
+  ],
+};
+---
+<BaseLayout
+  title={pageTitle}
+  description={description}
+  activeSection={item.type}
+  lang={lang}
+  zhUrl={zhUrl}
+  enUrl={enUrl}
+  ogType="article"
+  extraJsonLd={[definedTermLd, breadcrumbLd]}
+>
+  <article class="container term-detail-wrap">
+    <nav class="term-crumbs" aria-label={en ? 'Breadcrumb' : '面包屑导航'}>
+      <a href={en ? '/en/' : '/'}>{en ? 'Home' : '首页'}</a>
+      <span aria-hidden="true">/</span>
+      <a href={catUrl}>{en ? meta.title_en : meta.title}</a>
+      <span aria-hidden="true">/</span>
+      <span>{item.code}</span>
+    </nav>
+
+    <header class="term-hero">
+      <p class="term-eyebrow">{item.code} // {item.type.toUpperCase()} · {en ? meta.title_en : meta.title}</p>
+      <h1>{primaryTitle}</h1>
+      {secondaryTitle && secondaryTitle !== primaryTitle && <p class="term-alt-title" lang={en ? 'zh-CN' : 'en'}>{secondaryTitle}</p>}
+      <p class="term-lead" lang={en ? 'en' : 'zh-CN'}>{primarySummary}</p>
+      {secondarySummary && secondarySummary !== primarySummary && (
+        <p class="term-lead-secondary" lang={en ? 'zh-CN' : 'en'}>{secondarySummary}</p>
+      )}
+
+      <div class="term-badges" aria-label={en ? 'Categories and tags' : '分类与标签'}>
+        <a class="term-cat-chip" href={catUrl}>{en ? meta.title_en : meta.title}</a>
+        {item.scenario && <span class="term-tag-chip term-scenario-chip">{scenario}</span>}
+        {tags.map((t) => <span class="term-tag-chip">#{t}</span>)}
+      </div>
+
+      <div class="term-actions">
+        <a class="term-btn primary" href={`/terms/${item.slug}/`} hreflang="zh-CN">中文详情</a>
+        <a class="term-btn" href={`/en/terms/${item.slug}/`} hreflang="en">English Version</a>
+        <a class="term-btn" href={`/?item=${encodeURIComponent(item.slug)}&focus=${item.type}`}>{en ? 'Open on 3D Desk →' : '回到 3D 书桌 →'}</a>
+        <a class="term-btn" href={catUrl}>{en ? `Back to ${meta.title_en} Index` : `返回${meta.shortTitle}词典索引`}</a>
+        <a class="term-btn" href="/terms-index/">{en ? 'Full Directory' : '全部词条总索引'}</a>
+      </div>
+    </header>
+
+    <div class="term-info-grid">
+      <section class="term-info-card">
+        <h2>{en ? 'Prerequisites & Context' : '使用前准备 / 适用说明'}</h2>
+        <p>{item.prep}</p>
+      </section>
+      <section class="term-info-card">
+        <h2>{en ? 'Verification & Acceptance' : '验收与效果验证'}</h2>
+        <p>{item.verify}</p>
+      </section>
+    </div>
+
+    <section class="term-body-section" aria-labelledby="term-full-content-heading">
+      <div class="term-section-head">
+        <h2 id="term-full-content-heading">{en ? 'Full Content & Bilingual Prompt / Spec' : '完整正文与中英提示词 / 配置'}</h2>
+        <button type="button" class="term-copy-btn" id="term-copy-content" data-copy-text={item.content}>{en ? 'Copy Content' : '一键复制正文'}</button>
+      </div>
+      <pre class="term-content-pre"><code>{item.content}</code></pre>
+      {item.url && /^https?:\/\//.test(item.url) && (
+        <p class="term-source-link">
+          <a href={item.url} target="_blank" rel="noopener noreferrer">{en ? `Official / Original Source: ${item.url} ↗` : `官方 / 原始来源：${item.url} ↗`}</a>
+        </p>
+      )}
+    </section>
+
+    <section class="term-related-section" aria-labelledby="term-related-heading">
+      <h2 id="term-related-heading">{en ? 'Related Entries' : '相关词条推荐'}</h2>
+      <div class="term-related-grid">
+        {related.map((rel) => (
+          <a class="term-related-card" href={termPath(rel.slug, lang)}>
+            <span class="term-related-code">{rel.code} · {en ? GROUP_META[rel.type].short_en : TYPE_LABELS[rel.type]}</span>
+            <h3>{en ? (rel.title_en || rel.title) : rel.title}</h3>
+            <p>{en ? (rel.summary_en || rel.summary) : rel.summary}</p>
+          </a>
+        ))}
+      </div>
+      {relatedTools.length > 0 && (
+        <div class="term-related-tools">
+          <h3>{en ? 'Pair with Local Browser Tools' : '搭配使用本站本地小工具'}</h3>
+          <ul>
+            {relatedTools.map((rt) => (
+              <li><a href={en ? `/en/tools/${rt.slug}/` : `/tools/${rt.slug}/`}>{en ? rt.nameEn : rt.nameZh} — {en ? rt.descEn : rt.descZh}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+
+    <CrossSitePromo articles={articles} lang={lang} contextLabel={primaryTitle} />
+  </article>
+
+  <script is:inline>
+    (function () {
+      function bind() {
+        var btn = document.getElementById('term-copy-content');
+        if (!btn || btn.dataset.bound === '1') return;
+        btn.dataset.bound = '1';
+        btn.addEventListener('click', async function () {
+          var txt = btn.getAttribute('data-copy-text') || '';
+          try { await navigator.clipboard.writeText(txt); } catch (e) {}
+          var orig = btn.textContent;
+          btn.textContent = document.documentElement.lang === 'en' ? 'Copied ✓' : '已复制 ✓';
+          setTimeout(function () { btn.textContent = orig; }, 1600);
+        });
+      }
+      bind();
+      document.addEventListener('astro:page-load', bind);
+    })();
+  </script>
+</BaseLayout>
+
+<style>
+  .term-detail-wrap { padding: 96px 0 64px; max-width: 1120px; }
+  .term-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 0.85rem; opacity: 0.72; margin-bottom: 22px; }
+  .term-crumbs a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+  .term-eyebrow { font: 700 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 0.1em; color: #b8c400; text-transform: uppercase; }
+  .term-hero h1 { margin: 8px 0 10px; font-size: clamp(1.75rem, 4vw, 2.75rem); line-height: 1.18; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+  .term-alt-title { margin: 0 0 18px; font-size: 1.12rem; font-weight: 600; opacity: 0.72; }
+  .term-lead { margin: 0 0 10px; font-size: 1.08rem; line-height: 1.75; max-width: 860px; }
+  .term-lead-secondary { margin: 0 0 18px; font-size: 0.96rem; line-height: 1.7; opacity: 0.75; max-width: 860px; }
+  .term-badges { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+  .term-cat-chip, .term-tag-chip { font-size: 0.82rem; padding: 4px 10px; border: 1px solid rgba(243, 255, 0, 0.32); text-decoration: none; color: inherit; }
+  .term-cat-chip { background: #f3ff00; color: #111 !important; font-weight: 800; border-color: #f3ff00; }
+  .term-scenario-chip { border-style: dashed; }
+  .term-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .term-btn { display: inline-block; padding: 9px 14px; border: 1px solid rgba(243, 255, 0, 0.45); color: inherit; text-decoration: none; font-size: 0.88rem; font-weight: 700; }
+  .term-btn:hover { border-color: #f3ff00; background: rgba(243, 255, 0, 0.08); }
+  .term-btn.primary { background: #f3ff00; color: #111 !important; border-color: #f3ff00; }
+  .term-info-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; margin-top: 30px; }
+  .term-info-card { padding: 20px 22px; border: 1px solid rgba(128, 128, 128, 0.25); background: rgba(128, 128, 128, 0.04); }
+  .term-info-card h2 { margin: 0 0 10px; font-size: 1rem; }
+  .term-info-card p { margin: 0; font-size: 0.94rem; line-height: 1.75; }
+  .term-body-section { margin-top: 32px; }
+  .term-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+  .term-section-head h2 { margin: 0; font-size: 1.22rem; }
+  .term-copy-btn { padding: 8px 16px; font-weight: 800; background: #f3ff00; color: #111; border: none; cursor: pointer; }
+  .term-content-pre { margin: 0; padding: 22px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; font: 0.9rem/1.7 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid rgba(243, 255, 0, 0.28); background: #0e1013; color: #eceee8; max-height: none; }
+  .term-source-link { margin-top: 14px; font-size: 0.9rem; overflow-wrap: anywhere; }
+  .term-source-link a { color: inherit; }
+  .term-related-section { margin-top: 40px; }
+  .term-related-section > h2 { font-size: 1.22rem; margin: 0 0 16px; }
+  .term-related-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+  .term-related-card { display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid rgba(128, 128, 128, 0.25); color: inherit; text-decoration: none; }
+  .term-related-card:hover { border-color: #f3ff00; }
+  .term-related-code { font: 700 11px/1.3 ui-monospace, monospace; opacity: 0.7; }
+  .term-related-card h3 { margin: 0; font-size: 1rem; line-height: 1.4; }
+  .term-related-card p { margin: 0; font-size: 0.85rem; line-height: 1.6; opacity: 0.75; }
+  .term-related-tools { margin-top: 22px; }
+  .term-related-tools h3 { font-size: 1rem; margin-bottom: 8px; }
+  .term-related-tools ul { margin: 0; padding-left: 20px; line-height: 1.8; font-size: 0.92rem; }
+  .term-related-tools a { color: inherit; }
+</style>

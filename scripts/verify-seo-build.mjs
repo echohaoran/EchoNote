@@ -1,0 +1,136 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { importTs } from './_ts-loader.mjs';
+
+const root = process.cwd();
+const distDir = path.join(root, 'dist');
+const seedMod = await importTs('src/data/seed-items.ts');
+const toolsMod = await importTs('src/lib/tools/catalog.ts');
+const seedItems = seedMod.SEED_ITEMS;
+const tools = toolsMod.TOOLS;
+
+const beaconToken = 'bfde6549e5c24066af4153cfff6a88f5';
+const errors = [];
+
+function countFiles(dir) {
+  let n = 0;
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) n += countFiles(full);
+    else n++;
+  }
+  return n;
+}
+
+function checkHtml(file, html, { expectTerm, expectTool, expectLang }) {
+  const rel = path.relative(distDir, file);
+  const mustContain = [
+    '<h1',
+    'name="description"',
+    'property="og:title"',
+    'property="og:image"',
+    'type="application/ld+json"',
+    `data-cf-beacon='{"token": "${beaconToken}", "spa": true}'`,
+    'rel="canonical"',
+    'blog.echohaoran.top',
+    'echohaoran.top',
+  ];
+  for (const token of mustContain) {
+    if (!html.includes(token)) errors.push(`${rel}: missing ${token}`);
+  }
+  const expectedHreflangEn = expectLang === 'en' ? '/en/' : null;
+  if (expectTerm) {
+    for (const ld of ['"DefinedTerm"', '"BreadcrumbList"']) {
+      if (!html.includes(ld)) errors.push(`${rel}: missing JSON-LD ${ld}`);
+    }
+    for (const href of ['hreflang="zh-CN"', 'hreflang="en"', `hreflang="x-default"`]) {
+      if (!html.includes(href)) errors.push(`${rel}: missing ${href}`);
+    }
+  }
+  if (expectTool && !html.includes('"SoftwareApplication"')) {
+    errors.push(`${rel}: missing SoftwareApplication JSON-LD`);
+  }
+  if (expectLang === 'en' && expectedHreflangEn && !html.includes(expectedHreflangEn)) {
+    errors.push(`${rel}: missing en hreflang`);
+  }
+}
+
+const zhTermsDir = path.join(distDir, 'terms');
+const enTermsDir = path.join(distDir, 'en', 'terms');
+const zhTermPages = fs.readdirSync(zhTermsDir, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(zhTermsDir, d.name, 'index.html')));
+const enTermPages = fs.readdirSync(enTermsDir, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(path.join(enTermsDir, d.name, 'index.html')));
+const toolPages = tools.filter((t) => fs.existsSync(path.join(distDir, 'tools', t.slug, 'index.html')));
+const enToolPages = tools.filter((t) => fs.existsSync(path.join(distDir, 'en', 'tools', t.slug, 'index.html')));
+
+if (zhTermPages.length !== 1062 || seedItems.length !== 1062) errors.push(`zh term pages count mismatch: ${zhTermPages.length} vs 1062`);
+if (enTermPages.length !== 1062) errors.push(`en term pages count mismatch: ${enTermPages.length} vs 1062`);
+if (toolPages.length !== 23) errors.push(`zh tool pages count mismatch: ${toolPages.length} vs 23`);
+if (enToolPages.length !== 23) errors.push(`en tool pages count mismatch: ${enToolPages.length} vs 23`);
+
+for (const d of zhTermPages) {
+  const f = path.join(zhTermsDir, d.name, 'index.html');
+  checkHtml(f, fs.readFileSync(f, 'utf-8'), { expectTerm: true, expectLang: 'zh' });
+}
+for (const d of enTermPages) {
+  const f = path.join(enTermsDir, d.name, 'index.html');
+  checkHtml(f, fs.readFileSync(f, 'utf-8'), { expectTerm: true, expectLang: 'en' });
+}
+for (const t of tools) {
+  const fz = path.join(distDir, 'tools', t.slug, 'index.html');
+  const fe = path.join(distDir, 'en', 'tools', t.slug, 'index.html');
+  checkHtml(fz, fs.readFileSync(fz, 'utf-8'), { expectTool: true, expectLang: 'zh' });
+  checkHtml(fe, fs.readFileSync(fe, 'utf-8'), { expectTool: true, expectLang: 'en' });
+}
+
+const sitemapPath = path.join(distDir, 'sitemap.xml');
+const sitemapXml = fs.readFileSync(sitemapPath, 'utf-8');
+const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+const locSet = new Set(locs);
+if (locs.length !== locSet.size) errors.push('sitemap.xml contains duplicate URLs');
+if (!sitemapXml.startsWith('<?xml version="1.0"')) errors.push('sitemap.xml missing XML declaration');
+for (const it of seedItems) {
+  const u1 = `https://note.echohaoran.top/terms/${it.slug}/`;
+  const u2 = `https://note.echohaoran.top/en/terms/${it.slug}/`;
+  if (!locSet.has(u1)) errors.push(`sitemap missing ${u1}`);
+  if (!locSet.has(u2)) errors.push(`sitemap missing ${u2}`);
+}
+for (const t of tools) {
+  if (!locSet.has(`https://note.echohaoran.top/tools/${t.slug}/`)) errors.push(`sitemap missing tool ${t.slug}`);
+  if (!locSet.has(`https://note.echohaoran.top/en/tools/${t.slug}/`)) errors.push(`sitemap missing en tool ${t.slug}`);
+}
+for (const must of ['https://note.echohaoran.top/', 'https://note.echohaoran.top/en/', 'https://note.echohaoran.top/mcps/', 'https://note.echohaoran.top/privacy/']) {
+  if (!locSet.has(must)) errors.push(`sitemap missing core page ${must}`);
+}
+
+const robots = fs.readFileSync(path.join(distDir, 'robots.txt'), 'utf-8');
+if (!robots.includes('Sitemap: https://note.echohaoran.top/sitemap.xml')) errors.push('robots.txt missing Sitemap declaration');
+if (robots.includes('Disallow: /terms')) errors.push('robots.txt blocks /terms/');
+
+const homeHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
+if (!homeHtml.includes('/terms/')) errors.push('homepage has no static <a href="/terms/..."> links');
+const homeScripts = [...homeHtml.matchAll(/<script[^>]+src="([^"]+)"[^>]*>/g)].map((m) => m[1]).filter((s) => s.startsWith('/_astro/'));
+const homeModulesText = homeScripts.map((s) => fs.readFileSync(path.join(distDir, s), 'utf-8')).join('\n');
+if (!homeHtml.includes('town-canvas') || !homeModulesText.includes('book3d')) errors.push('homepage 3D book script missing');
+
+const totalFiles = countFiles(distDir);
+if (totalFiles > 5000) errors.push(`dist file count ${totalFiles} exceeds 5000 safety budget`);
+if (totalFiles >= 20000) errors.push(`dist file count exceeds Cloudflare Pages 20000 limit`);
+
+if (errors.length) {
+  console.error(`SEO BUILD VERIFICATION FAILED (${errors.length} errors):`);
+  for (const e of errors.slice(0, 30)) console.error(' -', e);
+  process.exit(1);
+}
+
+console.log(JSON.stringify({
+  ok: true,
+  zhTermPages: zhTermPages.length,
+  enTermPages: enTermPages.length,
+  toolPages: toolPages.length,
+  enToolPages: enToolPages.length,
+  sitemapUrls: locs.length,
+  totalDistFiles: totalFiles,
+  maxHtmlSizeBytes: Math.max(
+    ...zhTermPages.map((d) => fs.statSync(path.join(zhTermsDir, d.name, 'index.html')).size),
+  ),
+}, null, 2));

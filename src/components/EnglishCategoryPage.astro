@@ -1,0 +1,94 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import CrossSitePromo from './CrossSitePromo.astro';
+import { SEED_ITEMS, GROUP_META, normalizeItem, type ItemType } from '../data/seed-items';
+import { BLOG_ARTICLES } from '../lib/seo';
+
+interface Props { type: ItemType; }
+const { type } = Astro.props;
+const meta = GROUP_META[type];
+const items = SEED_ITEMS.filter((it) => it.type === type).map((it, i) => normalizeItem(it, i));
+const slugPath = type === 'bot' ? 'bots' : type === 'skill' ? 'skills' : type === 'mcp' ? 'mcps' : type === 'prompt' ? 'prompts' : 'tools';
+const zhPath = meta.path;
+const enPath = `/en/${slugPath}/`;
+const title = `EchoNote · ${meta.title_en} Directory — ${items.length} Curated Entries`;
+const description = `${meta.long_en} Browse all ${items.length} curated ${meta.title_en} entries with bilingual explanations and copy-ready content.`;
+const blogMap: Record<ItemType, string[]> = {
+  bot: ['agentArch', 'multiAgent', 'openclawConfig'],
+  skill: ['openclawCli', 'openclawConfig', 'promptTemplates'],
+  mcp: ['mcpGuide', 'functionCalling', 'securityScript'],
+  prompt: ['promptGuide', 'promptTemplates', 'promptConcise'],
+  tool: ['networkLocal', 'pythonNotes', 'promptTemplates'],
+};
+const articles = blogMap[type].map((k) => BLOG_ARTICLES[k]).filter(Boolean);
+const collectionLd = {
+  '@type': 'CollectionPage',
+  name: title,
+  description,
+  url: `https://note.echohaoran.top${enPath}`,
+  inLanguage: 'en',
+  mainEntity: {
+    '@type': 'ItemList',
+    numberOfItems: items.length,
+    itemListElement: items.slice(0, 60).map((it, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      url: `https://note.echohaoran.top/en/terms/${it.slug}/`,
+      name: it.title_en || it.title,
+    })),
+  },
+};
+---
+<BaseLayout title={title} description={description} lang="en" activeSection={type} zhUrl={zhPath} enUrl={enPath} extraJsonLd={[collectionLd]}>
+  <div class="container en-cat-wrap">
+    <nav class="en-cat-crumbs" aria-label="Breadcrumb">
+      <a href="/en/">EchoNote Home</a> / <span>{meta.title_en}</span>
+    </nav>
+    <header class="en-cat-head">
+      <p class="en-cat-eyebrow">{items.length} ENTRIES // {meta.title_en.toUpperCase()}</p>
+      <h1>{meta.title_en}</h1>
+      <p class="en-cat-alt" lang="zh-CN">{meta.title} · {meta.longDesc}</p>
+      <p class="en-cat-desc">{meta.long_en}</p>
+      <div class="en-cat-links">
+        <a href={zhPath} hreflang="zh-CN">中文版分类页 →</a>
+        <a href="/en/terms-index/">Full English Index</a>
+        <a href="/en/tools/">23 Interactive Tools</a>
+      </div>
+    </header>
+
+    <ul class="en-cat-grid">
+      {items.map((it) => (
+        <li class="en-cat-card">
+          <span class="en-cat-code">{it.code} · {it.tags.slice(0, 2).join(' / ')}</span>
+          <h2><a href={`/en/terms/${it.slug}/`}>{it.title_en || it.title}</a></h2>
+          <p lang="zh-CN" class="en-cat-zh-title">{it.title}</p>
+          <p class="en-cat-summary">{it.summary_en || it.summary}</p>
+          <a class="en-cat-more" href={`/en/terms/${it.slug}/`}>Read full entry →</a>
+        </li>
+      ))}
+    </ul>
+
+    <CrossSitePromo articles={articles} lang="en" contextLabel={meta.title_en} />
+  </div>
+</BaseLayout>
+
+<style>
+  .en-cat-wrap { padding: 96px 0 64px; }
+  .en-cat-crumbs { font-size: .85rem; opacity: .72; margin-bottom: 20px; }
+  .en-cat-crumbs a { color: inherit; }
+  .en-cat-eyebrow { font: 700 12px/1.4 ui-monospace, monospace; letter-spacing: .1em; color: #b8c400; }
+  .en-cat-head h1 { font-size: clamp(2rem, 4vw, 3rem); margin: 8px 0 12px; }
+  .en-cat-alt { font-size: 1rem; font-weight: 600; opacity: .72; margin: 0 0 10px; }
+  .en-cat-desc { max-width: 860px; line-height: 1.75; font-size: 1.04rem; }
+  .en-cat-links { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 18px; font-weight: 700; }
+  .en-cat-links a { color: inherit; text-decoration: underline; text-decoration-color: #f3ff00; text-underline-offset: 4px; }
+  .en-cat-grid { list-style: none; padding: 0; margin: 34px 0 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .en-cat-card { border: 1px solid rgba(128,128,128,.25); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
+  .en-cat-code { font: 700 11px/1.3 ui-monospace, monospace; opacity: .65; }
+  .en-cat-card h2 { margin: 0; font-size: 1.08rem; line-height: 1.4; }
+  .en-cat-card h2 a { color: inherit; text-decoration: none; }
+  .en-cat-card h2 a:hover { text-decoration: underline; text-decoration-color: #f3ff00; }
+  .en-cat-zh-title { margin: 0; font-size: .88rem; font-weight: 600; opacity: .7; }
+  .en-cat-summary { margin: 0; font-size: .9rem; line-height: 1.65; opacity: .85; flex: 1; }
+  .en-cat-more { font-size: .85rem; font-weight: 700; color: inherit; text-decoration: none; }
+</style>

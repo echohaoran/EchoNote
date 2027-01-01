@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const description = 'EchoNote（note.echohaoran.top）隐私政策、Cookie 与本地存储说明、Cloudflare Web Analytics 网站统计说明、未来 Google AdSense 与联盟推广合规披露。';
+---
+<BaseLayout title="隐私政策与 Cookie 说明 · Privacy Policy | EchoNote" description={description} zhUrl="/privacy/" enUrl="/privacy/" activeSection="home">
+  <article class="container privacy-wrap">
+    <p class="privacy-eyebrow">PRIVACY &amp; COMPLIANCE // 最近更新：2027-01-01</p>
+    <h1>隐私政策与 Cookie 说明</h1>
+    <p class="privacy-lead">本政策说明 EchoNote（https://note.echohaoran.top/）如何收集、使用和保护数据，涵盖本站使用的 Cookie 与本地存储、网站分析工具、第三方链接、未来 Google AdSense 广告及联盟推广披露。</p>
+    <h2>1. 无需注册即可浏览 &amp; 账号信息</h2>
+    <p>阅读 EchoNote 全部公开词条、使用浏览器本地小工具无需注册账号。当你主动通过「GitHub 登录 / 投稿」功能提交内容时，我们会通过 GitHub OAuth 获取你的公开登录名、头像 URL 与 GitHub 用户 ID，仅用于标识投稿者与审核管理，绝不向第三方出售你的个人信息。登录会话使用 HttpOnly + Secure + SameSite=Lax Cookie 并通过 HMAC-SHA256 签名保护。</p>
+    <h2>2. Cookie 与浏览器本地存储（localStorage）</h2>
+    <p>本站使用浏览器 localStorage 保存你的界面语言（中/英）与明暗主题偏好，以及词条复制次数等纯客户端偏好。这些数据保存在你自己的设备上，不会发送到服务器。你可以随时通过浏览器设置清除本站本地存储或 Cookie。</p>
+    <h2>3. 网站统计与 Cloudflare Web Analytics</h2>
+    <p>本站使用 Cloudflare Web Analytics（Cloudflare Insights）了解页面访问量、来源渠道与加载性能。Cloudflare Web Analytics 采用隐私友好的聚合统计方式，<strong>不使用跨站追踪 Cookie，不建立个人用户画像，也无需弹出侵入式 Cookie 同意框</strong>。所有 23 个交互小工具的输入、文件与密钥均在你的浏览器本地处理，不会上传到 EchoNote 服务器。</p>
+    <h2>4. Google AdSense 与第三方广告（预留合规说明）</h2>
+    <p>若本站未来启用 Google AdSense 广告，Google 及其合作伙伴可能使用 Cookie（包括 DoubleClick / AdSense Cookie），根据你此前访问本站或其他网站的经历展示相关广告：</p>
+    <ul>
+      <li>第三方供应商（包括 Google）使用 Cookie 投放广告，使你能够看到与你兴趣更相关的广告。</li>
+      <li>你可以访问 <a href="https://www.google.com/settings/ads" target="_blank" rel="noopener noreferrer">Google 广告设置</a> 退出个性化广告，或访问 <a href="https://www.aboutads.info/" target="_blank" rel="noopener noreferrer">www.aboutads.info</a> 退出第三方供应商用于个性化广告的 Cookie。</li>
+      <li>在未实际配置并启用 Google AdSense 广告位之前，本站不会加载 Google AdSense 脚本。</li>
+    </ul>
+    <h2>5. 联盟推广与资源推荐披露</h2>
+    <p>部分工具详情页可能在未来展示「精选资源 / 延伸推荐」或联盟合作链接（届时将明确标注「联盟合作推荐」并设置 <code>rel="sponsored"</code>）。通过这些链接购买产品不会增加你的费用，作者可能获得少量佣金用于维持站点运营，但这不会影响词条整理与工具评测的客观结论。</p>
+    <h2>6. 第三方链接与外部服务</h2>
+    <p>本站词条与工具页包含指向 GitHub、Cloudflare、EchoBlog（blog.echohaoran.top）、EchoHome（echohaoran.top）、skills.sh、ClawHub 等第三方网站的链接。点击外部链接后，你将受目标网站隐私政策约束，EchoNote 不对第三方网站的隐私实践负责。同时，本站设有 <code>/mcp</code> 远程 MCP 接口供 AI 客户端公开检索已审核词条，该接口仅暴露公开目录内容。</p>
+    <h2>7. English Summary</h2>
+    <p lang="en">EchoNote respects your privacy. You can read every entry and use all 23 browser tools without signing up; all tool inputs stay inside your browser. We use localStorage for theme and language preferences and Cloudflare Web Analytics (cookieless, aggregated, privacy-friendly analytics) to measure traffic. We do not sell personal data. If Google AdSense or affiliate links are introduced in the future, they will be clearly disclosed, tagged appropriately (e.g. rel="sponsored"), and described in this policy before activation.</p>
+    <h2>8. 联系我们</h2>
+    <p>如对本隐私政策有任何疑问或希望删除你主动提交的投稿信息，请通过 <a href="https://echohaoran.top/#contact" target="_blank" rel="noopener noreferrer">EchoHome 联系与合作页面</a> 与我们联系。</p>
+  </article>
+</BaseLayout>
+
+<style>
+  .privacy-wrap { padding: 96px 0 64px; max-width: 880px; }
+  .privacy-eyebrow { font: 700 12px/1.4 ui-monospace, monospace; letter-spacing: .1em; color: #b8c400; }
+  .privacy-wrap h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); margin: 10px 0 18px; }
+  .privacy-wrap h2 { margin-top: 32px; font-size: 1.2rem; border-bottom: 1px solid rgba(243,255,0,.3); padding-bottom: 8px; }
+  .privacy-wrap p, .privacy-wrap li { line-height: 1.85; font-size: .98rem; }
+  .privacy-wrap a { color: inherit; text-decoration: underline; text-decoration-color: #f3ff00; text-underline-offset: 3px; }
+</style>

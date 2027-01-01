@@ -1,0 +1,130 @@
+---
+import type { BlogArticleRef } from '../lib/seo';
+import { blogPostUrl, HOME_ORIGIN, BLOG_ORIGIN } from '../lib/seo';
+
+interface Props {
+  articles: BlogArticleRef[];
+  lang?: 'zh' | 'en';
+  contextLabel?: string;
+}
+
+const { articles, lang = 'zh', contextLabel = '' } = Astro.props;
+const en = lang === 'en';
+const homeUrl = `${HOME_ORIGIN}/?utm_source=echonote&utm_medium=referral&utm_campaign=sites_matrix`;
+const blogHomeUrl = `${BLOG_ORIGIN}/?utm_source=echonote&utm_medium=referral&utm_campaign=deep_read_footer`;
+---
+<section class="hg-promo" aria-label={en ? 'Practical deep dives on EchoBlog' : '实战深读 · EchoBlog'}>
+  <div class="hg-promo-head">
+    <span class="hg-promo-tag">ECHOBLOG // DEEP DIVE</span>
+    <h2>{en ? 'Practical Deep Dives · EchoBlog' : '实战深读 · EchoBlog'}</h2>
+    <p>
+      {en
+        ? `Go beyond quick presets — read hands-on engineering guides${contextLabel ? ` related to ${contextLabel}` : ''} on EchoBlog.`
+        : `不止于复制即用${contextLabel ? `，围绕「${contextLabel}」` : ''}，去 EchoBlog 阅读完整的实测教程、踩坑复盘与工程化落地长文。`}
+    </p>
+  </div>
+  <div class="hg-promo-grid">
+    {articles.map((art, i) => (
+      <a class="hg-promo-card" href={blogPostUrl(art, 'term_or_tool_promo')} target="_blank" rel="noopener noreferrer">
+        <span class="hg-promo-index">0{i + 1} // GUIDE</span>
+        <strong>{en ? art.titleEn : art.title}</strong>
+        <span class="hg-promo-note">{art.note}</span>
+        <span class="hg-promo-arrow">{en ? 'Read on EchoBlog ↗' : '去 EchoBlog 深读 ↗'}</span>
+      </a>
+    ))}
+  </div>
+  <div class="hg-promo-footer">
+    <a href={blogHomeUrl} target="_blank" rel="noopener noreferrer">{en ? 'Explore EchoBlog ↗' : '访问 EchoBlog 博客 ↗'}</a>
+    <a href={homeUrl} target="_blank" rel="noopener noreferrer">{en ? 'EchoHome · Personal Hub ↗' : 'EchoHome · 个人主站 ↗'}</a>
+  </div>
+</section>
+
+<style>
+  .hg-promo {
+    margin-top: 48px;
+    padding: 28px 28px 22px;
+    border: 1px solid rgba(243, 255, 0, 0.38);
+    border-left: 4px solid #f3ff00;
+    background:
+      linear-gradient(rgba(243, 255, 0, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(243, 255, 0, 0.03) 1px, transparent 1px),
+      rgba(16, 17, 20, 0.86);
+    background-size: 24px 24px;
+    color: #f4f4f0;
+  }
+  :global([data-theme='light']) .hg-promo {
+    background-color: rgba(248, 248, 244, 0.96);
+    color: #111214;
+    border-color: #16171a;
+    border-left-color: #d4df00;
+  }
+  .hg-promo-tag {
+    display: inline-block;
+    font: 700 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+    letter-spacing: 0.12em;
+    padding: 3px 8px;
+    background: #f3ff00;
+    color: #0a0a0b;
+    margin-bottom: 10px;
+  }
+  .hg-promo-head h2 {
+    margin: 0 0 8px;
+    font-size: clamp(1.25rem, 2.2vw, 1.6rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .hg-promo-head p {
+    margin: 0 0 20px;
+    font-size: 0.94rem;
+    line-height: 1.7;
+    opacity: 0.78;
+  }
+  .hg-promo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+  .hg-promo-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.025);
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.18s ease, transform 0.18s ease;
+  }
+  :global([data-theme='light']) .hg-promo-card {
+    border-color: rgba(0, 0, 0, 0.12);
+    background: #ffffff;
+  }
+  .hg-promo-card:hover {
+    border-color: #f3ff00;
+    transform: translateY(-2px);
+  }
+  :global([data-theme='light']) .hg-promo-card:hover {
+    border-color: #16171a;
+  }
+  .hg-promo-index {
+    font: 700 11px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #d8e600;
+  }
+  :global([data-theme='light']) .hg-promo-index { color: #5c6600; }
+  .hg-promo-card strong { font-size: 1rem; line-height: 1.45; }
+  .hg-promo-note { font-size: 0.86rem; line-height: 1.6; opacity: 0.74; flex: 1; }
+  .hg-promo-arrow { font-size: 0.85rem; font-weight: 700; }
+  .hg-promo-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px dashed rgba(255, 255, 255, 0.16);
+    font-size: 0.9rem;
+  }
+  :global([data-theme='light']) .hg-promo-footer { border-top-color: rgba(0, 0, 0, 0.16); }
+  .hg-promo-footer a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .hg-promo-footer a:hover { color: #d8e600; }
+  :global([data-theme='light']) .hg-promo-footer a:hover { color: #4d5600; }
+</style>

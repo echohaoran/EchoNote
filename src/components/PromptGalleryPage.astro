@@ -38,6 +38,16 @@ const initialJson = JSON.stringify(PROMPT_GALLERY_ITEMS).replace(/</g, '\\u003c'
       <span>PROMPTS // VISUAL-FIRST</span>
     </div>
     <div class="pg-grid" id="pg-grid"></div>
+    <section class="static-term-links" aria-label="全部 Prompt 独立详情页" style="margin-top:24px">
+      <h2 style="font-size:1rem;margin-bottom:10px">Prompt 独立词条静态目录（共 {PROMPT_GALLERY_ITEMS.length} 条）</h2>
+      <ul style="columns:3 260px;column-gap:24px;list-style:none;padding:0;margin:0;font-size:.85rem">
+        {PROMPT_GALLERY_ITEMS.map((it) => (
+          <li style="break-inside:avoid;margin-bottom:5px;line-height:1.45">
+            <a href={`/terms/${it.slug}/`} style="color:inherit;text-decoration:none">{it.code} {it.title} · {it.title_en}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
     <div class="pg-empty" id="pg-empty" hidden>没有找到匹配的预设，换个关键词或清除标签试试？</div>
     <script type="application/json" id="pg-data" is:inline set:html={initialJson} />
   </div>

@@ -100,3 +100,15 @@ npx wrangler pages dev dist
 - **投稿 `/submit/`**：选择「提示词」（`nav.z.prompt`）后隐藏卡片图标选择，改为填写提示词成果示例（文件直传 R2 或外链 URL、可选封面、13 种标准比例或自动识别、推荐模型、中文与英文提示词等），右侧实时显示与画廊一致的预览卡片和完整弹窗。
 - **审核与展示**：新投稿仍为 `pending`；`/admin/` 显示与 `/prompts/` 完全一致的画廊预览与自适应弹窗，管理员通过后状态改为 `approved`。`/prompts/` 页面会将静态 `PROMPT_GALLERY_ITEMS` 与 `GET /api/items?type=prompt` 返回的已审核 D1 数据按 `slug` 合并展示。
 - **自适应排版与毛玻璃**：弹窗统一根据 `aspect` 元数据与媒体实测尺寸（`naturalWidth` / `videoWidth`）自动判定 `landscape`（6 种横屏）、`square`（1:1）或 `portrait`（6 种竖屏）布局，并采用作品模糊放大铺底 + 毛玻璃遮罩替代纯黑留白。
+
+
+## 静态 SEO 页、互链与联盟配置（2027-01-01 更新）
+
+- **全站词条静态详情页**：构建期为 `SEED_ITEMS` 全部 1,062 条词条生成中文 `/terms/<slug>/` 与独立英文 `/en/terms/<slug>/` 静态 HTML（共 2,124 个词条页）。每页无需执行 JS 即可读取完整 `<h1>`、中英摘要、分类/标签、完整正文/提示词/配置、使用前准备、验收标准、5 条相关词条内链、`DefinedTerm` + `BreadcrumbList` JSON-LD，以及成对真实存在的 `hreflang`（`zh-CN` / `en` / `x-default`）。
+- **23 个工具页 SEO**：保留原交互工作台 `/tools/<slug>/`，补全 `SoftwareApplication` + `BreadcrumbList` JSON-LD、无 JS 可见功能说明，并新增 `/en/tools/` 与 `/en/tools/<slug>/` 英文静态页。
+- **3D 立体书与静态索引并存**：首页 `/` 与 `/en/` 保留 Three.js 3D 立体书体验，首屏 HTML 同时输出工具直达 `<a>` 与可展开的词条 `<a>` 索引；`/terms-index/`、`/en/terms-index/` 汇总全部静态词条与工具 URL；抽屉内新增「打开独立详情页」链接。
+- **Cloudflare Web Analytics**：`BaseLayout.astro` 全站 `<head>` 注入 `beacon.min.js`（`spa: true`，无 Cookie 弹窗）。
+- **三站互链与联盟插槽**：`CrossSitePromo.astro` 按词条/工具分类匹配 EchoBlog 已验证的真实长文 URL（带 `utm_source=echonote`）与 EchoHome 入口；`ToolResourceSlots.astro` 读取 `src/data/affiliate-links.json` 配置联盟链接（无配置时自动隐藏，仅展示官方直链并标注 `rel="sponsored"` 规则），严禁填写未核实的联盟 ID。`/privacy/` 提供 Cookie、Cloudflare Analytics、未来 AdSense 与联盟推广合规说明。
+- **Sitemap 与验证**：`sitemap.xml` 覆盖全部 2,187 个静态 URL（首页、`/en/`、5 个中文分类、5 个英文分类、索引页、工具页、词条页、隐私页等）。
+  - `npm run check && npm test`
+  - `npm run build:seo`（构建并运行 `scripts/verify-seo-build.mjs` 全量核查 `dist/` 内 2,170 个词条/工具页 HTML 标签、JSON-LD、beacon、内链与 sitemap 覆盖，确保 `dist/` 总文件数 < 5,000）。

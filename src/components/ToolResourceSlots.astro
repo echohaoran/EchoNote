@@ -1,0 +1,65 @@
+---
+import type { ToolDefinition } from '../lib/tools/catalog';
+import { getAffiliateLinksForTool } from '../data/affiliate';
+
+interface Props {
+  tool: ToolDefinition;
+  lang?: 'zh' | 'en';
+}
+
+const { tool, lang = 'zh' } = Astro.props;
+const en = lang === 'en';
+const affiliateLinks = getAffiliateLinksForTool(tool.slug, tool.category);
+const officialLinks = [
+  ...(tool.originUrl ? [{ label: en ? `Origin Reference (${new URL(tool.originUrl).hostname}) ↗` : `原站参考 ${new URL(tool.originUrl).hostname} ↗`, url: tool.originUrl }] : []),
+  { label: en ? 'MDN Web Docs ↗' : 'MDN Web 技术文档 ↗', url: 'https://developer.mozilla.org/' },
+  { label: en ? 'Cloudflare Developers ↗' : 'Cloudflare 开发者文档 ↗', url: 'https://developers.cloudflare.com/' },
+].slice(0, tool.originUrl ? 2 : 3);
+---
+<section class="tool-resources" aria-label={en ? 'Curated Resources' : '精选资源 / 延伸推荐'}>
+  <h2>{en ? 'Curated Resources & Further Reading' : '精选资源 / 延伸推荐'}</h2>
+  {affiliateLinks.length > 0 && (
+    <div class="tool-affiliate-list">
+      {affiliateLinks.map((link) => (
+        <a
+          class="tool-resource-card"
+          href={link.url}
+          target="_blank"
+          rel={link.affiliate ? 'sponsored noopener noreferrer' : 'noopener noreferrer'}
+        >
+          <span class="tool-resource-kind">{link.affiliate ? (en ? 'Sponsored / Affiliate' : '联盟合作推荐') : (en ? 'Recommended' : '精选推荐')}</span>
+          <strong>{link.label}</strong>
+          {link.note && <span class="tool-resource-note">{link.note}</span>}
+        </a>
+      ))}
+    </div>
+  )}
+  <div class="tool-official-list">
+    {officialLinks.map((l) => (
+      <a href={l.url} target="_blank" rel="noopener noreferrer">{l.label}</a>
+    ))}
+  </div>
+  <p class="tool-disclosure">
+    {en
+      ? 'Disclosure: All tools run locally in your browser. If affiliate partner links are configured in the future, they will be clearly marked rel="sponsored" and never affect your privacy or pricing.'
+      : '合规说明：本工具完全在浏览器本地运行，不上传输入数据。若后续配置联盟推广链接，将以「联盟合作推荐」明确标识并添加 rel="sponsored" 属性，不会增加你的费用，也不影响工具结论。'}
+  </p>
+</section>
+
+<style>
+  .tool-resources {
+    margin-top: 32px;
+    padding: 20px 22px;
+    border: 1px solid rgba(243, 255, 0, 0.25);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .tool-resources h2 { margin: 0 0 14px; font-size: 1.1rem; font-weight: 800; }
+  .tool-affiliate-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .tool-resource-card { display: flex; flex-direction: column; gap: 6px; padding: 14px; border: 1px solid rgba(255,255,255,0.12); color: inherit; text-decoration: none; }
+  .tool-resource-card:hover { border-color: #f3ff00; }
+  .tool-resource-kind { font: 700 10px/1.2 ui-monospace, monospace; color: #d8e600; text-transform: uppercase; }
+  .tool-resource-note { font-size: 0.85rem; opacity: 0.75; }
+  .tool-official-list { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.9rem; }
+  .tool-official-list a { color: inherit; text-decoration: underline; text-underline-offset: 4px; font-weight: 600; }
+  .tool-disclosure { margin: 14px 0 0; font-size: 0.8rem; line-height: 1.65; opacity: 0.65; }
+</style>

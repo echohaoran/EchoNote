@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "note": "工具页「精选资源 / 延伸推荐」配置文件。填入真实联盟链接后在对应 category 或 tool slug 数组中新增对象：{\"label\": \"显示名称\", \"url\": \"https://...\", \"note\": \"一句话说明（可选）\", \"affiliate\": true, \"enabled\": true}。未配置 enabled 链接时自动隐藏联盟位，仅展示官方直链。严禁填写未核实的联盟 ID。",
+  "categories": {
+    "development": [],
+    "text": [],
+    "image": [],
+    "life": [],
+    "productivity": [],
+    "entertainment": []
+  },
+  "tools": {}
+}

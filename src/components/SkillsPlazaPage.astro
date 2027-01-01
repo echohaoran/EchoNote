@@ -83,6 +83,16 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
     </div>
 
     <div class="sk-grid" id="cat-grid"></div>
+    <section class="static-term-links" aria-label="全部 Skill 独立详情页" style="margin-top:24px">
+      <h2 style="font-size:1rem;margin-bottom:10px">Skill 独立词条静态目录（共 {SKILL_CATALOG.length} 条）</h2>
+      <ul style="columns:3 260px;column-gap:24px;list-style:none;padding:0;margin:0;font-size:.85rem">
+        {SKILL_CATALOG.map((it) => (
+          <li style="break-inside:avoid;margin-bottom:5px;line-height:1.45">
+            <a href={`/terms/${it.slug}/`} style="color:inherit;text-decoration:none">{it.code} {it.title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
     <div class="empty-state" id="cat-empty" hidden>没有找到匹配的技能，换个关键词或清除筛选试试？</div>
 
     <nav class="sk-pager" id="sk-pager" aria-label="分页导航"></nav>
@@ -139,6 +149,7 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
 
 
       <div class="sk-d-tags" id="sk-d-tags"></div>
+      <p style="margin:14px 0 0"><a id="sk-d-permalink" href="#" style="color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:4px">打开独立词条页 / Open full entry page →</a></p>
     </div>
     <div class="sk-d-nav">
       <button type="button" id="sk-d-prev"></button>
@@ -761,6 +772,8 @@ const schemaItems = SKILL_CATALOG.slice(0, 40);
 
         $('sk-d-notes-title').textContent = isExt ? c.notesTitleExt : c.notesTitleOriginal;
         $('sk-d-notes-text').textContent = isExt ? `${c.notesExt} ${it.prep || ''}` : `${it.prep || ''} ${it.verify || ''}`;
+        const permLink = document.getElementById('sk-d-permalink');
+        if (permLink) permLink.setAttribute('href', `/terms/${it.slug}/`);
 
 
         const tagsBox = $('sk-d-tags');

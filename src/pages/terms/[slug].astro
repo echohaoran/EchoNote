@@ -1,0 +1,11 @@
+---
+import TermDetailPage from '../../components/TermDetailPage.astro';
+import { SEED_ITEMS } from '../../data/seed-items';
+
+export function getStaticPaths() {
+  return SEED_ITEMS.map((item) => ({ params: { slug: item.slug }, props: { rawItem: item } }));
+}
+
+const { rawItem } = Astro.props;
+---
+<TermDetailPage rawItem={rawItem} lang="zh" />

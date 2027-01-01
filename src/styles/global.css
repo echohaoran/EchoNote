@@ -2137,3 +2137,14 @@ html[data-theme="light"] .mcp-tab-copy:hover { background: #0c0c0e; color: #fff;
   height: 100%;
   object-fit: contain;
 }
+
+.home-static-directory { font-size: .88rem; }
+.home-static-eyebrow { font: 700 11px/1.4 ui-monospace, monospace; letter-spacing: .1em; opacity: .65; margin-bottom: 12px; }
+.home-static-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 16px; }
+.home-static-tools a { text-decoration: underline; text-underline-offset: 3px; color: inherit; }
+.home-static-group { margin-bottom: 10px; border: 1px solid rgba(128,128,128,.22); padding: 10px 14px; }
+.home-static-group summary { cursor: pointer; font-weight: 700; }
+.home-static-list { columns: 3 260px; column-gap: 22px; list-style: none; padding: 0; margin: 12px 0 4px; }
+.home-static-list li { break-inside: avoid; margin-bottom: 5px; line-height: 1.45; }
+.home-static-list a { color: inherit; text-decoration: none; }
+.home-static-list a:hover { text-decoration: underline; text-decoration-color: #f3ff00; }

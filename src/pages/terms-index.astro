@@ -1,0 +1,51 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SEED_ITEMS, GROUP_META, CATEGORY_ORDER, normalizeItem } from '../data/seed-items';
+import { TOOLS } from '../lib/tools/catalog';
+
+const items = SEED_ITEMS.map((it, i) => normalizeItem(it, i));
+const title = 'EchoNote 全部词条与工具静态索引 · AI 词典完整目录';
+const description = `覆盖 EchoNote 全部 ${items.length} 条精选词条（Bot、Skill、MCP、Prompt）与 ${TOOLS.length} 个纯本地浏览器工具的静态直达索引。`;
+---
+<BaseLayout title={title} description={description} zhUrl="/terms-index/" enUrl="/en/terms-index/">
+  <div class="container terms-index-wrap">
+    <p class="ti-eyebrow">ECHONOTE // COMPLETE DIRECTORY INDEX</p>
+    <h1>全部词条与工具静态索引</h1>
+    <p class="ti-desc">{description}</p>
+    <p class="ti-lang-row"><a href="/en/terms-index/" hreflang="en">English Directory Index →</a></p>
+
+    <section class="ti-group">
+      <h2><a href="/tools/">实用工具 Tools</a>（{TOOLS.length}）</h2>
+      <ul class="ti-links">
+        {TOOLS.map((t) => <li><a href={`/tools/${t.slug}/`}>{t.code} {t.nameZh} · {t.nameEn}</a></li>)}
+      </ul>
+    </section>
+
+    {CATEGORY_ORDER.map((type) => {
+      const list = items.filter((it) => it.type === type);
+      return (
+        <section class="ti-group">
+          <h2><a href={GROUP_META[type].path}>{GROUP_META[type].title} {GROUP_META[type].title_en}</a>（{list.length}）</h2>
+          <ul class="ti-links">
+            {list.map((it) => <li><a href={`/terms/${it.slug}/`}>{it.code} {it.title} · {it.title_en || it.title}</a></li>)}
+          </ul>
+        </section>
+      );
+    })}
+  </div>
+</BaseLayout>
+
+<style>
+  .terms-index-wrap { padding: 96px 0 64px; }
+  .ti-eyebrow { font: 700 12px/1.4 ui-monospace, monospace; letter-spacing: 0.12em; color: #b8c400; }
+  .ti-lang-row { margin: 8px 0 24px; }
+  .ti-lang-row a { color: inherit; font-weight: 700; }
+  .ti-desc { max-width: 760px; line-height: 1.7; opacity: 0.8; }
+  .ti-group { margin-top: 32px; }
+  .ti-group h2 { font-size: 1.25rem; border-bottom: 2px solid #f3ff00; padding-bottom: 8px; }
+  .ti-group h2 a { color: inherit; text-decoration: none; }
+  .ti-links { columns: 3 280px; column-gap: 24px; list-style: none; padding: 0; margin: 14px 0 0; }
+  .ti-links li { break-inside: avoid; margin-bottom: 6px; font-size: 0.88rem; line-height: 1.5; }
+  .ti-links a { color: inherit; text-decoration: none; }
+  .ti-links a:hover { text-decoration: underline; text-decoration-color: #f3ff00; }
+</style>

@@ -47,13 +47,18 @@ export function initI18nControls() {
   applyStaticTranslations();
   document.querySelectorAll<HTMLButtonElement>('[data-lang-set]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.langSet === getLang());
+    if (btn.dataset.langBound === '1') return;
+    btn.dataset.langBound = '1';
     btn.addEventListener('click', () => {
       applyLanguage(btn.dataset.langSet === 'en' ? 'en' : 'zh');
     });
   });
-  window.addEventListener('echo-lang-change', () => {
-    document.querySelectorAll<HTMLButtonElement>('[data-lang-set]').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.langSet === getLang());
+  if (document.documentElement.dataset.langListenerBound !== '1') {
+    document.documentElement.dataset.langListenerBound = '1';
+    window.addEventListener('echo-lang-change', () => {
+      document.querySelectorAll<HTMLButtonElement>('[data-lang-set]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.langSet === getLang());
+      });
     });
-  });
+  }
 }

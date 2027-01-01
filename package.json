@@ -10,7 +10,9 @@
     "preview": "astro preview",
     "check": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
-    "test:bots": "node scripts/audit-bot-data.mjs"
+    "test:bots": "node scripts/audit-bot-data.mjs",
+    "verify:seo": "node scripts/verify-seo-build.mjs",
+    "build:seo": "npm run build && npm run verify:seo"
   },
   "dependencies": {
     "@noble/hashes": "^2.5.1",

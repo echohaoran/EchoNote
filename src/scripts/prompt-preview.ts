@@ -499,7 +499,7 @@ amb.appendChild(ambScrim);
     hintSpan.dataset.pgFootHint = '1';
     hintSpan.textContent = it.kind === '3d' ? previewStrings().dragHint : (it.kind === 'video' ? `${it.model} · ${it.aspect}` : `${it.aspect}`);
     const aLink = document.createElement('a');
-    aLink.href = `/prompts/?item=${encodeURIComponent(it.slug)}`;
+  aLink.href = `/terms/${it.slug}/`;
     aLink.textContent = previewStrings().directLink;
     foot.appendChild(hintSpan);
 foot.appendChild(aLink);
