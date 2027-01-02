@@ -10,7 +10,7 @@ const items = SEED_ITEMS.filter((it) => it.type === type).map((it, i) => normali
 const slugPath = type === 'bot' ? 'bots' : type === 'skill' ? 'skills' : type === 'mcp' ? 'mcps' : type === 'prompt' ? 'prompts' : 'tools';
 const zhPath = meta.path;
 const enPath = `/en/${slugPath}/`;
-const title = `EchoNote · ${meta.title_en} Directory — ${items.length} Curated Entries`;
+const title = `EchoNote · AI Encyclopedia — ${meta.title_en} (${items.length} Entries)`;
 const description = `${meta.long_en} Browse all ${items.length} curated ${meta.title_en} entries with bilingual explanations and copy-ready content.`;
 const blogMap: Record<ItemType, string[]> = {
   bot: ['agentArch', 'multiAgent', 'openclawConfig'],

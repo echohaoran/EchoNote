@@ -7,6 +7,15 @@ export const SITE_ORIGIN = 'https://note.echohaoran.top';
 export const BLOG_ORIGIN = 'https://blog.echohaoran.top';
 export const HOME_ORIGIN = 'https://echohaoran.top';
 
+export const SITE_BRAND_ZH = 'EchoNote · AI 百科全书';
+export const SITE_BRAND_EN = 'EchoNote · AI Encyclopedia';
+export const SITE_POSITIONING_ZH = 'EchoNote · AI 百科全书（涵盖 AI Bot、Skills、MCP、Prompts 与 23 款在线工具）';
+export const CROSS_SITE_MATRIX = {
+  home: { name: 'EchoHome · 个人主页 / 数字专辑矩阵', nameEn: 'EchoHome · Personal Homepage & Digital Album Matrix', url: `${HOME_ORIGIN}/` },
+  blog: { name: 'EchoBlog · 工程与 AI 实测技术博客', nameEn: 'EchoBlog · Engineering & Hands-on AI Blog', url: `${BLOG_ORIGIN}/` },
+  note: { name: SITE_POSITIONING_ZH, nameEn: 'EchoNote · AI Encyclopedia (AI Bots, Skills, MCP, Prompts & 23 online tools)', url: `${SITE_ORIGIN}/` },
+} as const;
+
 export interface BlogArticleRef {
   slug: string;
   title: string;

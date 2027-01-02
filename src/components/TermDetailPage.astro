@@ -36,9 +36,9 @@ const primaryTitle = en ? (item.title_en || item.title) : item.title;
 const secondaryTitle = en ? item.title : (item.title_en || item.title);
 const primarySummary = en ? (item.summary_en || item.summary) : item.summary;
 const secondarySummary = en ? item.summary : (item.summary_en || item.summary);
-const pageTitle = `${primaryTitle} / ${en ? item.title : item.title_en || item.title} - ${meta.title_en} | EchoNote`.slice(0, 118);
+const pageTitle = `${primaryTitle} - ${meta.title_en} | ${en ? 'EchoNote · AI Encyclopedia' : 'EchoNote · AI 百科全书'}`.slice(0, 120);
 const descSource = `${item.summary} ${item.summary_en ? ` — ${item.summary_en}` : ''}`;
-const description = cleanMetaDescription(descSource, 158);
+const description = `${cleanMetaDescription(descSource, en ? 118 : 110)} | ${en ? 'EchoNote · AI Encyclopedia' : 'EchoNote · AI 百科全书'}`;
 const canonical = termUrl(item.slug, lang);
 const zhUrl = termPath(item.slug, 'zh');
 const enUrl = termPath(item.slug, 'en');
@@ -51,12 +51,12 @@ const definedTermLd = {
   '@id': `${canonical}#definedterm`,
   name: item.title,
   alternateName: item.title_en || item.title,
-  description: item.summary_en || item.summary,
+  description: en ? `${item.summary_en || item.summary} (EchoNote · AI Encyclopedia)` : `${item.summary}（EchoNote · AI 百科全书）`,
   url: canonical,
   termCode: item.code,
   inDefinedTermSet: {
     '@type': 'DefinedTermSet',
-    name: `EchoNote ${meta.title_en}`,
+    name: en ? `EchoNote · AI Encyclopedia — ${meta.title_en}` : `EchoNote · AI 百科全书 — ${meta.title}`,
     url: catUrl,
   },
   keywords: tags.join(', '),

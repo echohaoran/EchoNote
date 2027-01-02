@@ -9,7 +9,7 @@ const meta = GROUP_META[type];
 const idxNum = String(['bot', 'skill', 'tool', 'mcp', 'prompt'].indexOf(type) + 1).padStart(2, '0');
 const initialItems = SEED_ITEMS.filter((i) => i.type === type).map((it, idx) => normalizeItem(it, idx));
 const TITLE_MAP: Record<ItemType, string> = {
-  bot: 'EchoNote · Bots', skill: 'EchoNote · Skills', tool: 'EchoNote · Tools', mcp: 'EchoNote · Mcps', prompt: 'EchoNote · Prompts',
+  bot: 'Bots 机器人百科', skill: 'Skills 技能百科', tool: 'Tools 在线工具百科', mcp: 'MCP Servers 百科', prompt: 'Prompts 提示词百科',
 };
 const pageDesc = initialItems.length ? `${meta.desc} 共收录 ${initialItems.length} 条精选，支持一键复制、变量高亮与验收说明。` : `${meta.desc} 暂无内置预设，欢迎投稿补充。`;
 const zhTitle = TYPE_LABELS[type];

@@ -486,7 +486,7 @@ export function initBook(
 
     if (side === 'left') {
       ctx.fillStyle = muted; ctx.font = '600 23px monospace';
-      ctx.fillText(`ECHONOTE  //  ${ch.num}`, margin, 112);
+      ctx.fillText(en ? `AI ENCYCLOPEDIA  //  ${ch.num}` : `AI 百科全书  //  ${ch.num}`, margin, 112);
       ctx.fillStyle = ink; ctx.font = '800 214px monospace'; ctx.fillText(ch.num, margin - 10, 334);
       ctx.fillStyle = '#f3ff00'; ctx.fillRect(margin, 372, 96, 7);
       ctx.fillStyle = ink; ctx.font = '900 56px "PingFang SC", sans-serif';

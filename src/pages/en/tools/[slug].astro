@@ -19,7 +19,7 @@ const softwareLd = {
   '@type': 'SoftwareApplication',
   name: tool.nameEn,
   alternateName: tool.nameZh,
-  description: tool.descEn,
+  description: `${tool.descEn} — Part of EchoNote · AI Encyclopedia (23 online tools).`,
   url: enCanonical,
   applicationCategory: 'BrowserApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -45,7 +45,7 @@ const breadcrumbLd = {
 ---
 
 <BaseLayout
-  title={`${tool.nameEn} · Free Local Browser Tool | EchoNote`}
+  title={`${tool.nameEn} · Free Online Tool | EchoNote · AI Encyclopedia`}
   description={pageDesc}
   lang="en"
   activeSection="tool"

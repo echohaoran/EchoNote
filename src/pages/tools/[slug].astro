@@ -20,7 +20,7 @@ const softwareLd = {
   '@type': 'SoftwareApplication',
   name: `${tool.nameZh} · ${tool.nameEn}`,
   alternateName: tool.nameEn,
-  description: tool.descEn || tool.descZh,
+  description: `${tool.descZh} — Part of EchoNote · AI 百科全书 (23 online tools).`,
   url: zhCanonical,
   applicationCategory: 'BrowserApplication',
   operatingSystem: 'Any (Web Browser)',
@@ -45,7 +45,7 @@ const breadcrumbLd = {
 };
 ---
 
-<BaseLayout title={`${tool.nameZh} · ${tool.nameEn} | EchoNote Tools`} description={pageDesc} activeSection="tool" zhUrl={`/tools/${tool.slug}/`} enUrl={`/en/tools/${tool.slug}/`} ogType="website" extraJsonLd={[softwareLd, breadcrumbLd]}>
+<BaseLayout title={`${tool.nameZh} · ${tool.nameEn} | AI 百科全书在线工具`} description={pageDesc} activeSection="tool" zhUrl={`/tools/${tool.slug}/`} enUrl={`/en/tools/${tool.slug}/`} ogType="website" extraJsonLd={[softwareLd, breadcrumbLd]}>
   <div class="container cat-page-wrap tools-wrap" id="tool-detail-root" data-slug={tool.slug}>
     <div class="tl-topbar">
       <a class="tl-back" href="/tools/"><span data-zh="← 返回工具箱" data-en="← All Tools">← 返回工具箱</span></a>
@@ -141,7 +141,7 @@ const breadcrumbLd = {
 
       syncToolText(root);
       document.title = `${getLang() === 'en' ? root.querySelector('#tool-title-text')?.getAttribute('data-en') : '' || ''}`.trim()
-        ? `${getLang() === 'en' ? root.querySelector('#tool-title-text')?.getAttribute('data-en') : root.querySelector('#tool-title-text')?.getAttribute('data-zh')} | EchoNote Tools`
+        ? `${getLang() === 'en' ? root.querySelector('#tool-title-text')?.getAttribute('data-en') : root.querySelector('#tool-title-text')?.getAttribute('data-zh')} | ${getLang() === 'en' ? 'EchoNote · AI Encyclopedia' : 'EchoNote · AI 百科全书'}`
         : document.title;
 
       const cleanup = await mountToolBySlug(slug, wb);

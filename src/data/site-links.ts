@@ -7,15 +7,15 @@ export interface FriendLink {
 
 export const SITE_LINKS: FriendLink[] = [
   {
-    name: '汪多多是只猫 · 个人门面',
+    name: 'EchoHome · 个人主页 / 数字专辑矩阵',
     url: 'https://echohaoran.top/',
-    desc: 'EchoHaoRan 的个人主站与作品集门面，了解站长在做的独立产品、量化与 AI 项目。',
+    desc: 'EchoHome · 个人主页 / 数字专辑矩阵，了解 EchoHaoRan 的独立产品、数字专辑与 AI 项目。',
     badge: '主站',
   },
   {
-    name: 'EchoBlog · 技术博客',
+    name: 'EchoBlog · 工程与 AI 实测技术博客',
     url: 'https://blog.echohaoran.top/',
-    desc: '站长撰写的 AI 实战教程、踩坑复盘与视频口播文案博客，和精选广场配套食用更佳。',
+    desc: 'EchoBlog · 工程与 AI 实测技术博客，与 EchoNote · AI 百科全书的词条配套阅读。',
     badge: '博客',
   },
 ];

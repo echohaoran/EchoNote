@@ -4,8 +4,8 @@ import { SEED_ITEMS, GROUP_META, CATEGORY_ORDER, normalizeItem } from '../data/s
 import { TOOLS } from '../lib/tools/catalog';
 
 const items = SEED_ITEMS.map((it, i) => normalizeItem(it, i));
-const title = 'EchoNote 全部词条与工具静态索引 · AI 词典完整目录';
-const description = `覆盖 EchoNote 全部 ${items.length} 条精选词条（Bot、Skill、MCP、Prompt）与 ${TOOLS.length} 个纯本地浏览器工具的静态直达索引。`;
+const title = 'EchoNote · AI 百科全书 — 全部词条与工具索引';
+const description = `EchoNote · AI 百科全书完整目录：覆盖全部 ${items.length} 条中英百科词条（Bot、Skill、MCP、Prompt）与 ${TOOLS.length} 款在线工具。`;
 ---
 <BaseLayout title={title} description={description} zhUrl="/terms-index/" enUrl="/en/terms-index/">
   <div class="container terms-index-wrap">

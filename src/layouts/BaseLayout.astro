@@ -6,6 +6,7 @@ import { SEED_ITEMS, normalizeItem, GROUP_META } from '../data/seed-items';
 import GlobalSearch from '../components/GlobalSearch.astro';
 import DetailDrawer from '../components/DetailDrawer.astro';
 import type { PlazaItem } from '../data/seed-items';
+import { SITE_BRAND_ZH, SITE_BRAND_EN, CROSS_SITE_MATRIX } from '../lib/seo';
 
 interface Props {
   title?: string;
@@ -19,18 +20,32 @@ interface Props {
   ogType?: string;
   extraJsonLd?: Record<string, unknown>[];
 }
+const props = Astro.props;
+const lang = props.lang || 'zh';
+const enPage = lang === 'en';
 const {
-  title = 'EchoNote',
-  description = 'EchoNote 精选 AI 笔记：Prompt、Skill、工具、MCP 与 Bot 预设词条，3D 立体书交互导览、验收说明与一键复制。',
+  title = enPage ? SITE_BRAND_EN : SITE_BRAND_ZH,
+  description = enPage
+    ? 'EchoNote · AI Encyclopedia: bilingual entries covering AI Bots, Skills, MCP servers and Prompts plus 23 free online browser tools, presented as an interactive 3D book.'
+    : 'EchoNote · AI 百科全书：涵盖 AI Bot、Skills、MCP、Prompts 与 23 款在线工具的中英双语百科词条，3D 立体书交互导览、验收说明与一键复制。',
   robots = 'index, follow, max-image-preview:large',
   collectionItems,
   activeSection = 'home',
-  lang = 'zh',
   zhUrl,
   enUrl,
   ogType = 'website',
   extraJsonLd = [],
-} = Astro.props;
+} = props;
+
+const brandName = enPage ? SITE_BRAND_EN : SITE_BRAND_ZH;
+const fullTitle = title.includes('AI 百科全书') || title.includes('AI Encyclopedia')
+  ? title
+  : `${title} | ${enPage ? 'AI Encyclopedia' : 'AI 百科全书'} · EchoNote`;
+const fullDescription = description.includes('百科全书') || description.includes('Encyclopedia')
+  ? description
+  : enPage
+    ? `${description} Part of EchoNote · AI Encyclopedia.`
+    : `${description} —— EchoNote · AI 百科全书。`;
 
 const siteOrigin = 'https://note.echohaoran.top';
 const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : `${Astro.url.pathname}/`;
@@ -43,9 +58,13 @@ const listForSchema = collectionItems || (pathname === '/' ? SEED_ITEMS.map((it,
 
 const graph: Record<string, unknown>[] = [
   {
-    '@type': 'WebSite', '@id': `${siteOrigin}/#website`, name: 'EchoNote',
-    url: `${siteOrigin}/`, inLanguage: ['zh-CN', 'en'], description, publisher: { '@id': `${siteOrigin}/#person` },
+    '@type': 'WebSite', '@id': `${siteOrigin}/#website`, name: brandName, alternateName: enPage ? 'AI Encyclopedia' : 'AI 百科全书',
+    url: `${siteOrigin}/`, inLanguage: ['zh-CN', 'en'], description: fullDescription, publisher: { '@id': `${siteOrigin}/#person` },
     relatedLink: ['https://echohaoran.top/', 'https://blog.echohaoran.top/'],
+    isPartOf: [
+      { '@type': 'WebSite', name: CROSS_SITE_MATRIX.home.name, alternateName: CROSS_SITE_MATRIX.home.nameEn, url: CROSS_SITE_MATRIX.home.url },
+      { '@type': 'WebSite', name: CROSS_SITE_MATRIX.blog.name, alternateName: CROSS_SITE_MATRIX.blog.nameEn, url: CROSS_SITE_MATRIX.blog.url },
+    ],
   },
   {
     '@type': 'Person', '@id': `${siteOrigin}/#person`, name: 'EchoHaoRan', alternateName: '汪多多是只猫',
@@ -57,10 +76,10 @@ const graph: Record<string, unknown>[] = [
 ];
 if (listForSchema && listForSchema.length) {
   graph.push({
-    '@type': 'CollectionPage', '@id': `${siteOrigin}${pathname}#collection`, name: title, description, url: `${siteOrigin}${pathname}`,
+    '@type': 'CollectionPage', '@id': `${siteOrigin}${pathname}#collection`, name: fullTitle, description: fullDescription, url: `${siteOrigin}${pathname}`,
     isPartOf: { '@id': `${siteOrigin}/#website` },
     mainEntity: {
-      '@type': 'ItemList', name: 'EchoNote 精选目录', numberOfItems: listForSchema.length,
+      '@type': 'ItemList', name: enPage ? `${brandName} Directory` : `${brandName} 词条目录`, numberOfItems: listForSchema.length,
       itemListElement: listForSchema.slice(0, 40).map((it, idx) => ({
         '@type': 'ListItem', position: idx + 1, name: `${it.code} ${it.title} / ${it.title_en || it.title}`,
         url: `${siteOrigin}${GROUP_META[it.type].path}`, description: `${it.summary}（${it.scenario}）`,
@@ -109,8 +128,8 @@ const navItems = lang === 'en'
     </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title}</title>
-    <meta name="description" content={description} />
+    <title>{fullTitle}</title>
+    <meta name="description" content={fullDescription} />
     <meta name="author" content="EchoHaoRan" />
     <meta name="google-adsense-account" content="ca-pub-4408119496264681" />
     <meta name="robots" content={robots} />
@@ -121,15 +140,15 @@ const navItems = lang === 'en'
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     <link rel="alternate" type="text/plain" title="LLMs.txt" href="/llms.txt" />
     <meta property="og:type" content={ogType} />
-    <meta property="og:site_name" content="EchoNote" />
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:site_name" content={brandName} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={fullDescription} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:image" content={ogImage} />
     <meta property="og:locale" content={lang === 'en' ? 'en_US' : 'zh_CN'} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={fullDescription} />
     <meta name="twitter:image" content={ogImage} />
     <link rel="icon" type="image/svg+xml" href="/brand/favicon-meowai.svg" />
     <ClientRouter />
@@ -140,7 +159,7 @@ const navItems = lang === 'en'
     <header class="site-header" id="site-header" transition:persist="echonote-header" style="view-transition-name: echonote-header;">
       <a class="hg-brand" href={lang === 'en' ? '/en/' : '/'} aria-label="EchoNote Home">
         <img src="/brand/favicon-meowai.svg" width="24" height="24" alt="" />
-        <span>ECHONOTE</span>
+        <span>ECHONOTE · {enPage ? 'AI ENCYCLOPEDIA' : 'AI 百科全书'}</span>
       </a>
       <nav class="hg-nav" aria-label="站内分区导航">
         {navItems.map((n) => (
@@ -170,15 +189,15 @@ const navItems = lang === 'en'
 
     <footer class="site-footer" style="view-transition-name: none;">
       <div class="container hg-footer-inner">
-        <span class="hg-footer-brand">EchoNote</span>
+        <span class="hg-footer-brand">{brandName}</span>
         <nav class="hg-footer-links" aria-label="隐私与合规">
           <a href="/privacy/">{lang === 'en' ? 'Privacy & Cookies' : '隐私与 Cookie 政策'}</a>
           <a href="/mcps/">{lang === 'en' ? 'MCP Server' : 'MCP 接入说明'}</a>
           <a href="/terms-index/">{lang === 'en' ? 'All Entries' : '全部词条索引'}</a>
         </nav>
         <nav class="hg-footer-links" aria-label="跨站与社交链接">
-          <a href="https://echohaoran.top/" target="_blank" rel="noopener noreferrer">EchoHome</a>
-          <a href="https://blog.echohaoran.top/" target="_blank" rel="noopener noreferrer">EchoBlog</a>
+          <a href="https://echohaoran.top/" target="_blank" rel="noopener noreferrer">{enPage ? 'EchoHome · Personal Homepage' : 'EchoHome · 个人主页'}</a>
+          <a href="https://blog.echohaoran.top/" target="_blank" rel="noopener noreferrer">{enPage ? 'EchoBlog · AI & Engineering Blog' : 'EchoBlog · 工程与 AI 实测技术博客'}</a>
           <a href="https://echohaoran.top/#contact" target="_blank" rel="noopener noreferrer" data-i18n="nav.contact">{lang === 'en' ? 'Contact' : '联系与合作'}</a>
           <a href="/links/">{lang === 'en' ? 'Links' : '友链矩阵'}</a>
           <a href="/submit/">GitHub 投稿</a>
