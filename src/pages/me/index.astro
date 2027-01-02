@@ -7,9 +7,45 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     <h1 class="me-h1">我的空间</h1>
 
     <section id="me-gate" class="me-panel" hidden>
-      <h2>登录后查看你的积分与私有资产库</h2>
-      <p class="me-muted">使用 GitHub 一键登录（仅申请 <code>read:user</code> 最小只读权限，绝不索取仓库读写权限）。首次登录即送 <strong>100 积分</strong>。</p>
+      <h2 style="margin-top:0">积分充值已公开 · 登录后购买与查看私有资产</h2>
+      <p class="me-muted">下方可直接浏览「EchoNote AI百科全书积分包」完整商品说明与 4 档价目。购买积分、同步入账或查看你的积分余额、流水与私有资产库时，使用 GitHub 一键登录（仅申请 <code>read:user</code> 最小只读权限，绝不索取仓库读写权限）。首次登录即送 <strong>100 积分</strong>。</p>
       <a class="me-btn accent" id="me-login-btn" href="/api/auth/github?next=/me/">使用 GitHub 登录</a>
+    </section>
+
+    <section class="me-panel" id="nowpay-panel">
+      <div class="nowpay-head">
+        <div>
+          <p class="nowpay-eyebrow">RECHARGE // ALIPAY NOWPAY DIRECT</p>
+          <h2 class="nowpay-title">积分充值（支付宝即刻收）</h2>
+          <p class="nowpay-product-name">商品名称：EchoNote AI百科全书积分包</p>
+        </div>
+        <span class="me-badge" id="nowpay-badge">支付宝即刻收</span>
+      </div>
+      <p class="me-muted nowpay-intro">
+        商品简介：本积分包用于充值 EchoNote AI 百科全书的账户积分，积分可用于解锁站内标注积分的原创付费内容（基础公开词条与远程 MCP 服务永久免费开放）。计费汇率为 <strong>1 元 = 100 积分</strong>，按实际解锁项标价纯整数扣费，扣费流水全程可追溯。交易通过支付宝官方「即刻收」发起，安全担保支付。
+      </p>
+      <ol class="nowpay-steps">
+        <li>点击下方任意档位的「支付宝购买」；未登录将先跳转 GitHub 授权登录（自动回跳本页）。</li>
+        <li>登录后再次点击所选档位「支付宝购买」，系统生成支付链接与二维码，跳转支付宝完成付款。</li>
+        <li>支付完成后回到本页，点击底部「同步积分到账户」，积分自动核销入账。</li>
+      </ol>
+      <p class="me-muted" style="margin:10px 0 0;font-size:12px;">
+        商品 ID：<code id="nowpay-product-id" style="font-size:11px;word-break:break-all">DIRECT_c9d43845498f381785c4c7a4b221cb37</code>
+        · 汇率 <strong>1 元 = 100 积分</strong> · 登录后购买自动回跳 <code>/me/</code>
+      </p>
+      <div id="nowpay-status-note" class="nowpay-note" hidden></div>
+      <div class="nowpay-grid" id="nowpay-plans">
+        <div class="nowpay-card" data-plan-card="lite"><strong>Lite</strong><b>¥1.00</b><span>100 积分</span><button type="button" class="me-btn accent nowpay-buy-btn" data-plan-key="lite">支付宝购买</button></div>
+        <div class="nowpay-card" data-plan-card="plus"><strong>Plus</strong><b>¥9.90</b><span>1000 积分</span><button type="button" class="me-btn accent nowpay-buy-btn" data-plan-key="plus">支付宝购买</button></div>
+        <div class="nowpay-card" data-plan-card="pro"><strong>Pro</strong><b>¥29.90</b><span>3200 积分</span><button type="button" class="me-btn accent nowpay-buy-btn" data-plan-key="pro">支付宝购买</button></div>
+        <div class="nowpay-card" data-plan-card="ultra"><strong>Ultra</strong><b>¥99.00</b><span>11000 积分</span><button type="button" class="me-btn accent nowpay-buy-btn" data-plan-key="ultra">支付宝购买</button></div>
+      </div>
+      <div id="nowpay-checkout-result" class="nowpay-pay-box" hidden></div>
+      <div class="me-actions" style="margin-top:14px">
+        <button type="button" class="me-btn accent" id="nowpay-sync-btn">我已完成支付 · 同步积分到账户</button>
+        <span class="me-muted" style="font-size:12px" id="nowpay-sync-hint">未登录可直接浏览全部档位与价目；点击购买或同步将先引导 GitHub 登录并自动回到本页。</span>
+      </div>
+      <div id="nowpay-banner" class="nowpay-banner" hidden></div>
     </section>
 
     <div id="me-content" hidden>
@@ -47,33 +83,6 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           <code id="me-invite-url">https://note.echohaoran.top/?ref=</code>
           <button type="button" class="me-btn accent" id="me-copy-invite">一键复制邀请链接</button>
         </div>
-      </section>
-
-      <section class="me-panel" id="nowpay-panel">
-        <div class="nowpay-head">
-          <div>
-            <p class="nowpay-eyebrow">RECHARGE // ALIPAY NOWPAY DIRECT</p>
-            <h3 style="margin:0">积分充值（支付宝即刻收）</h3>
-          </div>
-          <span class="me-badge" id="nowpay-badge">状态加载中…</span>
-        </div>
-        <p class="me-muted" style="margin:10px 0 0;font-size:13px;">
-          商品 ID：<code id="nowpay-product-id" style="font-size:11px;word-break:break-all">DIRECT_c9d43845498f381785c4c7a4b221cb37</code>
-          · 汇率 <strong>1 元 = 100 积分</strong> · 购买完成后回到本页，点击「同步积分到账户」自动核销入账。
-        </p>
-        <div id="nowpay-status-note" class="nowpay-note" hidden></div>
-        <div class="nowpay-grid" id="nowpay-plans">
-          <div class="nowpay-card"><strong>Lite</strong><b>¥1.00</b><span>100 积分</span></div>
-          <div class="nowpay-card"><strong>Plus</strong><b>¥9.90</b><span>1,000 积分</span></div>
-          <div class="nowpay-card"><strong>Pro</strong><b>¥29.90</b><span>3,200 积分</span></div>
-          <div class="nowpay-card"><strong>Ultra</strong><b>¥99.00</b><span>11,000 积分</span></div>
-        </div>
-        <div id="nowpay-checkout-result" class="nowpay-pay-box" hidden></div>
-        <div class="me-actions" style="margin-top:14px">
-          <button type="button" class="me-btn accent" id="nowpay-sync-btn">我已完成支付 · 同步积分到账户</button>
-          <span class="me-muted" style="font-size:12px" id="nowpay-sync-hint">未登录也可先浏览档位；购买与同步需先登录 GitHub。</span>
-        </div>
-        <div id="nowpay-banner" class="nowpay-banner" hidden></div>
       </section>
 
       <div class="me-tabs" role="tablist">
@@ -176,15 +185,21 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
     .delta-neg { color: #ff8a8e; font-weight: 800; }
     .nowpay-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
     .nowpay-eyebrow { font: 700 10px var(--font-mono); letter-spacing: .12em; color: #b8c400; margin: 0 0 6px; }
+    .nowpay-title { margin: 0 0 6px; font-size: 20px; }
+    .nowpay-product-name { margin: 0; font-size: 15px; font-weight: 700; color: var(--hg-text); }
+    .nowpay-intro { margin: 12px 0 0; font-size: 13px; }
+    .nowpay-steps { margin: 12px 0 0; padding-left: 20px; color: var(--hg-muted); font-size: 13px; line-height: 1.75; }
+    html[data-theme="light"] .nowpay-eyebrow { color: #5b6400; }
     .nowpay-note { margin-top: 12px; padding: 10px 12px; border: 1px solid rgba(243,255,0,.28); background: rgba(243,255,0,.05); border-radius: 4px; font-size: 12px; line-height: 1.6; color: var(--hg-muted); }
     .nowpay-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
     .nowpay-card { border: 1px solid var(--hg-border); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 8px; background: rgba(127,127,127,.04); }
     .nowpay-card:hover { border-color: rgba(243,255,0,.45); }
     .nowpay-card strong { font: 800 13px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--hg-muted); }
-    .nowpay-card b { font: 800 24px var(--font-mono); color: #f3ff00; }
+    .nowpay-card b { font: 800 24px var(--font-mono); color: #f3ff00; word-break: keep-all; }
     html[data-theme="light"] .nowpay-card b { color: #111; }
     .nowpay-card span { font-size: 13px; color: var(--hg-text); font-weight: 600; }
-    .nowpay-card .me-btn { margin-top: 6px; width: 100%; }
+    .nowpay-card .me-btn { margin-top: auto; width: 100%; padding: 8px 8px; font-size: 12px; }
+    .nowpay-banner.ok { word-break: break-word; }
     .nowpay-pay-box { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--hg-border); border-radius: 6px; font-size: 13px; word-break: break-all; }
     .nowpay-banner { margin-top: 14px; padding: 12px 14px; border-radius: 6px; font-size: 14px; font-weight: 700; }
     .nowpay-banner.ok { border: 1px solid rgba(74,222,128,.45); background: rgba(74,222,128,.1); color: #4ade80; }
@@ -229,6 +244,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       const gate = document.getElementById('me-gate')!;
       const content = document.getElementById('me-content')!;
       let allMine: any[] = [];
+      let isLoggedIn = false;
 
       document.querySelectorAll<HTMLButtonElement>('[data-me-tab]').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -404,6 +420,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
 
       let nowpaySyncBusy = false;
+      function redirectToNowpayLogin() {
+        window.location.assign('/api/auth/github?next=' + encodeURIComponent('/me/'));
+      }
+
       function showNowpayBanner(text: string, kind: 'ok' | 'warn') {
         const box = document.getElementById('nowpay-banner')!;
         box.className = `nowpay-banner ${kind}`;
@@ -412,6 +432,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
 
       async function syncNowpayPoints(manual = true) {
+        if (!isLoggedIn) {
+          redirectToNowpayLogin();
+          return;
+        }
         if (nowpaySyncBusy) return;
         nowpaySyncBusy = true;
         const btn = document.getElementById('nowpay-sync-btn') as HTMLButtonElement;
@@ -439,6 +463,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
       }
 
       async function startNowpayCheckout(planKey: string, btn: HTMLButtonElement) {
+        if (!isLoggedIn) {
+          redirectToNowpayLogin();
+          return;
+        }
         const oldText = btn.textContent || '';
         btn.disabled = true;
         btn.textContent = '正在生成支付链接…';
@@ -502,10 +530,10 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           const badge = document.getElementById('nowpay-badge')!;
           badge.textContent = data.configured ? '即刻收接口已连接' : '待配置支付宝凭据';
           const note = document.getElementById('nowpay-status-note')!;
-          if (!data.configured) {
+          if (isLoggedIn && !data.configured) {
             note.hidden = false;
             note.textContent = `即刻收接口已就绪，待配置支付宝应用凭据（缺少 ${(data.missingEnv || []).join('、')}）后即可发起支付。当前仍可浏览档位与积分规则。`;
-          } else if (data.gatewayMessage) {
+          } else if (isLoggedIn && data.gatewayMessage) {
             note.hidden = false;
             note.textContent = data.gatewayMessage;
           } else {
@@ -515,11 +543,13 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           grid.replaceChildren();
           for (const plan of data.plans || []) {
             const card = el('div', 'nowpay-card');
+            card.setAttribute('data-plan-card', String(plan.key || ''));
             card.appendChild(el('strong', '', plan.name || plan.displayName || '积分包'));
             card.appendChild(el('b', '', `¥${Number(plan.price || plan.priceYuan || 0).toFixed(2)}`));
-            card.appendChild(el('span', '', `${Number(plan.points || 0).toLocaleString()} 积分`));
+            card.appendChild(el('span', '', `${Number(plan.points || 0).toLocaleString('en-US').replace(/,/g, '')} 积分`));
             const btn = el('button', 'me-btn accent', '支付宝购买');
             btn.type = 'button';
+            btn.setAttribute('data-plan-key', String(plan.key || ''));
             btn.addEventListener('click', () => {
               startNowpayCheckout(plan.key || '', btn);
             }, sig);
@@ -530,6 +560,11 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           document.getElementById('nowpay-badge')!.textContent = '档位加载失败';
         }
       }
+      document.querySelectorAll<HTMLButtonElement>('.nowpay-buy-btn[data-plan-key]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          void startNowpayCheckout(btn.dataset.planKey || '', btn);
+        }, sig);
+      });
       document.getElementById('nowpay-sync-btn')?.addEventListener('click', () => { void syncNowpayPoints(true); }, sig);
 
       document.getElementById('me-logout')?.addEventListener('click', async () => {
@@ -537,17 +572,15 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
         location.reload();
       }, sig);
 
+      void loadNowpayPlans();
       (async () => {
         try {
           const me = await fetch('/api/auth/me', { credentials: 'same-origin' }).then((r) => r.json());
-          void loadNowpayPlans();
           if (!me.user) {
             gate.hidden = false;
-            const note = document.getElementById('nowpay-status-note')!;
-            note.hidden = false;
-            note.textContent = '请先使用 GitHub 登录后购买与同步积分（首次登录送 100 积分）。';
             return;
           }
+          isLoggedIn = true;
           content.hidden = false;
           document.getElementById('me-avatar')!.setAttribute('src', me.user.avatar_url || '/brand/favicon-meowai.svg');
           document.getElementById('me-name')!.textContent = me.user.name || me.user.login;
