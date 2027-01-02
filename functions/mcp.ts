@@ -36,16 +36,19 @@ async function loadAllItems(env: Env): Promise<{ items: PlazaItem[]; source: 'se
   if (env.DB) {
     try {
       let queryResult;
+      const legacySql = (cols: string, visFilter: boolean) =>
+        `SELECT ${cols} FROM items WHERE status = 'approved'${visFilter ? " AND COALESCE(visibility, 'public') = 'public'" : ''} ORDER BY featured DESC, id DESC LIMIT 2000`;
       try {
         queryResult = await env.DB.prepare(
           `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at, icon_seed
-           FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
+           FROM items WHERE status = 'approved' AND COALESCE(visibility, 'public') = 'public' AND COALESCE(price_points, 0) = 0 ORDER BY featured DESC, id DESC LIMIT 2000`,
         ).all();
       } catch {
-        queryResult = await env.DB.prepare(
-          `SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at
-           FROM items WHERE status = 'approved' ORDER BY featured DESC, id DESC LIMIT 2000`,
-        ).all();
+        try {
+          queryResult = await env.DB.prepare(legacySql('id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at, icon_seed', true)).all();
+        } catch {
+          queryResult = await env.DB.prepare(legacySql('id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at', false)).all();
+        }
       }
       const results = queryResult.results;
       let added = 0;

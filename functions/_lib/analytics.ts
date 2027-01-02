@@ -254,8 +254,32 @@ export const onOverview: PagesFunction<Env> = async (context) => {
         count: Number(r.count) || 0,
       })),
       submissionCounts: counts,
+      ops: await loadOpsMetrics(env.DB),
     });
   } catch (err) {
     return adminJson({ error: '统计数据查询失败（请确认 analytics_daily 表已创建）' }, 500);
   }
 };
+
+async function loadOpsMetrics(db: D1Database) {
+  const fallback = { totalUsers: 0, welcomeGrantedPoints: 0, referralSuccessCount: 0, referralRewardPoints: 0, unlockCount: 0, privateItemCount: 0 };
+  try {
+    const [u, w, r, unlocks, priv] = await Promise.all([
+      db.prepare('SELECT COUNT(*) AS c FROM users').first<{ c: number }>(),
+      db.prepare("SELECT COALESCE(SUM(delta_points), 0) AS s, COUNT(*) AS c FROM point_ledger WHERE reason = 'welcome_bonus'").first<{ s: number; c: number }>(),
+      db.prepare("SELECT COALESCE(SUM(delta_points), 0) AS s, COUNT(*) AS c FROM point_ledger WHERE reason = 'referral_reward'").first<{ s: number; c: number }>(),
+      db.prepare('SELECT COUNT(*) AS c FROM user_unlocks').first<{ c: number }>(),
+      db.prepare("SELECT COUNT(*) AS c FROM items WHERE visibility = 'private'").first<{ c: number }>(),
+    ]);
+    return {
+      totalUsers: Number(u?.c) || 0,
+      welcomeGrantedPoints: Number(w?.s) || 0,
+      referralSuccessCount: Number(r?.c) || 0,
+      referralRewardPoints: Number(r?.s) || 0,
+      unlockCount: Number(unlocks?.c) || 0,
+      privateItemCount: Number(priv?.c) || 0,
+    };
+  } catch {
+    return fallback;
+  }
+}

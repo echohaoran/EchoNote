@@ -18,6 +18,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <div id="submit-panel" class="submit-grid" hidden>
       <form id="submit-form" class="panel" novalidate>
         <div class="field">
+          <label for="visibility">可见范围 *</label>
+          <select id="visibility" name="visibility" class="field-input">
+            <option value="public">公开（Public）— 提交管理员审核，通过后所有人可见</option>
+            <option value="private">仅自己可见（Private）— 免审核立即可用，仅自己登录后可查看</option>
+          </select>
+          <div class="field-hint">私有资产不会被公开列表、搜索、MCP 或 sitemap 收录。也可前往 <a href="/me/">我的空间</a> 编辑私有词条与查看积分。</div>
+        </div>
+
+        <div class="field">
           <label for="type" data-i18n="submit.labelType">分类 *</label>
           <select id="type" name="type" class="field-input" required>
             <option value="bot" data-i18n="nav.z.bot">机器人</option>
@@ -429,7 +438,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       }
       updateTypeVisibility();
 
-      let mineCache: Array<{ title: string; status: string; created_at?: string }> = [];
+      let mineCache: Array<{ title: string; status: string; visibility?: string; created_at?: string }> = [];
       let mineState: 'loading' | 'loaded' | 'err' = 'loading';
 
       function renderMine() {
@@ -447,7 +456,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           meta.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:8px;';
           const pill = document.createElement('span');
           pill.className = `status-pill status-${it.status}`;
-          pill.textContent = t('status.' + it.status);
+          pill.textContent = it.visibility === 'private' ? '私有 · 立即可用' : t('status.' + it.status);
           const date = document.createElement('span');
           date.style.cssText = 'font-size:12px;color:var(--muted);';
           date.textContent = (it.created_at || '').slice(0, 10);
@@ -504,8 +513,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         const msg = document.getElementById('form-msg')!;
         msg.replaceChildren();
         const type = typeSelect.value;
+        const visSel = (document.getElementById('visibility') as HTMLSelectElement).value;
         const payload: Record<string, unknown> = {
           type,
+          visibility: visSel,
           title: titleInput.value.trim(),
           summary: summaryInput.value.trim(),
           content: contentInput.value.trim(),
@@ -546,7 +557,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           const data = (await res.json()) as { error?: string };
           const div = document.createElement('div');
           div.className = `notice ${res.ok ? 'notice-ok' : 'notice-err'}`;
-          div.textContent = res.ok ? t('submit.ok') : (data.error || t('submit.fail'));
+          div.textContent = res.ok ? (visSel === 'private' ? '已保存到私有库，仅自己可见、立即可用！' : t('submit.ok')) : (data.error || t('submit.fail'));
           msg.appendChild(div);
           if (res.ok) {
             window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'submit', target_label: `type:${type}` } }));

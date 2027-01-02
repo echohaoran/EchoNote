@@ -1,0 +1,388 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="我的空间 · EchoNote" robots="noindex, nofollow" activeSection="">
+  <div class="container me-wrap" id="me-root">
+    <p class="me-eyebrow">MY WORKSPACE // PRIVATE LIBRARY &amp; POINTS</p>
+    <h1 class="me-h1">我的空间</h1>
+
+    <section id="me-gate" class="me-panel" hidden>
+      <h2>登录后查看你的积分与私有资产库</h2>
+      <p class="me-muted">使用 GitHub 一键登录（仅申请 <code>read:user</code> 最小只读权限，绝不索取仓库读写权限）。首次登录即送 <strong>100 积分</strong>。</p>
+      <a class="me-btn accent" id="me-login-btn" href="/api/auth/github?next=/me/">使用 GitHub 登录</a>
+    </section>
+
+    <div id="me-content" hidden>
+      <section class="me-panel me-profile">
+        <div class="me-user">
+          <img id="me-avatar" alt="" width="52" height="52" />
+          <div>
+            <h2 id="me-name" style="margin:0">—</h2>
+            <p id="me-login" class="me-muted" style="margin:4px 0 0">—</p>
+          </div>
+        </div>
+        <div class="me-actions">
+          <a class="me-btn" href="/submit/">+ 公开投稿</a>
+          <button type="button" class="me-btn" id="me-logout">退出登录</button>
+        </div>
+      </section>
+
+      <div class="me-stats">
+        <div class="me-stat highlight">
+          <span>当前积分余额</span>
+          <strong id="me-balance">—</strong>
+          <small>1 元 = 100 积分 · 原创解锁纯整数扣费</small>
+        </div>
+        <div class="me-stat">
+          <span>累计获得 / 消耗</span>
+          <strong id="me-earned-spent" style="font-size:22px">—</strong>
+          <small>所有积分流水均可追溯</small>
+        </div>
+      </div>
+
+      <section class="me-panel">
+        <h3>专属邀请码 &amp; 拉新返积分</h3>
+        <p class="me-muted">好友通过你的链接<strong>首次注册登录</strong>，对方得 100 积分，你再获 100 积分奖励（防自邀、防重复绑定）。</p>
+        <div class="me-invite-row">
+          <code id="me-invite-url">https://note.echohaoran.top/?ref=</code>
+          <button type="button" class="me-btn accent" id="me-copy-invite">一键复制邀请链接</button>
+        </div>
+        <p class="me-muted" style="font-size:12px;margin:8px 0 0;">支付宝「即刻收」充值通道准备中，可通过新用户赠送与邀请好友获取积分。</p>
+      </section>
+
+      <div class="me-tabs" role="tablist">
+        <button type="button" class="me-tab active" data-me-tab="private">我的私有资产</button>
+        <button type="button" class="me-tab" data-me-tab="ledger">积分明细流水</button>
+        <button type="button" class="me-tab" data-me-tab="unlocks">已解锁原创项</button>
+      </div>
+
+      <section class="me-panel" id="me-pane-private">
+        <details class="me-editor-box" id="me-editor-box">
+          <summary id="me-editor-summary">+ 新建私有资产（默认立即生效，仅自己可见）</summary>
+          <form id="me-item-form" class="me-form">
+            <input type="hidden" id="mi-id" value="" />
+            <div class="me-form-grid">
+              <label>分类
+                <select id="mi-type">
+                  <option value="bot">Bot</option>
+                  <option value="skill">Skill</option>
+                  <option value="mcp">MCP</option>
+                  <option value="prompt">Prompt</option>
+                  <option value="tool">工具</option>
+                </select>
+              </label>
+              <label>可见性
+                <select id="mi-visibility">
+                  <option value="private">仅自己可见（Private · 免审立用）</option>
+                  <option value="public">公开（Public · 需管理员审核）</option>
+                </select>
+              </label>
+            </div>
+            <label>标题 *<input id="mi-title" required minlength="2" maxlength="80" placeholder="例如：我的私有投研 Bot" /></label>
+            <label>一句话简介 *<input id="mi-summary" required minlength="4" maxlength="200" placeholder="简要说明用途（公开后也会展示在列表）" /></label>
+            <label>正文 / Prompt / 配置 *<textarea id="mi-content" required minlength="10" rows="6" placeholder="私有内容只有登录本人通过 /api/me/items 能读取"></textarea></label>
+            <div class="me-form-grid">
+              <label>外部链接（可选）<input id="mi-url" type="url" placeholder="https://..." /></label>
+              <label>标签（逗号分隔，最多 6 个）<input id="mi-tags" placeholder="效率, 私有" /></label>
+            </div>
+            <div id="mi-prompt-extra" hidden>
+              <label>Prompt 示例图 URL（Prompt 分类必填）<input id="mi-media-url" placeholder="https://..." /></label>
+            </div>
+            <div class="me-actions" style="margin-top:12px">
+              <button type="submit" class="me-btn accent" id="mi-save">保存资产</button>
+              <button type="button" class="me-btn" id="mi-reset">清空 / 新建</button>
+            </div>
+            <p id="mi-msg" class="me-muted" style="margin:8px 0 0"></p>
+          </form>
+        </details>
+        <div id="me-private-list" class="me-item-list"></div>
+      </section>
+
+      <section class="me-panel" id="me-pane-ledger" hidden>
+        <div id="me-ledger-list" class="me-ledger-list"></div>
+      </section>
+
+      <section class="me-panel" id="me-pane-unlocks" hidden>
+        <div id="me-unlocks-list" class="me-item-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <style>
+    .me-wrap { padding-top: 122px; max-width: 1040px; }
+    .me-eyebrow { font: 700 11px var(--font-mono); letter-spacing: .14em; color: #f3ff00; margin: 0 0 8px; }
+    html[data-theme="light"] .me-eyebrow { color: #5b6400; }
+    .me-h1 { margin: 0 0 24px; font-size: clamp(28px, 4vw, 40px); }
+    .me-panel { background: var(--hg-surface); border: 1px solid var(--hg-border); padding: 22px 24px; margin-bottom: 18px; border-radius: 6px; }
+    .me-panel h3 { margin: 0 0 10px; }
+    .me-muted { color: var(--hg-muted); font-size: 14px; line-height: 1.65; }
+    .me-btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px 14px; font-size: 13px; font-weight: 700; border: 1px solid var(--hg-border); background: transparent; color: var(--hg-text); border-radius: 999px; cursor: pointer; text-decoration: none !important; }
+    .me-btn.accent { background: #f3ff00; color: #0a0a0a; border-color: #f3ff00; }
+    .me-btn.danger { color: #ff6b6b; border-color: rgba(255,107,107,.4); }
+    .me-profile { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .me-user { display: flex; align-items: center; gap: 14px; }
+    .me-user img { border-radius: 50%; border: 2px solid #f3ff00; }
+    .me-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .me-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 18px; }
+    .me-stat { background: var(--hg-surface); border: 1px solid var(--hg-border); padding: 18px 20px; border-radius: 6px; display: flex; flex-direction: column; gap: 8px; }
+    .me-stat.highlight { border-color: #f3ff00; }
+    .me-stat span { font-size: 12px; color: var(--hg-muted); }
+    .me-stat strong { font: 800 32px var(--font-mono); color: #f3ff00; }
+    html[data-theme="light"] .me-stat strong { color: #18181b; }
+    .me-stat small { font-size: 11px; color: var(--hg-muted); }
+    .me-invite-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+    .me-invite-row code { background: rgba(127,127,127,.12); padding: 9px 14px; border-radius: 4px; font-size: 13px; word-break: break-all; flex: 1; min-width: 240px; }
+    .me-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .me-tab { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--hg-border); background: transparent; color: var(--hg-text); font-weight: 600; cursor: pointer; }
+    .me-tab.active { background: #f3ff00; color: #0a0a0a; border-color: #f3ff00; font-weight: 800; }
+    .me-editor-box { margin-bottom: 18px; border: 1px dashed var(--hg-border); padding: 12px 14px; border-radius: 6px; }
+    .me-editor-box summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+    .me-form { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+    .me-form label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 600; color: var(--hg-muted); }
+    .me-form input, .me-form select, .me-form textarea { background: rgba(127,127,127,.08); color: var(--hg-text); border: 1px solid var(--hg-border); padding: 9px 12px; border-radius: 4px; font-size: 14px; }
+    .me-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .me-item-card { border: 1px solid var(--hg-border); padding: 14px 16px; margin-bottom: 12px; border-radius: 6px; }
+    .me-item-card h4 { margin: 0 0 6px; font-size: 15px; }
+    .me-badge { display: inline-block; font: 700 11px var(--font-mono); padding: 3px 7px; border-radius: 3px; background: rgba(127,127,127,.15); margin-right: 6px; }
+    .me-badge.priv { background: #f3ff00; color: #0a0a0a; }
+    .ledger-row { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--hg-border); font-size: 13px; }
+    .delta-pos { color: #4ade80; font-weight: 800; }
+    .delta-neg { color: #ff8a8e; font-weight: 800; }
+    @media (max-width: 680px) { .me-stats, .me-form-grid { grid-template-columns: 1fr; } .me-wrap { padding-top: 108px; } }
+  </style>
+
+  <script>
+    const REASON_LABELS: Record<string, string> = {
+      welcome_bonus: '首次登录赠送',
+      referral_reward: '邀请好友奖励',
+      item_unlock: '解锁原创词条',
+      recharge_nowpay: '充值入账',
+      admin_adjust: '管理员调整',
+    };
+
+    function el(tag: string, cls = '', text?: string) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text !== undefined) n.textContent = text;
+      return n;
+    }
+
+    async function api(path: string, opts: RequestInit = {}) {
+      const res = await fetch(path, {
+        credentials: 'same-origin',
+        headers: opts.body ? { 'Content-Type': 'application/json', ...(opts.headers || {}) } : opts.headers,
+        ...opts,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || `请求失败 (${res.status})`);
+      return data;
+    }
+
+    function initMePage() {
+      const root = document.getElementById('me-root');
+      if (!root || (root as HTMLElement).dataset.bound === '1') return;
+      (root as HTMLElement).dataset.bound = '1';
+      const ac = new AbortController();
+      const sig = { signal: ac.signal };
+      const gate = document.getElementById('me-gate')!;
+      const content = document.getElementById('me-content')!;
+      let allMine: any[] = [];
+
+      document.querySelectorAll<HTMLButtonElement>('[data-me-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-me-tab]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const tab = btn.dataset.meTab;
+          document.getElementById('me-pane-private')!.hidden = tab !== 'private';
+          document.getElementById('me-pane-ledger')!.hidden = tab !== 'ledger';
+          document.getElementById('me-pane-unlocks')!.hidden = tab !== 'unlocks';
+        }, sig);
+      });
+
+      const initialTab = new URL(location.href).searchParams.get('tab');
+      if (initialTab === 'private') {
+        document.querySelector<HTMLButtonElement>('[data-me-tab="private"]')?.click();
+      }
+
+      document.getElementById('mi-type')?.addEventListener('change', (e) => {
+        (document.getElementById('mi-prompt-extra') as HTMLElement).hidden = (e.target as HTMLSelectElement).value !== 'prompt';
+      }, sig);
+
+      function resetForm() {
+        (document.getElementById('mi-id') as HTMLInputElement).value = '';
+        (document.getElementById('mi-type') as HTMLSelectElement).value = 'skill';
+        (document.getElementById('mi-visibility') as HTMLSelectElement).value = 'private';
+        (document.getElementById('mi-title') as HTMLInputElement).value = '';
+        (document.getElementById('mi-summary') as HTMLInputElement).value = '';
+        (document.getElementById('mi-content') as HTMLTextAreaElement).value = '';
+        (document.getElementById('mi-url') as HTMLInputElement).value = '';
+        (document.getElementById('mi-tags') as HTMLInputElement).value = '';
+        (document.getElementById('mi-media-url') as HTMLInputElement).value = '';
+        document.getElementById('mi-msg')!.textContent = '';
+      }
+      document.getElementById('mi-reset')?.addEventListener('click', resetForm, sig);
+
+      function editItem(item: any) {
+        (document.getElementById('mi-id') as HTMLInputElement).value = String(item.id);
+        (document.getElementById('mi-type') as HTMLSelectElement).value = item.type;
+        (document.getElementById('mi-visibility') as HTMLSelectElement).value = item.visibility || 'private';
+        (document.getElementById('mi-title') as HTMLInputElement).value = item.title || '';
+        (document.getElementById('mi-summary') as HTMLInputElement).value = item.summary || '';
+        (document.getElementById('mi-content') as HTMLTextAreaElement).value = item.content || '';
+        (document.getElementById('mi-url') as HTMLInputElement).value = item.url || '';
+        (document.getElementById('mi-tags') as HTMLInputElement).value = (item.tags || []).join(', ');
+        (document.getElementById('mi-media-url') as HTMLInputElement).value = item.media_url || '';
+        (document.getElementById('mi-prompt-extra') as HTMLElement).hidden = item.type !== 'prompt';
+        (document.getElementById('me-editor-box') as HTMLDetailsElement).open = true;
+        (document.getElementById('me-editor-box') as HTMLDetailsElement).scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+
+      async function loadPrivateItems() {
+        const listEl = document.getElementById('me-private-list')!;
+        try {
+          const data = await api('/api/me/items');
+          allMine = data.items || [];
+          listEl.replaceChildren();
+          const visible = allMine.filter((it) => it.visibility === 'private' || it.status !== 'rejected');
+          if (!visible.length) {
+            listEl.appendChild(el('p', 'me-muted', '暂无私有资产，点击上方「新建私有资产」即可创建仅自己可见的词条。'));
+            return;
+          }
+          for (const it of visible) {
+            const card = el('div', 'me-item-card');
+            card.appendChild(el('h4', '', it.title));
+            const badges = el('div');
+            badges.style.marginBottom = '8px';
+            badges.appendChild(el('span', 'me-badge ' + (it.visibility === 'private' ? 'priv' : ''), it.visibility === 'private' ? 'PRIVATE 仅自己' : 'PUBLIC 公开'));
+            badges.appendChild(el('span', 'me-badge', String(it.type).toUpperCase()));
+            badges.appendChild(el('span', 'me-badge', '状态: ' + it.status));
+            card.appendChild(badges);
+            card.appendChild(el('p', 'me-muted', it.summary));
+            const acts = el('div', 'me-actions');
+            const eb = el('button', 'me-btn', '编辑'), vb = el('button', 'me-btn', '查看正文');
+            eb.type = 'button'; vb.type = 'button';
+            eb.addEventListener('click', () => editItem(it));
+            vb.addEventListener('click', () => {
+              window.alert(`${it.title}\n\n${it.content}${it.url ? '\n\n链接：' + it.url : ''}`);
+            });
+            acts.append(eb, vb);
+
+            const tog = el('button', 'me-btn', it.visibility === 'private' ? '转为公开（进审核）' : '转为私有');
+            tog.type = 'button';
+            tog.addEventListener('click', async () => {
+              if (it.visibility === 'private' && !confirm('转为公开后将提交管理员审核，通过前不会对外展示。继续？')) return;
+              await api(`/api/me/items/${it.id}`, { method: 'PATCH', body: JSON.stringify({ visibility: it.visibility === 'private' ? 'public' : 'private' }) });
+              await loadPrivateItems();
+            });
+            acts.appendChild(tog);
+
+            const del = el('button', 'me-btn danger', '删除');
+            del.type = 'button';
+            del.addEventListener('click', async () => {
+              if (!confirm(`确认永久删除「${it.title}」？`)) return;
+              await api(`/api/me/items/${it.id}`, { method: 'DELETE' });
+              await loadPrivateItems();
+            });
+            acts.appendChild(del);
+            card.appendChild(acts);
+            listEl.appendChild(card);
+          }
+        } catch (err: any) {
+          listEl.replaceChildren(el('p', 'me-muted', '读取失败：' + (err?.message || '未知错误')));
+        }
+      }
+
+      document.getElementById('me-item-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const id = (document.getElementById('mi-id') as HTMLInputElement).value;
+        const type = (document.getElementById('mi-type') as HTMLSelectElement).value;
+        const payload: Record<string, unknown> = {
+          type,
+          visibility: (document.getElementById('mi-visibility') as HTMLSelectElement).value,
+          title: (document.getElementById('mi-title') as HTMLInputElement).value.trim(),
+          summary: (document.getElementById('mi-summary') as HTMLInputElement).value.trim(),
+          content: (document.getElementById('mi-content') as HTMLTextAreaElement).value.trim(),
+          url: (document.getElementById('mi-url') as HTMLInputElement).value.trim(),
+          tags: (document.getElementById('mi-tags') as HTMLInputElement).value.split(/[,，\s]+/).filter(Boolean),
+        };
+        if (type === 'prompt') {
+          const mUrl = (document.getElementById('mi-media-url') as HTMLInputElement).value.trim();
+          payload.media_url = mUrl || payload.url || '/brand/meowai-plaza-visual.webp';
+          payload.kind = 'image';
+        }
+        try {
+          if (id) await api(`/api/me/items/${id}`, { method: 'PATCH', body: JSON.stringify(payload) });
+          else await api('/api/me/items', { method: 'POST', body: JSON.stringify(payload) });
+          document.getElementById('mi-msg')!.textContent = payload.visibility === 'private' ? '已保存到私有库！' : '已提交公开审核！';
+          resetForm();
+          await loadPrivateItems();
+        } catch (err: any) {
+          document.getElementById('mi-msg')!.textContent = err?.message || '保存失败';
+        }
+      }, sig);
+
+      async function loadWallet() {
+        const data = await api('/api/me/wallet');
+        document.getElementById('me-balance')!.textContent = `${data.balance_points} 积分`;
+        document.getElementById('me-earned-spent')!.textContent = `${data.total_earned} / ${data.total_spent}`;
+        document.getElementById('me-invite-url')!.textContent = data.invite_url;
+        (document.getElementById('me-copy-invite') as HTMLButtonElement).onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(data.invite_url);
+            (document.getElementById('me-copy-invite') as HTMLButtonElement).textContent = '已复制 ✓';
+            setTimeout(() => { (document.getElementById('me-copy-invite') as HTMLButtonElement).textContent = '一键复制邀请链接'; }, 1800);
+          } catch {
+            prompt('复制下面的邀请链接：', data.invite_url);
+          }
+        };
+
+        const ledgerEl = document.getElementById('me-ledger-list')!;
+        ledgerEl.replaceChildren();
+        if (!data.ledger?.length) ledgerEl.appendChild(el('p', 'me-muted', '暂无积分流水'));
+        for (const row of data.ledger || []) {
+          const r = el('div', 'ledger-row');
+          const left = el('div');
+          left.appendChild(el('strong', '', REASON_LABELS[row.reason] || row.reason));
+          left.appendChild(el('div', 'me-muted', String(row.created_at || '').slice(0, 19)));
+          const right = el('div', row.delta_points >= 0 ? 'delta-pos' : 'delta-neg', `${row.delta_points >= 0 ? '+' : ''}${row.delta_points} 积分（余 ${row.balance_after}）`);
+          r.append(left, right);
+          ledgerEl.appendChild(r);
+        }
+
+        const unEl = document.getElementById('me-unlocks-list')!;
+        unEl.replaceChildren();
+        if (!data.unlocks?.length) unEl.appendChild(el('p', 'me-muted', '暂未解锁付费原创项（公开免费词条无需解锁即可阅读）。'));
+        for (const u of data.unlocks || []) {
+          const card = el('div', 'me-item-card');
+          card.appendChild(el('h4', '', u.title || u.item_slug));
+          card.appendChild(el('p', 'me-muted', `消耗 ${u.price_points} 积分 · 解锁于 ${String(u.unlocked_at || '').slice(0, 10)}`));
+          if (u.summary) card.appendChild(el('p', 'me-muted', u.summary));
+          unEl.appendChild(card);
+        }
+      }
+
+      document.getElementById('me-logout')?.addEventListener('click', async () => {
+        await fetch('/api/auth/logout', { method: 'POST' });
+        location.reload();
+      }, sig);
+
+      (async () => {
+        try {
+          const me = await fetch('/api/auth/me', { credentials: 'same-origin' }).then((r) => r.json());
+          if (!me.user) { gate.hidden = false; return; }
+          content.hidden = false;
+          document.getElementById('me-avatar')!.setAttribute('src', me.user.avatar_url || '/brand/favicon-meowai.svg');
+          document.getElementById('me-name')!.textContent = me.user.name || me.user.login;
+          document.getElementById('me-login')!.textContent = '@' + me.user.login;
+          await Promise.all([loadWallet(), loadPrivateItems()]);
+        } catch {
+          gate.hidden = false;
+        }
+      })();
+
+      document.addEventListener('astro:before-swap', () => ac.abort(), { once: true, signal: ac.signal });
+    }
+    document.addEventListener('astro:page-load', initMePage);
+    initMePage();
+  </script>
+</BaseLayout>

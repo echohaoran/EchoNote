@@ -1,4 +1,6 @@
 import { json } from '../../_lib/http';
+import { getCookie } from '../../_lib/auth';
+import { normalizeReferralCode } from '../../_lib/points';
 
 export function sanitizeNextPath(raw: string | null): string {
   if (!raw || raw.length > 200 || !raw.startsWith('/') || raw.startsWith('//')) return '/submit/';
@@ -21,11 +23,14 @@ export const onRequestGet: PagesFunction<{ GITHUB_CLIENT_ID?: string }> = async 
   githubUrl.searchParams.set('state', state);
   githubUrl.searchParams.set('scope', 'read:user');
 
-  const headers = new Headers({
-    Location: githubUrl.toString(),
-  });
+  const refCode = normalizeReferralCode(url.searchParams.get('ref') || getCookie(request, 'echo_ref') || getCookie(request, 'echo_ref_client') || '');
+
+  const headers = new Headers({ Location: githubUrl.toString() });
   headers.append('Set-Cookie', `oauth_state=${state}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
   headers.append('Set-Cookie', `oauth_next=${encodeURIComponent(nextPath)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`);
+  headers.append('Set-Cookie', refCode
+    ? `oauth_ref=${refCode}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=600`
+    : 'oauth_ref=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
 
   return new Response(null, { status: 302, headers });
 };

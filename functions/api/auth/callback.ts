@@ -2,6 +2,8 @@ import type { Env } from '../../_lib/types';
 import { json, isAdminLogin } from '../../_lib/http';
 import { getCookie, signSession, sessionCookie } from '../../_lib/auth';
 import { sanitizeNextPath } from './github';
+import { ensureUserReferralCode, grantReferralReward, grantWelcomeBonus } from '../../_lib/points';
+import { shanghaiDay } from '../../_lib/analytics';
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
@@ -36,12 +38,15 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     headers: {
       Authorization: `Bearer ${tokenData.access_token}`,
       Accept: 'application/vnd.github+json',
-      'User-Agent': 'MeowAI-Plaza',
+      'User-Agent': 'EchoNote',
     },
   });
   if (!userRes.ok) return json({ error: '获取 GitHub 用户信息失败' }, 502);
   const gh = (await userRes.json()) as { id: number; login: string; name: string | null; avatar_url: string };
   const isAdmin = isAdminLogin(gh.login, env) ? 1 : 0;
+
+  const existing = await env.DB.prepare('SELECT id FROM users WHERE github_id = ?').bind(gh.id).first<{ id: number }>();
+  const isNewUser = !existing;
 
   const upserted = await env.DB.prepare(
     `INSERT INTO users (github_id, login, name, avatar_url, is_admin)
@@ -50,8 +55,34 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
      RETURNING id`,
   ).bind(gh.id, gh.login, gh.name || '', gh.avatar_url || '', isAdmin).first<{ id: number }>();
 
+  const userId = upserted?.id ?? gh.id;
+
+  // Integer points: first-login welcome +100 (idempotent via welcome_granted + ledger ref_key)
+  try {
+    await ensureUserReferralCode(env.DB, userId);
+    await grantWelcomeBonus(env.DB, userId);
+  } catch {
+    // If optional points tables are not migrated yet, login still succeeds.
+  }
+
+  const refCode = getCookie(request, 'oauth_ref') || '';
+  if (isNewUser && refCode) {
+    try {
+      const refRes = await grantReferralReward(env.DB, userId, refCode);
+      if (refRes.granted && refRes.referrerId) {
+        await env.DB.prepare(
+          `INSERT INTO analytics_daily (day, metric_type, target_path, target_label, count, updated_at)
+           VALUES (?, 'referral_reward', '/', ?, 1, datetime('now'))
+           ON CONFLICT(day, metric_type, target_path) DO UPDATE SET count = analytics_daily.count + 1, updated_at = datetime('now')`,
+        ).bind(shanghaiDay(), `referrer:u${refRes.referrerId}`).run();
+      }
+    } catch {
+      // Never block login on referral tracking failure
+    }
+  }
+
   const payload = {
-    uid: upserted?.id ?? gh.id,
+    uid: userId,
     login: gh.login,
     name: gh.name || '',
     avatar_url: gh.avatar_url || '',
@@ -66,5 +97,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   headers.append('Set-Cookie', sessionCookie(token));
   headers.append('Set-Cookie', 'oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
   headers.append('Set-Cookie', 'oauth_next=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+  headers.append('Set-Cookie', 'oauth_ref=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
   return new Response(null, { status: 302, headers });
 };

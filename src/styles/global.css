@@ -2138,3 +2138,11 @@ html[data-theme="light"] .mcp-tab-copy:hover { background: #0c0c0e; color: #fff;
   object-fit: contain;
 }
 
+
+.hero-town { position: relative; }
+
+/* Bubble filter top bar breathing room on supported landing/list pages */
+.cat-page-wrap { padding-top: 156px !important; }
+@media (max-width: 900px) {
+  .cat-page-wrap { padding-top: 138px !important; }
+}

@@ -179,6 +179,15 @@ details.sub-detail { margin-top: 8px; }
 details.sub-detail summary { cursor: pointer; color: var(--muted); font-size: 12px; }
 pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px; padding: 12px; font: 12px/1.6 var(--mono); white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; color: #dcdce4; margin: 10px 0 0; }
 .empty { color: var(--muted); padding: 28px; text-align: center; border: 1px dashed var(--border); border-radius: 6px; }
+.price-editor { margin-top: 10px; padding: 12px; background: #101013; border: 1px solid #27272d; border-radius: 5px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.price-editor input[type="number"] { width: 96px; background: #1a1a20; color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; font: 600 12px var(--mono); }
+.price-editor label { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #cfcfd8; cursor: pointer; }
+.price-preset { padding: 5px 8px; font-size: 11px; border-radius: 3px; border: 1px solid var(--border); background: #1c1c22; color: #d8d8e0; cursor: pointer; }
+.price-preset:hover { border-color: var(--accent); }
+.pricing-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #232329; font-size: 13px; }
+.pricing-row:last-child { border-bottom: 0; }
+.pricing-row strong { width: 90px; font-family: var(--mono); text-transform: uppercase; color: var(--accent); }
+.pricing-row input[type="number"] { width: 100px; background: #1a1a20; color: var(--text); border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; }
 @media (max-width: 960px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-2 { grid-template-columns: 1fr; }
@@ -269,6 +278,31 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
 
   <section class="section">
     <div class="section-head">
+      <h2 class="section-title">C · 积分与邀请运营指标</h2>
+      <span class="section-meta">1 元 = 100 积分（纯整数） · 首登送 100 · 邀请好友返 100</span>
+    </div>
+    <div class="cards" style="grid-template-columns: repeat(6, minmax(0, 1fr));">
+      <div class="metric-card"><div class="metric-label">注册用户数</div><div class="metric-value" id="ops-users">—</div><div class="metric-sub">USERS</div></div>
+      <div class="metric-card"><div class="metric-label">已发体验积分</div><div class="metric-value" id="ops-welcome">—</div><div class="metric-sub">WELCOME GRANTED</div></div>
+      <div class="metric-card"><div class="metric-label">邀请成功人数</div><div class="metric-value" id="ops-ref-count">—</div><div class="metric-sub">REFERRALS</div></div>
+      <div class="metric-card"><div class="metric-label">邀请返分合计</div><div class="metric-value" id="ops-ref-points">—</div><div class="metric-sub">REFERRAL PTS</div></div>
+      <div class="metric-card"><div class="metric-label">积分解锁次数</div><div class="metric-value" id="ops-unlocks">—</div><div class="metric-sub">UNLOCKS</div></div>
+      <div class="metric-card"><div class="metric-label">私密项数量</div><div class="metric-value" id="ops-private">—</div><div class="metric-sub">PRIVATE ITEMS</div></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2 class="section-title">D · 板块默认定价策略</h2>
+      <span class="section-meta">安全保护：公开采集项与公开 MCP 始终 0 积分免费，仅原创项参与默认定价</span>
+    </div>
+    <div class="panel">
+      <div id="pricing-rows"></div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
       <h2 class="section-title">C · 投稿审批工作台</h2>
       <span class="section-meta">审批通过后前台 /api/items 与搜索立即对外可见</span>
     </div>
@@ -334,7 +368,65 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
     return data;
   }
 
+  function renderOpsMetrics(ops) {
+    ops = ops || {};
+    setText('ops-users', fmt(ops.totalUsers));
+    setText('ops-welcome', fmt(ops.welcomeGrantedPoints));
+    setText('ops-ref-count', fmt(ops.referralSuccessCount));
+    setText('ops-ref-points', fmt(ops.referralRewardPoints));
+    setText('ops-unlocks', fmt(ops.unlockCount));
+    setText('ops-private', fmt(ops.privateItemCount));
+  }
+
+  var SECTION_LABELS = { skill: 'Skill', bot: 'Bot', mcp: 'MCP', prompt: 'Prompt', tool: '工具' };
+  async function loadPricing() {
+    try {
+      var data = await api('/api/admin/pricing');
+      var wrap = document.getElementById('pricing-rows');
+      wrap.replaceChildren();
+      (data.sections || []).forEach(function (sec) {
+        var row = el('div', 'pricing-row');
+        row.appendChild(el('strong', '', SECTION_LABELS[sec.section_key] || sec.section_key));
+        var priceInput = el('input');
+        priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '1'; priceInput.value = String(sec.default_price_points || 0);
+        row.appendChild(priceInput);
+        row.appendChild(el('span', 'section-meta', '积分（= ¥' + ((Number(priceInput.value) || 0) / 100).toFixed(2) + '）'));
+        var offLabel = el('label', 'section-meta');
+        offLabel.style.display = 'inline-flex'; offLabel.style.alignItems = 'center'; offLabel.style.gap = '4px';
+        var offChk = el('input'); offChk.type = 'checkbox'; offChk.checked = Number(sec.official_only) !== 0;
+        offLabel.append(offChk, document.createTextNode('仅原创项策略'));
+        row.appendChild(offLabel);
+        var applyLabel = el('label', 'section-meta');
+        applyLabel.style.display = 'inline-flex'; applyLabel.style.alignItems = 'center'; applyLabel.style.gap = '4px';
+        var applyChk = el('input'); applyChk.type = 'checkbox'; applyChk.checked = false;
+        applyLabel.append(applyChk, document.createTextNode('同时批量应用到存量原创项'));
+        row.appendChild(applyLabel);
+        var saveBtn = el('button', 'btn sm accent', '保存');
+        saveBtn.type = 'button';
+        saveBtn.addEventListener('click', function () {
+          runAction(saveBtn, async function () {
+            await api('/api/admin/pricing', {
+              method: 'POST',
+              body: JSON.stringify({
+                section_key: sec.section_key,
+                default_price_points: Number(priceInput.value),
+                official_only: offChk.checked,
+                apply_to_existing: applyChk.checked
+              })
+            });
+          });
+        });
+        row.appendChild(saveBtn);
+        wrap.appendChild(row);
+      });
+    } catch (err) {
+      var w = document.getElementById('pricing-rows');
+      if (w) w.replaceChildren(el('div', 'empty', '板块定价加载失败：' + (err && err.message ? err.message : String(err))));
+    }
+  }
+
   function renderOverview(data) {
+    renderOpsMetrics(data.ops);
     var s = data.summary || { views: {}, interactions: {} };
     setText('pv-all', fmt(s.views.all));
     setText('pv-today', fmt(s.views.today));
@@ -464,6 +556,9 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
       badges.appendChild(el('span', 'badge', '状态: ' + it.status));
       badges.appendChild(el('span', 'badge', String(it.created_at || '')));
       if (Number(it.featured)) badges.appendChild(el('span', 'badge feat', '★ 精选'));
+      badges.appendChild(el('span', 'badge', it.visibility === 'private' ? '🔒 Private' : 'Public'));
+      if (Number(it.is_official)) badges.appendChild(el('span', 'badge feat', '原创 / 官方'));
+      badges.appendChild(el('span', 'badge', Number(it.price_points || 0) + ' 积分'));
       info.appendChild(badges);
 
       (it.tags || []).forEach(function (t) {
@@ -536,6 +631,42 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
         if (!window.confirm('⚠ 二次确认：删除「' + it.title + '」将从数据库永久移除，不可恢复。确认删除？')) return Promise.resolve();
         return api('/api/admin/submissions/' + it.id, { method: 'DELETE' });
       });
+      var priceEditor = el('div', 'price-editor');
+      var offLabel = el('label');
+      var offChk = el('input'); offChk.type = 'checkbox'; offChk.checked = Boolean(Number(it.is_official));
+      offLabel.append(offChk, document.createTextNode('原创/官方'));
+      priceEditor.appendChild(offLabel);
+      var priceInput = el('input'); priceInput.type = 'number'; priceInput.min = '0'; priceInput.step = '1'; priceInput.value = String(it.price_points || 0);
+      priceEditor.appendChild(priceInput);
+      var presets = [[0, '免费 0'], [10, '10 (¥0.1)'], [50, '50 (¥0.5)'], [100, '100 (¥1)']];
+      presets.forEach(function (pr) {
+        var pb = el('button', 'price-preset', pr[1]);
+        pb.type = 'button';
+        pb.addEventListener('click', function () { priceInput.value = String(pr[0]); });
+        priceEditor.appendChild(pb);
+      });
+      var visSel = el('select', 'select');
+      visSel.style.padding = '5px 8px'; visSel.style.fontSize = '12px';
+      visSel.innerHTML = '<option value="public">Public 公开</option><option value="private">Private 私有</option>';
+      visSel.value = it.visibility === 'private' ? 'private' : 'public';
+      priceEditor.appendChild(visSel);
+      var savePriceBtn = el('button', 'btn sm accent', '保存定价');
+      savePriceBtn.type = 'button';
+      savePriceBtn.addEventListener('click', function () {
+        runAction(savePriceBtn, function () {
+          return api('/api/admin/submissions/' + it.id, {
+            method: 'PATCH',
+            body: JSON.stringify({
+              is_official: offChk.checked,
+              price_points: Number(priceInput.value),
+              visibility: visSel.value
+            })
+          });
+        });
+      });
+      priceEditor.appendChild(savePriceBtn);
+      info.appendChild(priceEditor);
+
       var footer = el('div');
       footer.style.marginTop = '6px';
       footer.appendChild(actions);
@@ -614,7 +745,7 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
   document.getElementById('refresh-btn').addEventListener('click', async function () {
     statusLine.className = 'status-line';
     statusLine.textContent = '正在刷新…';
-    await Promise.all([loadOverview(), loadSubmissions()]);
+    await Promise.all([loadOverview(), loadSubmissions(), loadPricing()]);
     statusLine.textContent = '已刷新 · ' + new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
   });
 
@@ -623,10 +754,11 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
     window.location.href = '/admin';
   });
 
-  Promise.all([loadOverview(), loadSubmissions()]).then(function () {
+  Promise.all([loadOverview(), loadSubmissions(), loadPricing()]).then(function () {
     statusLine.className = 'status-line';
     statusLine.textContent = '管理员会话已验证 · 统计与投稿数据实时读取自 D1';
   });
+  loadPricing();
 })();
 </script>
 </body>

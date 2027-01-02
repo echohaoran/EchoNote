@@ -180,7 +180,48 @@ function populateDrawer(it: PlazaItem) {
   $('meta-scenario').textContent = loc.scenario || (it.tags && it.tags[0]) || typeLabel(it.type);
   $('meta-author').textContent = '@' + (it.author_login || 'anonymous');
   $('drawer-prep').textContent = it.prep || '';
-  $('drawer-code').innerHTML = highlightCode(it.content);
+  const price = Math.max(0, Math.floor(Number(it.price_points || 0)));
+  const unlockPanel = $('drawer-unlock-panel') as HTMLElement | null;
+  const unlockErr = $('drawer-unlock-err') as HTMLElement | null;
+  if (unlockPanel) unlockPanel.hidden = !it.locked;
+  if (unlockErr) unlockErr.hidden = true;
+  const unlockBtn = $('drawer-unlock-btn') as HTMLButtonElement | null;
+  if (unlockBtn) { unlockBtn.disabled = false; unlockBtn.textContent = '立即解锁'; }
+  if (it.locked && unlockPanel) {
+    const msgEl = $('drawer-unlock-msg') as HTMLElement;
+    msgEl.textContent = `原创项需消耗 ${price} 积分（约 ¥${(price / 100).toFixed(2).replace(/\.00$/, '')}）解锁，首次登录即送 100 积分`;
+    const badge = $('drawer-unlock-badge');
+    if (badge) badge.textContent = `ORIGINAL · ${price} PTS · BALANCE CHECKING`;
+    $('drawer-code').textContent = '🔒 解锁后查看完整正文与复制配置';
+  } else {
+    $('drawer-code').innerHTML = highlightCode(it.content);
+  }
+  if (it.locked) {
+    fetch(`/api/items/${encodeURIComponent(it.slug)}/unlock`, { credentials: 'same-origin' })
+      .then((r) => r.json())
+      .then((data: any) => {
+        const badge = $('drawer-unlock-badge');
+        if (data.unlocked && currentItem && String(currentItem.slug) === String(it.slug) && unlockPanel) {
+          unlockPanel.hidden = true;
+          currentItem.locked = false;
+          currentItem.content = data.item?.content || '';
+          currentItem.url = data.item?.url || currentItem.url;
+          populateDrawer(currentItem);
+        } else if (badge && unlockPanel && !unlockPanel.hidden) {
+          const bal = Number(data.balance_points || 0);
+          badge.textContent = data.loggedIn
+            ? `当前余额 ${bal} 积分 · 需 ${price} 积分`
+            : `需 ${price} 积分 · 登录后解锁`;
+          if (!data.loggedIn && unlockBtn) {
+            unlockBtn.textContent = '使用 GitHub 登录解锁';
+            unlockBtn.dataset.action = 'login';
+          } else if (unlockBtn) {
+            unlockBtn.dataset.action = 'unlock';
+          }
+        }
+      })
+      .catch(() => {});
+  }
   $('drawer-verify').textContent = it.verify || '';
   $('drawer-copies-num').textContent = String(getCopies(it));
 
@@ -249,7 +290,43 @@ export function initDetailDrawer(): DrawerApi {
     document.getElementById('drawer-prev')?.addEventListener('click', () => step(-1));
     document.getElementById('drawer-next')?.addEventListener('click', () => step(1));
     document.getElementById('drawer-copy')?.addEventListener('click', () => {
+      if (currentItem && currentItem.locked) return;
       if (currentItem) copyItemText(currentItem, document.getElementById('drawer-copy') as HTMLElement);
+    });
+    document.getElementById('drawer-unlock-btn')?.addEventListener('click', async () => {
+      if (!currentItem) return;
+      const btn = document.getElementById('drawer-unlock-btn') as HTMLButtonElement;
+      const errEl = document.getElementById('drawer-unlock-err') as HTMLElement;
+      if (btn.dataset.action === 'login') {
+        window.location.href = '/api/auth/github?next=' + encodeURIComponent(window.location.pathname);
+        return;
+      }
+      btn.disabled = true;
+      errEl.hidden = true;
+      try {
+        const res = await fetch(`/api/items/${encodeURIComponent(currentItem.slug)}/unlock`, {
+          method: 'POST', credentials: 'same-origin',
+        });
+        const data: any = await res.json();
+        if (res.ok && data.ok && data.item) {
+          currentItem.locked = false;
+          currentItem.content = data.item.content || '';
+          currentItem.url = data.item.url || currentItem.url;
+          populateDrawer(currentItem);
+          window.dispatchEvent(new CustomEvent('echonote:points-changed', { detail: { balance: data.balance_points } }));
+        } else {
+          errEl.textContent = data.error === '请先使用 GitHub 登录'
+            ? '请先登录后再解锁（首次登录送 100 积分）'
+            : `${data.error || '解锁失败'}${data.message ? ' · ' + data.message : ''}`;
+          errEl.hidden = false;
+          if (res.status === 401) { btn.dataset.action = 'login'; btn.textContent = '使用 GitHub 登录解锁'; }
+        }
+      } catch {
+        errEl.textContent = '网络异常，请稍后重试';
+        errEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
     });
     document.addEventListener('keydown', (e) => {
       if (!api.isOpen()) return;

@@ -8,7 +8,7 @@ const VALID_TYPES = new Set(['prompt', 'skill', 'tool', 'mcp', 'bot']);
 const PROMPT_KINDS = new Set(['image', 'video', '3d']);
 const ITEM_SELECT_BASE = 'SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at';
 const ITEM_SELECT_ICON = 'SELECT id, slug, type, title, summary, content, url, tags, author_login, status, featured, created_at, icon_seed';
-const ITEM_SELECT_FULL = ITEM_SELECT_ICON + ', kind, prompt_en, media_url, poster_url, model, aspect, prompt_meta';
+const ITEM_SELECT_FULL = ITEM_SELECT_ICON + ', kind, prompt_en, media_url, poster_url, model, aspect, prompt_meta, visibility, is_official, price_points, author_id';
 
 function isValidMediaRef(raw: string, allowLocal = true): boolean {
   if (!raw || raw.length > 1000) return false;
@@ -78,23 +78,51 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
         const like = `%${q.trim().slice(0, 50)}%`;
         binds.push(like, like, like);
       }
-      const suffix = ' FROM items WHERE status = \'approved\'' + whereExtra + ' ORDER BY featured DESC, id DESC LIMIT 2000';
+      const suffix = ' FROM items WHERE status = \'approved\' AND COALESCE(visibility, \'public\') = \'public\'' + whereExtra + ' ORDER BY featured DESC, id DESC LIMIT 2000';
       const runQuery = (selectSql: string) => env.DB!.prepare(selectSql + suffix).bind(...binds).all();
       let queryResult;
       try {
         queryResult = await runQuery(ITEM_SELECT_FULL);
       } catch {
-        try {
-          queryResult = await runQuery(ITEM_SELECT_ICON);
-        } catch {
-          queryResult = await runQuery(ITEM_SELECT_BASE);
+        // Fallback for schemas before 003 (visibility/price_points columns) — keep legacy visibility-free behavior
+        const legacySuffix = suffix.replace(" AND COALESCE(visibility, 'public') = 'public'", '');
+        const runLegacy = (selectSql: string) => env.DB!.prepare(selectSql + legacySuffix).bind(...binds).all();
+        try { queryResult = await runLegacy(ITEM_SELECT_FULL.replace(', visibility, is_official, price_points, author_id', '')); }
+        catch {
+          try { queryResult = await runLegacy(ITEM_SELECT_ICON); }
+          catch { queryResult = await runLegacy(ITEM_SELECT_BASE); }
         }
       }
       const results = queryResult.results;
-      const d1Items: Record<string, unknown>[] = (results || []).map((row: Record<string, unknown>) => ({
-        ...row,
-        tags: parseTags(row.tags),
-      }));
+      let unlockedSlugs = new Set<string>();
+      const viewer = await getCurrentUser(request, env);
+      if (viewer && env.DB) {
+        try {
+          const uRes = await env.DB.prepare('SELECT item_slug FROM user_unlocks WHERE user_id = ?').bind(viewer.id).all();
+          unlockedSlugs = new Set((uRes.results || []).map((r: Record<string, unknown>) => String(r.item_slug)));
+        } catch {}
+      }
+      const d1Items: Record<string, unknown>[] = (results || []).map((row: Record<string, unknown>) => {
+        const price = Math.max(0, Number(row.price_points) || 0);
+        const authorLogin = String(row.author_login || '').toLowerCase();
+        const freeView = price === 0 || (viewer && (viewer.is_admin || viewer.login.toLowerCase() === 'echohaoran' || authorLogin === viewer.login.toLowerCase()));
+        const unlocked = freeView || (viewer && unlockedSlugs.has(String(row.slug)));
+        if (!unlocked) {
+          return {
+            slug: row.slug, type: row.type, title: row.title, summary: row.summary,
+            tags: parseTags(row.tags), author_login: row.author_login, featured: row.featured,
+            price_points: price, is_official: Number(row.is_official) || 0, locked: true,
+            content: '', url: '',
+          };
+        }
+        return {
+          ...row,
+          price_points: price,
+          is_official: Number(row.is_official) || 0,
+          locked: false,
+          tags: parseTags(row.tags),
+        };
+      });
       if (d1Items.length === 0) return json({ items: seedPool, source: 'seed' });
       const bySlug = new Map<string, Record<string, unknown>>();
       for (const it of seedPool) bySlug.set(String(it.slug), it as unknown as Record<string, unknown>);
@@ -152,6 +180,8 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   }
 
   const slug = `${type}-${crypto.randomUUID().slice(0, 8)}`;
+  const visibility = body.visibility === 'private' ? 'private' : 'public';
+  const submitStatus = visibility === 'private' ? 'approved' : 'pending';
 
   if (type === 'prompt') {
     const kindRaw = String(body.kind || 'image').trim();
@@ -171,15 +201,23 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     const promptMetaJson = JSON.stringify(sanitizePromptMeta(body.prompt_meta));
     const itemUrl = urlStr || mediaUrl;
     const result = await env.DB.prepare(
-      `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status, icon_seed, kind, prompt_en, media_url, poster_url, model, aspect, prompt_meta)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', '', ?, ?, ?, ?, ?, ?, ?)
-       RETURNING id, slug, status, kind`,
-    ).bind(slug, type, title, summary, content, itemUrl, JSON.stringify(tags), user.id, user.login, kind, promptEn, mediaUrl, posterUrl, model, aspect, promptMetaJson).first();
+      `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status, icon_seed, kind, prompt_en, media_url, poster_url, model, aspect, prompt_meta, visibility, is_official, price_points)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?, ?, ?, ?, ?, ?, ?, 0, 0)
+       RETURNING id, slug, status, kind, visibility`,
+    ).bind(slug, type, title, summary, content, itemUrl, JSON.stringify(tags), user.id, user.login, submitStatus, kind, promptEn, mediaUrl, posterUrl, model, aspect, promptMetaJson, visibility).first();
     return json({ item: result }, 201);
   }
 
   const iconSeedRaw = typeof body.icon_seed === 'string' ? body.icon_seed.trim() : '';
   const iconSeed = /^[a-zA-Z0-9_-]{1,64}$/.test(iconSeedRaw) ? iconSeedRaw : '';
+  if (visibility === 'private') {
+    const privResult = await env.DB.prepare(
+      `INSERT INTO items (slug, type, title, summary, content, url, tags, author_id, author_login, status, icon_seed, visibility, is_official, price_points)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, 'private', 0, 0)
+       RETURNING id, slug, status, visibility`,
+    ).bind(slug, type, title, summary, content, urlStr, JSON.stringify(tags), user.id, user.login, iconSeed).first();
+    return json({ item: privResult }, 201);
+  }
   let result;
   if (iconSeed) {
     try {

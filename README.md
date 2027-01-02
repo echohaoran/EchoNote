@@ -1,123 +1,155 @@
-# MeowAI 精选广场（note.echohaoran.top）
+# EchoNote · AI 百科全书（完全开源）
 
-投放 **Prompt / 小工具 / MCP / Bot 预设提示词** 的精选站。不做论坛、评论楼或社区动态，只提供 **GitHub OAuth 登录 + 用户投稿 + 极简审核**。
+EchoNote（`https://note.echohaoran.top`）是一个开源的 **AI 百科词条与工具目录**：涵盖 Bot 预设、Skill 技能包、MCP 配置、视觉 Prompt 与 23 款纯前端浏览器小工具，并以 **3D 工业立体书** 形式呈现，同时开放免费的远程 MCP 接口（`/mcp`）。
 
-## 技术栈与目录
+本项目采用 **Astro 5 静态构建 + Cloudflare Pages Functions + D1 (SQLite) + 可选 R2** 架构，支持完全开源自部署，并内置了 **GitHub 最小权限 OAuth 登录、Private 私人资产库、纯整数积分制（1 元 = 100 积分）与邀请返分** 能力。
 
-- **前端**：Astro 5（`output: 'static'` 纯静态构建）+ 原生 TypeScript + CSS Custom Properties
-- **API**：Cloudflare Pages Functions（`functions/api/`），不依赖 Node `crypto`，全部使用 Web Crypto API
-- **数据库**：Cloudflare D1（SQLite），无 D1 绑定时自动回退到 `src/data/seed-items.ts` 内置示例数据
+---
+
+## 1. 核心特性与边界
+
+- **静态百科与 SEO/GEO**：构建期生成 2,124 个中英词条页与 46 个中英工具页，`sitemap.xml` 保持 2,187 个公开 URL（`/admin` 与 `/me/` 绝不进入 sitemap，且带 `noindex`）。
+- **公开 vs 私有（Public / Private）**：
+  - `Public` 投稿：`visibility = 'public'`, `status = 'pending'` → 进入 `/admin` 审批队列，管理员批准后才对外展示。
+  - `Private` 私有资产：`visibility = 'private'`, `status = 'approved'` → **免审核立即可用**。
+    - 公开列表 `/api/items`、全局搜索、首页/分类页合并数据、`/mcp` 远程端点、静态构建与 `sitemap.xml` **全部强制过滤 `visibility = 'public'`**，绝不返回私有条目。
+    - 私有条目仅能通过 `/api/me/items`（或 `/api/me/items/:id`）在**本人登录 Session** 下查看、编辑、删除或切换为公开（切为公开自动重置 `status = 'pending'` 进入审批）。
+- **最小权限 GitHub OAuth**：仅请求 `read:user` scope（只读基本资料），**绝不请求 `repo` 或任何仓库写权限**。
+- **纯整数积分制（零浮点数存储）**：汇率 `1 元 = 100 积分`，所有积分字段与账本流水均为 SQLite `INTEGER`：
+  - 公开 Skill 与公开 MCP 默认 `price_points = 0` 永久免费，公开 MCP 远程调用不受付费墙影响。
+  - 首次通过 GitHub OAuth 登录自动发放 **100 体验积分**（`welcome_granted` 标记 + `point_ledger.ref_key = 'welcome:u<id>'` 双重幂等，老用户重登绝不重复发分）。
+  - 邀请拉新：分享 `https://<域名>/?ref=<邀请码>`，好友通过该链接**首次注册登录**时，好友得 100 首登积分，邀请人再获 **+100 积分**（`ref_key = 'referral:u<referrerId>:u<newUserId>'`，防自邀、防重复绑定，绑定关系终身仅一次）。
+  - 积分解锁原创付费项：当管理员将原创项 `is_official = 1` 并设置 `price_points > 0`（如 `10` 积分 = ¥0.1）时，未解锁访客仅看到标题、简介、标签与解锁提示；调用 `POST /api/items/:slug/unlock` 原子扣减余额（`ref_key = 'unlock:u<id>:<slug>'` 幂等，重复解锁不重复扣费，管理员、作者本人免扣）。充值通道预留了 `POST /api/billing/nowpay/webhook` 骨架，未配置支付宝「即刻收」凭据前页面清晰提示可通过首登赠送与邀请好友获取积分。
+- **简洁气泡筛选**：首页 `/`、`/en/` 与各主要分类页顶部挂载圆角气泡条（全部 · Bot · Skill · MCP · Prompt · 工具），登录后动态显示「我的私有」气泡与积分余额胶囊，支持移动端横向丝滑滚动。
+- **域名锁定的 `/admin` 管理台**：仅官方域名（代码默认 `note.echohaoran.top`，见 `functions/_lib/admin.ts` 的 `OFFICIAL_HOST`）+ `ADMIN_GITHUB_LOGINS` 白名单双重校验；支持访问量/交互量统计、投稿审批、`is_official` / `price_points`（快捷 0/10/50/100 或任意整数）/ `visibility` 单项定价，以及板块默认定价（带「公开采集与 MCP 保持免费」安全护栏）。
+
+---
+
+## 2. 技术栈与目录
 
 ```
 src/
-  data/seed-items.ts        1,062 条内置目录（bot 112 / skill 871（含 EN01–EN12 原创 12 条）/ mcp 69 / prompt 10 / tool 0；另有 23 个本地交互工具页）
-  layouts/BaseLayout.astro  跨站统一导航 + 登录状态 + 黑底页脚 + 设计 Tokens
-  pages/index.astro         广场首页（筛选、搜索、一键复制、详情弹层）
-  pages/submit.astro        投稿页（GitHub 登录引导 + 表单 + 我的投稿）
-  pages/admin/index.astro   极简审核页（仅管理员可见可操作）
-migrations/0004_prompt_gallery_fields.sql  新增 kind/prompt_en/media_url/poster_url/model/aspect/prompt_meta 支持 Prompt 成果示例画廊
-migrations/    _lib/                     HMAC-SHA256 Session 签名/验证、Cookie、JSON 响应与校验
-  api/auth/github.ts        发起 GitHub OAuth（带 CSRF state Cookie）
-  api/auth/callback.ts      换 token、upsert users、签发 HttpOnly Session Cookie
-  api/auth/me.ts            当前登录用户信息（含 is_admin）
-  api/auth/logout.ts        清除 Session Cookie
-  api/items/index.ts        GET 已审核列表（支持 type/q，D1 不可用时回退种子）/ POST 登录投稿（写入 pending）
-  api/items/mine.ts         GET 当前用户自己的投稿及审核状态
-  api/admin/items/index.ts  GET 管理员按状态查看投稿列表
-  api/admin/items/[id].ts   PATCH 管理员通过 / 驳回投稿
-migrations/0001_init.sql    users 与 items 建表 SQL
+  data/seed-items.ts        1,062 条内置目录与 PlazaItem 类型
+  layouts/BaseLayout.astro  导航 + 简洁气泡筛选条 + 登录态与积分胶囊 + JSON-LD
+  components/BubbleFilter.astro  圆角气泡筛选组件（克制工业黑白灰 + #f3ff00）
+  pages/me/index.astro      「我的空间」个人中心（积分、流水、邀请码、私有库 CRUD、已解锁项）
+functions/
+  _middleware.ts            ?ref=<CODE> 邀请码写入短期 HttpOnly Cookie
+  _lib/auth.ts              HMAC-SHA256 Session Cookie 签名与校验
+  _lib/points.ts            积分钱包、账本（ref_key 强幂等）、首登送分、邀请返分、原子扣减
+  _lib/submissions.ts       /admin 投稿审批与单项定价 PATCH
+  admin.ts                  /admin 页面门禁（仅官方域名 + 管理员白名单）
+  mcp.ts                    公开免费 Streamable HTTP MCP（仅返回 visibility='public'）
+  api/auth/                 GitHub OAuth（scope=read:user）登录、回调、当前用户、退出
+  api/me/items.ts           当前用户资产列表/新建（支持 public / private）
+  api/me/items/[id].ts      当前用户单条资产读取/编辑/删除/切换公开或私有
+  api/me/wallet.ts          余额、邀请码、积分流水、已解锁列表
+  api/items/index.ts        公开词条列表（强制 visibility='public'）与投稿
+  api/items/[slug]/unlock.ts 词条解锁查询与积分扣减解锁
+  api/admin/pricing.ts      板块定价读取/保存及可选批量应用到原创项
+  api/billing/nowpay/webhook.ts  支付宝「即刻收」预留骨架（未配置凭据时返回准备中）
+db/migrations/              幂等迁移 SQL（同步副本位于 migrations/）
+migrations/                 Wrangler D1 migrations apply 使用的编号迁移
 ```
 
-## 数据库表摘要
+---
 
-- `users`：`id`, `github_id` (UNIQUE), `login`, `name`, `avatar_url`, `is_admin`, `created_at`
-- `items`：`id`, `slug` (UNIQUE), `type` (`prompt|skill|tool|mcp|bot`), `title`, `summary`, `content`, `url`, `tags` (JSON 字符串), `author_id`, `author_login`, `status` (`pending|approved|rejected`), `featured`, `created_at`, `updated_at`
+## 3. 数据库结构
 
-## 本地开发
+初始表见 `migrations/0001_init.sql`，分析与积分扩展见 `db/migrations/002_admin_metrics.sql` 与 `db/migrations/003_points_privacy_referral.sql`（对应 `migrations/0005_admin_metrics.sql` 与 `migrations/0006_points_privacy_referral.sql`）。
+
+> **SQLite 迁移注意**：`ALTER TABLE ... ADD COLUMN` 不支持 `IF NOT EXISTS`。使用 `npx wrangler d1 migrations apply <DB_NAME> --remote` 按序执行 `migrations/0001..0006` 即可天然幂等（Wrangler 通过 `d1_migrations` 表记录已执行版本）；若手工在已有库执行 SQL，请先运行 `PRAGMA table_info(items)` 与 `PRAGMA table_info(users)`，只补缺失列。
+
+核心表与新增列：
+- `items`：新增 `visibility`（`'public'|'private'`，默认 `'public'`）、`is_official`（`0|1`）、`price_points`（整数，默认 `0`）。
+- `users`：新增 `referral_code`（8 位大写字母数字唯一短码，登录时懒生成）、`referred_by_user_id`（推荐人 `users.id`，终身仅绑定一次且不能是自己）、`welcome_granted`（`0|1`）。
+- `user_wallets`：`user_id` 主键，`balance_points`、`total_earned`、`total_spent`（全 `INTEGER`）。
+- `point_ledger`：积分流水，`ref_key TEXT UNIQUE` 保证并发重试或网络重放绝不重复发分/扣费；`reason` 包含 `welcome_bonus` / `referral_reward` / `item_unlock` / `recharge_nowpay` / `admin_adjust`。
+- `user_unlocks`：`(user_id, item_slug)` 联合主键记录已购解锁。
+- `section_pricing`：`section_key`（`skill`/`bot`/`mcp`/`prompt`/`tool`）默认原创定价策略与 `official_only` 开关。
+
+---
+
+## 4. 一键自部署到个人 Cloudflare Pages + D1 + GitHub OAuth
+
+### 4.1 前置条件
+1. Fork 或克隆本仓库到你的 GitHub 账号：`git clone https://github.com/<you>/EchoNote.git && cd EchoNote && npm install`。
+2. 本地安装 Wrangler 并登录自己的 Cloudflare 账号：`npx wrangler login`。
+3. 打开 GitHub → Settings → Developer settings → OAuth Apps → New OAuth App：
+   - **Homepage URL**：`https://<你的自定义域名>/`（或 Pages 分配的 `https://<project>.pages.dev/`）
+   - **Authorization callback URL**：`https://<你的自定义域名>/api/auth/callback`
+   - **Permissions / Scopes**：应用只申请 `read:user`，无需勾选其他权限。
+
+### 4.2 创建 D1 数据库并绑定
+```bash
+# 1. 创建你自己的 D1 数据库
+npx wrangler d1 create my-echonote-db
+```
+将命令输出的 `database_id` 填入本地 `wrangler.toml`（可从 `wrangler.toml.example` 复制）：
+```bash
+cp wrangler.toml.example wrangler.toml
+# 编辑 wrangler.toml：把 [[d1_databases]] 的 database_name 改为 my-echonote-db，database_id 改为刚生成的 UUID
+```
+并在 Cloudflare Dashboard → **Workers & Pages → 你的 Pages 项目 → Settings → Functions → D1 database bindings** 中绑定：
+- 变量名：**`DB`**（代码通过 `context.env.DB` 访问）
+- 数据库：选择 `my-echonote-db`（Production 与 Preview 均可绑定）
+
+执行 D1 迁移（按序自动建表加列）：
+```bash
+# 本地预览库迁移
+npx wrangler d1 migrations apply my-echonote-db --local
+
+# 远端生产库迁移
+npx wrangler d1 migrations apply my-echonote-db --remote
+```
+
+（可选）若要支持在投稿页直接上传 Prompt 示例图片/视频到 R2：
+- 创建一个 R2 桶，在 Pages → Settings → Functions → R2 bucket bindings 绑定变量名 **`MEDIA_BUCKET`**。不绑定时仍可正常粘贴 `https://` 媒体外链。
+
+### 4.3 创建 Pages 项目与配置环境变量
+在 Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git，选择你的仓库：
+- Framework preset：`Astro`（或 `None`）
+- Build command：`npm run build`
+- Build output directory：`dist`
+
+然后在 **Settings → Environment variables** 中配置以下变量（Production 与 Preview，敏感项点 **Encrypt**）：
+
+| 变量名 | 必填 | 说明 |
+| --- | --- | --- |
+| `GITHUB_CLIENT_ID` | 是 | GitHub OAuth App 的 Client ID |
+| `GITHUB_CLIENT_SECRET` | 是 | GitHub OAuth App 的 Client Secret（加密保存） |
+| `SESSION_SECRET` | 是 | 随机生成的 ≥32 位长字符串（如 `openssl rand -hex 32`），用于 HMAC-SHA256 签名 Session Cookie |
+| `ADMIN_GITHUB_LOGINS` | 是 | 管理员 GitHub 用户名白名单，多个用英文逗号分隔，例如 `your_github_login` |
+
+> **自部署注意官方域名**：`/admin` 页面与 `/api/admin/*` 默认强制校验 `OFFICIAL_HOST = note.echohaoran.top`（防止 `*.pages.dev` 绕过）。若你希望在自己的自定义域名上使用 `/admin`，请将 `functions/_lib/admin.ts` 中的 `OFFICIAL_HOST` 改为你的域名；不修改时 `/admin` 返回 403 不影响任何前台功能。改完环境变量后请在 Pages 后台触发一次 **Retry deployment** 使其生效。
+
+本地联调：
+```bash
+cp .env.example .dev.vars   # 填入本地 OAuth App（回调 http://localhost:8788/api/auth/callback）与 SESSION_SECRET
+npm run dev                 # 纯前端预览
+npm run dev:pages           # 构建 + wrangler pages dev dist（联调 Functions + D1 + OAuth）
+```
+
+---
+
+## 5. 安全与隐私设计
+
+- **Session Cookie**：`HttpOnly; Secure; SameSite=Lax`，HMAC-SHA256 签名，有效期 7 天；OAuth `state` Cookie 严格防 CSRF；`oauth_next` 回跳路径强制限制站内 `/` 前缀防开放重定向。
+- **私有资产强隔离**：所有公开 SQL 查询显式带 `COALESCE(visibility, 'public') = 'public'`，私有内容不会在公开列表、搜索、`/api/items` 合并数据、`/mcp` 资源列表或静态 HTML 中出现；`/api/me/items*` 严格校验 `author_id = session.uid`。
+- **CSRF 与域名保护**：`/admin` 所有写操作（PATCH/POST/DELETE）要求官方域名 `Origin`/`Referer` 同源校验；`*.pages.dev` 访问 `/admin` 或 `/api/admin/*` 一律返回 403。
+- **XSS 防护**：所有 SQL 使用 `.bind()` 参数化绑定；前端渲染用户投稿一律使用 DOM `textContent`。
+- **零明文密钥**：`.dev.vars`、`.env`（除 `.env.example`）、`wrangler.toml` 均已加入 `.gitignore`；仓库中的 `.env.example` 仅含占位符。
+
+---
+
+## 6. 测试与上线验证
 
 ```bash
-npm install
-
-# 纯前端预览（/api/* 不可用时前端自动回退到种子数据，完整展示/搜索/复制）
-npm run dev
-
-# 构建 + 用 Wrangler 本地运行 Pages Functions（含 D1 模拟）
-cp wrangler.toml.example wrangler.toml   # 填入本地占位的 database_id
-cp .dev.vars.example .dev.vars           # 填入真实 OAuth 配置（.dev.vars 已被 gitignore）
-npx wrangler d1 migrations apply meowai-plaza --local
-npm run build
-npx wrangler pages dev dist
+npm run check          # tsc --noEmit 类型检查
+npm test               # Node 内置 test runner 全量单测（鉴权、积分幂等、邀请防刷、私有隔离、解锁扣费）
+npm run build          # Astro 静态构建
+npm run verify:seo     # 校验 2,124 词条页 + 46 工具页 + sitemap 2,187 URL + ads.txt + 零外露静态目录
 ```
 
-## 部署到 Cloudflare Pages（上线前需配置）
-
-1. **推送仓库**（由站长手动执行 `git push`），在 Cloudflare Dashboard → Workers & Pages 创建 **Pages** 项目并关联仓库：
-   - Framework preset：`Astro`（或 None）
-   - Build command：`npm run build`
-   - Build output directory：`dist`
-2. **创建 D1 数据库并执行迁移**：
-   ```bash
-   npx wrangler d1 create meowai-plaza
-   # 将返回的 database_id 填入 Pages 项目绑定或本地 wrangler.toml
-   npx wrangler d1 migrations apply meowai-plaza --remote
-   ```
-3. **绑定 D1**：Cloudflare Pages 项目 → Settings → Functions → D1 database bindings → 变量名填 **`DB`**，选择刚创建的数据库（Production 和 Preview 都建议绑定）。
-4. **填写 4 个环境变量**（Pages 项目 → Settings → Environment variables，勾选 Production / Preview 后点 **Encrypt**）：
-
-   | 变量名 | 说明 |
-   | --- | --- |
-   | `GITHUB_CLIENT_ID` | GitHub OAuth App 的 Client ID |
-   | `GITHUB_CLIENT_SECRET` | GitHub OAuth App 的 Client Secret（加密保存） |
-   | `SESSION_SECRET` | 随机生成的 ≥32 位长密钥，用于 HMAC-SHA256 签名 Session Cookie（可用 `openssl rand -hex 32` 生成） |
-   | `ADMIN_GITHUB_LOGINS` | 有审核权限的 GitHub 登录名，多个用英文逗号分隔，例如 `echohaoran` |
-
-   环境变量改完后需 **重新部署（Retry deployment）** 才会生效。
-
-## GitHub OAuth App 配置
-
-在 GitHub → Settings → Developer settings → OAuth Apps → New OAuth App：
-
-- **Application name**：`MeowAI 精选广场`（自定义）
-- **Homepage URL**：`https://note.echohaoran.top/`
-- **Authorization callback URL**：`https://note.echohaoran.top/api/auth/callback`（必须与线上域名完全一致）
-
-本地联调 OAuth 时可额外建一个开发用 OAuth App，回调填 `http://localhost:8788/api/auth/callback`（对应 `wrangler pages dev dist` 的端口）。
-
-## 安全说明
-
-- Session Cookie 带 `HttpOnly; Secure; SameSite=Lax`，HMAC-SHA256 签名并校验过期时间（7 天）。
-- OAuth 回调强制校验 `state` Cookie（防 CSRF）。
-- 所有 SQL 均使用 `.bind()` 参数化绑定，不拼接用户输入。
-- 前端渲染用户投稿一律使用 `textContent` / DOM API，不拼接 HTML，避免存储型 XSS。
-- `.env`、`.dev.vars`、`wrangler.toml` 均已加入 `.gitignore`，仓库内不提交任何真实密钥。
-
-
-## Prompt 成果示例投稿与画廊展示（2026-12-31 更新）
-
-- **绑定与存储**：
-  - 数据库：D1 `echonote-db`（绑定名 `DB`），新增列 `kind`（`image|video|3d`）、`prompt_en`、`media_url`、`poster_url`、`model`、`aspect`、`prompt_meta`（JSON 存 `title_en/summary_en/params/tagsEn/tipsZh/tipsEn/...`）。
-  - R2：Pages 绑定桶 `bucket` 到变量名 `MEDIA_BUCKET`；上传接口 `POST /api/upload-media`（需 GitHub 登录，白名单 MIME + 魔数校验，图片 ≤8MB、MP4 ≤50MB）写入独立前缀 `echonote/prompts/<userId>/<uuid>.<ext>`，公网 URL 为 `https://images.echohaoran.top/<key>`。未绑定 R2 时返回 503，前端仍支持粘贴外链 URL。
-- **投稿 `/submit/`**：选择「提示词」（`nav.z.prompt`）后隐藏卡片图标选择，改为填写提示词成果示例（文件直传 R2 或外链 URL、可选封面、13 种标准比例或自动识别、推荐模型、中文与英文提示词等），右侧实时显示与画廊一致的预览卡片和完整弹窗。
-- **审核与展示**：新投稿仍为 `pending`；管理员在 `https://note.echohaoran.top/admin` 审批工作台审核通过后状态改为 `approved`。`/prompts/` 页面会将静态 `PROMPT_GALLERY_ITEMS` 与 `GET /api/items?type=prompt` 返回的已审核 D1 数据按 `slug` 合并展示。
-- **自适应排版与毛玻璃**：弹窗统一根据 `aspect` 元数据与媒体实测尺寸（`naturalWidth` / `videoWidth`）自动判定 `landscape`（6 种横屏）、`square`（1:1）或 `portrait`（6 种竖屏）布局，并采用作品模糊放大铺底 + 毛玻璃遮罩替代纯黑留白。
-
-
-## 静态 SEO 页、互链与联盟配置（2027-01-01 更新）
-
-- **全站词条静态详情页**：构建期为 `SEED_ITEMS` 全部 1,062 条词条生成中文 `/terms/<slug>/` 与独立英文 `/en/terms/<slug>/` 静态 HTML（共 2,124 个词条页）。每页无需执行 JS 即可读取完整 `<h1>`、中英摘要、分类/标签、完整正文/提示词/配置、使用前准备、验收标准、5 条相关词条内链、`DefinedTerm` + `BreadcrumbList` JSON-LD，以及成对真实存在的 `hreflang`（`zh-CN` / `en` / `x-default`）。
-- **23 个工具页 SEO**：保留原交互工作台 `/tools/<slug>/`，补全 `SoftwareApplication` + `BreadcrumbList` JSON-LD、无 JS 可见功能说明，并新增 `/en/tools/` 与 `/en/tools/<slug>/` 英文静态页。
-- **3D 立体书与静态索引并存**：首页 `/` 与 `/en/` 保留 Three.js 3D 立体书体验，首屏 HTML 同时输出工具直达 `<a>` 与可展开的词条 `<a>` 索引；`/terms-index/`、`/en/terms-index/` 汇总全部静态词条与工具 URL；抽屉内新增「打开独立详情页」链接。
-- **Cloudflare Web Analytics**：`BaseLayout.astro` 全站 `<head>` 注入 `beacon.min.js`（`spa: true`，无 Cookie 弹窗）。
-- **三站互链与联盟插槽**：`CrossSitePromo.astro` 按词条/工具分类匹配 EchoBlog 已验证的真实长文 URL（带 `utm_source=echonote`）与 EchoHome 入口；`ToolResourceSlots.astro` 读取 `src/data/affiliate-links.json` 配置联盟链接（无配置时自动隐藏，仅展示官方直链并标注 `rel="sponsored"` 规则），严禁填写未核实的联盟 ID。`/privacy/` 提供 Cookie、Cloudflare Analytics、未来 AdSense 与联盟推广合规说明。
-- **Sitemap 与验证**：`sitemap.xml` 覆盖全部 2,187 个静态 URL（首页、`/en/`、5 个中文分类、5 个英文分类、索引页、工具页、词条页、隐私页等）。
-  - `npm run check && npm test`
-  - `npm run build:seo`（构建并运行 `scripts/verify-seo-build.mjs` 全量核查 `dist/` 内 2,170 个词条/工具页 HTML 标签、JSON-LD、beacon、内链与 sitemap 覆盖，确保 `dist/` 总文件数 < 5,000）。
-
-
-## 管理台 `/admin` 与访问/交互统计（2027-01-02 更新）
-
-- **入口与访问控制**：仅支持手动访问 `https://note.echohaoran.top/admin`（无前台导航/页脚链接，不进 `sitemap.xml` / `llms.txt`）。`functions/admin.ts` 在服务端强制校验 `hostname === 'note.echohaoran.top'`（`*.pages.dev`、localhost 等直接返回 403），校验 HMAC Session 与 `ADMIN_GITHUB_LOGINS`（空值 fail-closed）。未登录返回极简 401 门禁页，非白名单账号返回带退出按钮的 403 页，绝不输出控制台 HTML 或业务数据。
-- **登录回跳**：`GET /api/auth/github?next=/admin` 将安全站内路径写入 `oauth_next` Cookie，OAuth 回调完成后跳回 `/admin`（拒绝 `//evil.com` 等开放重定向）。
-- **统计**：D1 表 `analytics_daily` 按 `(day, metric_type, target_path)` 天级 upsert（Asia/Shanghai 时区，不存 IP/PII），迁移文件 `db/migrations/002_admin_metrics.sql`（同步副本 `migrations/0005_admin_metrics.sql`）。公开上报接口 `POST /api/metrics/track`（仅正式域名、白名单事件、长度/频率限制、忽略 bot UA 与 `/admin`）。
-- **管理 API**：`/api/admin/overview`、`/api/admin/submissions`、`/api/admin/submissions/:id`（以及兼容的 `/api/admin/items*`），全部强制域名校验 + 管理员 Session + 写操作同源 `Origin/Referer` 防 CSRF。审批通过后前台 `/api/items` 立即对外展示。
-- **无广告与隐身**：`/admin` 完全由 Function 输出（不生成 `dist/admin/index.html` 静态页以防绕过鉴权），不加载 AdSense、Cloudflare Web Analytics 或前台统计脚本；`robots.txt` 明确 `Disallow: /admin` 与 `Disallow: /api/admin/`。
+## License
+MIT — 欢迎 Fork、自部署与贡献。

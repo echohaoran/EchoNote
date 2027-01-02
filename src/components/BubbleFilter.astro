@@ -1,0 +1,103 @@
+---
+interface Props {
+  lang?: 'zh' | 'en';
+  active?: string;
+  placement?: 'top' | 'inline';
+}
+const { lang = 'zh', active = '', placement = 'inline' } = Astro.props;
+const en = lang === 'en';
+const bubbles = [
+  { key: 'all', label: en ? 'All' : '全部', href: en ? '/en/' : '/' },
+  { key: 'bot', label: 'Bot', href: en ? '/en/bots/' : '/bots/' },
+  { key: 'skill', label: 'Skill', href: en ? '/en/skills/' : '/skills/' },
+  { key: 'mcp', label: 'MCP', href: en ? '/en/mcps/' : '/mcps/' },
+  { key: 'prompt', label: en ? 'Prompts' : 'Prompt', href: en ? '/en/prompts/' : '/prompts/' },
+  { key: 'tool', label: en ? 'Tools' : '工具', href: en ? '/en/tools/' : '/tools/' },
+];
+---
+<div class:list={['bubble-bar-wrap', placement === 'top' ? 'bubble-bar-top' : 'bubble-bar-inline']} data-bubble-bar={placement} data-lang={lang}>
+  <nav class="bubble-bar" aria-label={en ? 'Category quick filter' : '分类快捷筛选'}>
+    {bubbles.map((b) => (
+      <a
+        href={b.href}
+        class:list={['bubble-chip', (active === b.key || (active === '' && b.key === 'all' && placement === 'top')) ? 'active' : '']}
+        data-bubble-key={b.key}
+        aria-current={(active === b.key) ? 'page' : undefined}
+      >{b.label}</a>
+    ))}
+    <a href={en ? '/me/?tab=private' : '/me/?tab=private'} class="bubble-chip bubble-chip-private" data-bubble-private hidden>{en ? 'My Private' : '我的私有'}</a>
+    <a href="/me/" class="bubble-balance" data-bubble-balance hidden aria-label={en ? 'Points balance' : '积分余额'}>
+      <span class="bubble-dot" aria-hidden="true"></span>
+      <span data-bubble-balance-text>{en ? '0 pts' : '0 积分'}</span>
+    </a>
+  </nav>
+</div>
+
+<style>
+  .bubble-bar-wrap { width: 100%; }
+  .bubble-bar-top {
+    position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
+    width: min(1240px, calc(100% - 32px)); z-index: 12; pointer-events: none;
+  }
+  .bubble-bar-top .bubble-bar { pointer-events: auto; }
+  .bubble-bar-inline { margin: 0 0 22px; }
+  .bubble-bar {
+    display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+    overflow-x: auto; scrollbar-width: none; -ms-overflow-style: none;
+    padding: 4px 2px 8px; -webkit-overflow-scrolling: touch;
+  }
+  .bubble-bar::-webkit-scrollbar { display: none; }
+  .bubble-chip {
+    flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+    height: 32px; padding: 0 15px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; letter-spacing: .01em; line-height: 1;
+    color: var(--hg-text, #fff); background: rgba(28, 28, 30, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    text-decoration: none !important; white-space: nowrap;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  html[data-theme="light"] .bubble-chip {
+    color: #18181b; background: rgba(255, 255, 255, 0.88); border-color: rgba(24, 24, 27, 0.14);
+  }
+  .bubble-chip:hover { border-color: #f3ff00; }
+  .bubble-chip.active { background: #f3ff00 !important; color: #0a0a0a !important; border-color: #f3ff00 !important; font-weight: 800; }
+  .bubble-chip-private { border-style: dashed; }
+  .bubble-balance {
+    flex: 0 0 auto; margin-left: auto; display: inline-flex; align-items: center; gap: 6px;
+    height: 28px; padding: 0 11px; border-radius: 999px;
+    font: 700 11px/1 var(--font-mono, ui-monospace, monospace);
+    color: #f3ff00; background: rgba(10, 10, 10, 0.78); border: 1px solid rgba(243, 255, 0, 0.35);
+    text-decoration: none !important; white-space: nowrap;
+  }
+  .bubble-dot { width: 6px; height: 6px; border-radius: 50%; background: #f3ff00; }
+  @media (max-width: 720px) {
+    .bubble-bar-top { top: 64px; width: calc(100% - 24px); }
+    .bubble-balance { margin-left: 0; }
+  }
+</style>
+
+<script>
+  function initBubbleBars() {
+    const bars = document.querySelectorAll<HTMLElement>('[data-bubble-bar]');
+    if (!bars.length) return;
+    fetch('/api/auth/me', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!d || !d.user) return;
+        const en = document.documentElement.getAttribute('data-page-lang') === 'en';
+        bars.forEach((bar) => {
+          const priv = bar.querySelector<HTMLElement>('[data-bubble-private]');
+          const bal = bar.querySelector<HTMLElement>('[data-bubble-balance]');
+          const balText = bar.querySelector<HTMLElement>('[data-bubble-balance-text]');
+          if (priv) priv.hidden = false;
+          if (bal) bal.hidden = false;
+          const pts = Number(d.user.balance_points);
+          if (balText && Number.isFinite(pts)) balText.textContent = en ? `${pts} pts` : `${pts} 积分`;
+        });
+      })
+      .catch(() => {});
+  }
+  document.addEventListener('astro:page-load', initBubbleBars);
+  initBubbleBars();
+</script>

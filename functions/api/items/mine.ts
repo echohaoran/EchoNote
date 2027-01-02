@@ -8,9 +8,9 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (!context.env.DB) return json({ items: [] });
   try {
     const { results } = await context.env.DB.prepare(
-      `SELECT id, type, title, summary, status, created_at, updated_at, tags
-       FROM items WHERE author_login = ? ORDER BY id DESC LIMIT 100`,
-    ).bind(user.login).all();
+      `SELECT id, type, title, summary, status, visibility, COALESCE(price_points, 0) AS price_points, created_at, updated_at, tags
+       FROM items WHERE author_id = ? OR author_login = ? ORDER BY id DESC LIMIT 100`,
+    ).bind(user.id, user.login).all();
     return json({
       items: (results || []).map((row: Record<string, unknown>) => ({ ...row, tags: parseTags(row.tags) })),
     });

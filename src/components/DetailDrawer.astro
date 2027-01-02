@@ -32,6 +32,15 @@
         <button class="copy-pill" id="drawer-copy" type="button" data-i18n="btn.copy">复制内容</button>
       </div>
     </div>
+    <div class="unlock-panel" id="drawer-unlock-panel" hidden style="margin:12px 0;padding:18px;border:1px solid var(--hg-border);background:rgba(243,255,0,.06);border-radius:6px;">
+      <div style="font:800 12px var(--font-mono);color:#f3ff00;margin-bottom:8px;" id="drawer-unlock-badge">OFFICIAL ORIGINAL</div>
+      <p id="drawer-unlock-msg" style="margin:0 0 12px;font-size:14px;line-height:1.6;color:var(--hg-text);"></p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+        <button type="button" class="btn btn-primary-solid btn-sm" id="drawer-unlock-btn" style="background:#f3ff00;color:#0a0a0a;border-color:#f3ff00;">立即解锁</button>
+        <a href="/me/" class="btn btn-sm" id="drawer-unlock-me" style="font-size:12px;">我的空间 / 邀请得积分</a>
+      </div>
+      <p id="drawer-unlock-err" style="margin:8px 0 0;font-size:12px;color:#ff8a8e;" hidden></p>
+    </div>
     <pre class="code-box" id="drawer-code"></pre>
 
     <div class="verify-box">

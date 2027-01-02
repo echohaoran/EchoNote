@@ -30,6 +30,10 @@ export interface PlazaItem {
   scenario_en?: string;
   group?: string;
   icon_seed?: string;
+  price_points?: number;
+  is_official?: number | boolean;
+  locked?: boolean;
+  visibility?: 'public' | 'private';
 }
 
 export const CATEGORY_ORDER: ItemType[] = ['bot', 'skill', 'tool', 'mcp', 'prompt'];
