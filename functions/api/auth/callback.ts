@@ -1,6 +1,7 @@
 import type { Env } from '../../_lib/types';
 import { json, isAdminLogin } from '../../_lib/http';
 import { getCookie, signSession, sessionCookie } from '../../_lib/auth';
+import { sanitizeNextPath } from './github';
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const { request, env } = context;
@@ -58,8 +59,12 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   };
   const token = await signSession(payload, env.SESSION_SECRET);
 
-  const headers = new Headers({ Location: '/submit/' });
+  let nextRaw = getCookie(request, 'oauth_next') || '/submit/';
+  try { nextRaw = decodeURIComponent(nextRaw); } catch {}
+  const nextPath = sanitizeNextPath(nextRaw);
+  const headers = new Headers({ Location: nextPath });
   headers.append('Set-Cookie', sessionCookie(token));
   headers.append('Set-Cookie', 'oauth_state=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
+  headers.append('Set-Cookie', 'oauth_next=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0');
   return new Response(null, { status: 302, headers });
 };

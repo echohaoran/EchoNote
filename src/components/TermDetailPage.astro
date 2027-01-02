@@ -180,6 +180,7 @@ const breadcrumbLd = {
         btn.addEventListener('click', async function () {
           var txt = btn.getAttribute('data-copy-text') || '';
           try { await navigator.clipboard.writeText(txt); } catch (e) {}
+          window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'copy', target_label: location.pathname } }));
           var orig = btn.textContent;
           btn.textContent = document.documentElement.lang === 'en' ? 'Copied ✓' : '已复制 ✓';
           setTimeout(function () { btn.textContent = orig; }, 1600);

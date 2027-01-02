@@ -179,7 +179,18 @@
   document.getElementById('global-search-btn')?.addEventListener('click', openSearch);
   document.getElementById('gs-close-btn')?.addEventListener('click', closeSearch);
   backdrop.addEventListener('click', closeSearch);
-  input.addEventListener('input', () => { query = input.value.trim(); activeIndex = 0; renderResults(); });
+  let searchMetricTimer = 0;
+  input.addEventListener('input', () => {
+    query = input.value.trim();
+    activeIndex = 0;
+    renderResults();
+    if (query.length >= 1) {
+      clearTimeout(searchMetricTimer);
+      searchMetricTimer = window.setTimeout(() => {
+        window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'search', target_label: `filter:${filterType}` } }));
+      }, 1200);
+    }
+  });
 
   document.addEventListener('keydown', (e) => {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {

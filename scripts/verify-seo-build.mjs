@@ -111,6 +111,14 @@ for (const must of ['https://note.echohaoran.top/', 'https://note.echohaoran.top
 const robots = fs.readFileSync(path.join(distDir, 'robots.txt'), 'utf-8');
 if (!robots.includes('Sitemap: https://note.echohaoran.top/sitemap.xml')) errors.push('robots.txt missing Sitemap declaration');
 if (robots.includes('Disallow: /terms')) errors.push('robots.txt blocks /terms/');
+if (!robots.includes('Disallow: /admin\n') && !robots.includes('Disallow: /admin\r\n')) errors.push('robots.txt must contain Disallow: /admin');
+if (!robots.includes('Disallow: /api/admin/')) errors.push('robots.txt must contain Disallow: /api/admin/');
+for (const u of locs) {
+  if (u.includes('/admin')) errors.push(`sitemap must not contain /admin URL: ${u}`);
+}
+if (fs.existsSync(path.join(distDir, 'admin', 'index.html'))) {
+  errors.push('dist/admin/index.html must not exist (it would bypass server-side Pages Function auth)');
+}
 
 const homeHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf-8');
 const enHomeHtml = fs.readFileSync(path.join(distDir, 'en', 'index.html'), 'utf-8');

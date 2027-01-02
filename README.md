@@ -98,7 +98,7 @@ npx wrangler pages dev dist
   - 数据库：D1 `echonote-db`（绑定名 `DB`），新增列 `kind`（`image|video|3d`）、`prompt_en`、`media_url`、`poster_url`、`model`、`aspect`、`prompt_meta`（JSON 存 `title_en/summary_en/params/tagsEn/tipsZh/tipsEn/...`）。
   - R2：Pages 绑定桶 `bucket` 到变量名 `MEDIA_BUCKET`；上传接口 `POST /api/upload-media`（需 GitHub 登录，白名单 MIME + 魔数校验，图片 ≤8MB、MP4 ≤50MB）写入独立前缀 `echonote/prompts/<userId>/<uuid>.<ext>`，公网 URL 为 `https://images.echohaoran.top/<key>`。未绑定 R2 时返回 503，前端仍支持粘贴外链 URL。
 - **投稿 `/submit/`**：选择「提示词」（`nav.z.prompt`）后隐藏卡片图标选择，改为填写提示词成果示例（文件直传 R2 或外链 URL、可选封面、13 种标准比例或自动识别、推荐模型、中文与英文提示词等），右侧实时显示与画廊一致的预览卡片和完整弹窗。
-- **审核与展示**：新投稿仍为 `pending`；`/admin/` 显示与 `/prompts/` 完全一致的画廊预览与自适应弹窗，管理员通过后状态改为 `approved`。`/prompts/` 页面会将静态 `PROMPT_GALLERY_ITEMS` 与 `GET /api/items?type=prompt` 返回的已审核 D1 数据按 `slug` 合并展示。
+- **审核与展示**：新投稿仍为 `pending`；管理员在 `https://note.echohaoran.top/admin` 审批工作台审核通过后状态改为 `approved`。`/prompts/` 页面会将静态 `PROMPT_GALLERY_ITEMS` 与 `GET /api/items?type=prompt` 返回的已审核 D1 数据按 `slug` 合并展示。
 - **自适应排版与毛玻璃**：弹窗统一根据 `aspect` 元数据与媒体实测尺寸（`naturalWidth` / `videoWidth`）自动判定 `landscape`（6 种横屏）、`square`（1:1）或 `portrait`（6 种竖屏）布局，并采用作品模糊放大铺底 + 毛玻璃遮罩替代纯黑留白。
 
 
@@ -112,3 +112,12 @@ npx wrangler pages dev dist
 - **Sitemap 与验证**：`sitemap.xml` 覆盖全部 2,187 个静态 URL（首页、`/en/`、5 个中文分类、5 个英文分类、索引页、工具页、词条页、隐私页等）。
   - `npm run check && npm test`
   - `npm run build:seo`（构建并运行 `scripts/verify-seo-build.mjs` 全量核查 `dist/` 内 2,170 个词条/工具页 HTML 标签、JSON-LD、beacon、内链与 sitemap 覆盖，确保 `dist/` 总文件数 < 5,000）。
+
+
+## 管理台 `/admin` 与访问/交互统计（2027-01-02 更新）
+
+- **入口与访问控制**：仅支持手动访问 `https://note.echohaoran.top/admin`（无前台导航/页脚链接，不进 `sitemap.xml` / `llms.txt`）。`functions/admin.ts` 在服务端强制校验 `hostname === 'note.echohaoran.top'`（`*.pages.dev`、localhost 等直接返回 403），校验 HMAC Session 与 `ADMIN_GITHUB_LOGINS`（空值 fail-closed）。未登录返回极简 401 门禁页，非白名单账号返回带退出按钮的 403 页，绝不输出控制台 HTML 或业务数据。
+- **登录回跳**：`GET /api/auth/github?next=/admin` 将安全站内路径写入 `oauth_next` Cookie，OAuth 回调完成后跳回 `/admin`（拒绝 `//evil.com` 等开放重定向）。
+- **统计**：D1 表 `analytics_daily` 按 `(day, metric_type, target_path)` 天级 upsert（Asia/Shanghai 时区，不存 IP/PII），迁移文件 `db/migrations/002_admin_metrics.sql`（同步副本 `migrations/0005_admin_metrics.sql`）。公开上报接口 `POST /api/metrics/track`（仅正式域名、白名单事件、长度/频率限制、忽略 bot UA 与 `/admin`）。
+- **管理 API**：`/api/admin/overview`、`/api/admin/submissions`、`/api/admin/submissions/:id`（以及兼容的 `/api/admin/items*`），全部强制域名校验 + 管理员 Session + 写操作同源 `Origin/Referer` 防 CSRF。审批通过后前台 `/api/items` 立即对外展示。
+- **无广告与隐身**：`/admin` 完全由 Function 输出（不生成 `dist/admin/index.html` 静态页以防绕过鉴权），不加载 AdSense、Cloudflare Web Analytics 或前台统计脚本；`robots.txt` 明确 `Disallow: /admin` 与 `Disallow: /api/admin/`。

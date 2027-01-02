@@ -1,6 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 Disallow: /admin/
+Disallow: /api/admin/
 Disallow: /api/
 Allow: /terms/
 Allow: /en/
@@ -8,28 +10,36 @@ Allow: /tools/
 
 User-agent: OAI-SearchBot
 Allow: /
+Disallow: /admin
 Disallow: /admin/
+Disallow: /api/admin/
 Disallow: /api/
 Allow: /terms/
 Allow: /en/
 
 User-agent: GPTBot
 Allow: /
+Disallow: /admin
 Disallow: /admin/
+Disallow: /api/admin/
 Disallow: /api/
 Allow: /terms/
 Allow: /en/
 
 User-agent: ClaudeBot
 Allow: /
+Disallow: /admin
 Disallow: /admin/
+Disallow: /api/admin/
 Disallow: /api/
 Allow: /terms/
 Allow: /en/
 
 User-agent: PerplexityBot
 Allow: /
+Disallow: /admin
 Disallow: /admin/
+Disallow: /api/admin/
 Disallow: /api/
 Allow: /terms/
 Allow: /en/

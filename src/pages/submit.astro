@@ -549,6 +549,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           div.textContent = res.ok ? t('submit.ok') : (data.error || t('submit.fail'));
           msg.appendChild(div);
           if (res.ok) {
+            window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'submit', target_label: `type:${type}` } }));
             const prevType = type;
             form.reset();
             typeSelect.value = prevType;

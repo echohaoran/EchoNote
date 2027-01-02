@@ -194,7 +194,10 @@ const total = SEED_ITEMS.length;
               if (zoomed) { syncChapter(type); rowsLayer.hidden = false; }
               else { rowsLayer.hidden = true; rowsLayer.classList.remove('visible'); bookApi?.setHoverRow?.(-1); bookApi?.setHoverBtn?.(null); }
             },
-            onPageChange: (type) => { if (bookApi?.isZoomed()) syncChapter(type); },
+            onPageChange: (type) => {
+              if (bookApi?.isZoomed()) syncChapter(type);
+              window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'book_turn', target_label: String(type || '') } }));
+            },
           });
           if (bookApi && alive) {
             bookApi.setItems(allItems);

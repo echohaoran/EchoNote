@@ -65,12 +65,18 @@ export async function copyOut(text: string) {
     try { document.execCommand('copy'); } catch { /* ignore */ }
     ta.remove();
   }
+  window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'copy', target_label: location.pathname } }));
   showToast(getLang() === 'en' ? 'Copied to clipboard ✓' : '已复制到剪贴板 ✓');
 }
 
 export function btn(zh: string, en: string, onClick: () => void, primary = false, extraClass = ''): HTMLButtonElement {
   const b = tNode(zh, en, 'button', `tl-btn${primary ? ' tl-btn-primary' : ''}${extraClass ? ' ' + extraClass : ''}`, { type: 'button' });
-  b.addEventListener('click', onClick);
+  b.addEventListener('click', () => {
+    if (!/复制|清空|下载|示例|导入|交换|互换|Copy|Clear|Download|Sample|Import|Swap/i.test(zh)) {
+      window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'tool_run', target_label: zh } }));
+    }
+    onClick();
+  });
   return b;
 }
 

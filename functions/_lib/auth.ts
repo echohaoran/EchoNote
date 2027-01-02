@@ -70,7 +70,15 @@ export function clearSessionCookie(): string {
   return sessionCookie('', 0);
 }
 
-export async function getCurrentUser(request: Request, env: Env) {
+export interface SessionUser {
+  id: number;
+  login: string;
+  name: string;
+  avatar_url: string;
+  is_admin: boolean;
+}
+
+export async function getCurrentUser(request: Request, env: Env): Promise<SessionUser | null> {
   if (!env.SESSION_SECRET) return null;
   const payload = await verifySession(getCookie(request, COOKIE_NAME), env.SESSION_SECRET);
   if (!payload) return null;

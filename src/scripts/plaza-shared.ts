@@ -219,6 +219,7 @@ export function initDetailDrawer(): DrawerApi {
   const backdropEl = document.getElementById('drawer-backdrop') as HTMLElement;
   const api: DrawerApi = {
     openDrawer(it, list) {
+      window.dispatchEvent(new CustomEvent('echonote:metric', { detail: { metric_type: 'detail_open', target_label: String(it.slug || it.title || '') } }));
       navList = list && list.length ? list : [it];
       populateDrawer(it);
       backdropEl?.classList.add('open');
