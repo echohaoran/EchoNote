@@ -312,6 +312,7 @@ test('checkout enforces auth + Origin CSRF + 503 missing env, and generates real
     const oj = await ok.json();
     assert.match(oj.payUrl, /^alipays:\/\//);
     assert.ok(oj.qrCodeUrl.includes('mobilecodec.alipay.com'));
+    assert.equal(oj.qrImageUrl, oj.qrCodeUrl);
     const purchaseCalls = gw.state.calls.filter((c) => c.method === 'alipay.aipay.nowpaydirect.purchase.create');
     assert.equal(purchaseCalls.length, 1);
     assert.equal(purchaseCalls[0].biz.sku_id, 'SKU_LITE_100');
@@ -321,6 +322,37 @@ test('checkout enforces auth + Origin CSRF + 503 missing env, and generates real
   } finally {
     gw.restore();
   }
+});
+
+test('nowpay checkout view renders purchase_qr_code as image URL and never auto-opens alipays:// on desktop', async () => {
+  const { resolveNowpayCheckoutView } = await importTs('src/lib/nowpay-checkout.ts');
+  const qrImage = 'https://mobilecodec.alipay.com/show.htm?code=SAMPLE_CODE_123';
+  const alipayScheme = 'alipays://platformapi/startapp?appId=2021006180624128&page=pages%2Forder%2Findex%3FpurchaseLinkId%3DLINK123';
+  const desktopUa = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+  const iphoneUa = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+
+  const desktop = resolveNowpayCheckoutView({ payUrl: alipayScheme, qrCodeUrl: qrImage, expireTime: '2027-01-02 12:30:00' }, desktopUa);
+  assert.equal(desktop.qrImageUrl, qrImage);
+  assert.equal(desktop.payUrl, alipayScheme);
+  assert.equal(desktop.isMobile, false);
+  assert.equal(desktop.showOpenButton, false, 'Desktop must not offer direct alipays:// navigation');
+  assert.equal(desktop.autoOpenUrl, '', 'Must never auto window.open after async checkout');
+  assert.equal(desktop.openInNewTab, false);
+
+  const mobile = resolveNowpayCheckoutView({ payUrl: alipayScheme, qrCodeUrl: qrImage }, iphoneUa);
+  assert.equal(mobile.isMobile, true);
+  assert.equal(mobile.showOpenButton, true, 'Mobile can launch Alipay app via alipays://');
+  assert.equal(mobile.openInNewTab, false, 'Custom scheme links should navigate in same context without blank _blank tab');
+  assert.equal(mobile.autoOpenUrl, '');
+
+  const httpsDesktop = resolveNowpayCheckoutView({ payUrl: 'https://render.alipay.com/p/s/example', qrImageUrl: qrImage }, desktopUa);
+  assert.equal(httpsDesktop.showOpenButton, true);
+  assert.equal(httpsDesktop.openInNewTab, true);
+
+  const untrusted = resolveNowpayCheckoutView({ payUrl: 'javascript:alert(1)', qrCodeUrl: 'https://evil.example.com/qr.png' }, iphoneUa);
+  assert.equal(untrusted.payUrl, '');
+  assert.equal(untrusted.qrImageUrl, '');
+  assert.equal(untrusted.showOpenButton, false);
 });
 
 test('sync performs quota.query -> verify -> idempotent D1 credit, handles timeout recovery, PROCESSING and insufficient quota safely', async () => {

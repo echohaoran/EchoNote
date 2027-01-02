@@ -209,6 +209,8 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
   </style>
 
   <script>
+    import { resolveNowpayCheckoutView } from '../../lib/nowpay-checkout';
+
     const REASON_LABELS: Record<string, string> = {
       welcome_bonus: '首次登录赠送',
       referral_reward: '邀请好友奖励',
@@ -476,44 +478,45 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             method: 'POST',
             body: JSON.stringify({ planKey }),
           });
+          const view = resolveNowpayCheckoutView(data, navigator.userAgent);
           box.hidden = false;
           box.replaceChildren();
-          const p = el('p', '', '购买链接已生成（链接有时效，请尽快支付）：');
+          const p = el('p', '', `购买入口已生成${view.expireTime ? `（有效期至 ${view.expireTime}）` : '（链接有时效，请尽快支付）'}：`);
           p.style.margin = '0 0 8px';
           box.appendChild(p);
           const acts = el('div', 'me-actions');
-          const openLink = el('a', 'me-btn accent', '打开支付宝购买页 →');
-          openLink.setAttribute('href', data.payUrl);
-          openLink.setAttribute('target', '_blank');
-          openLink.setAttribute('rel', 'noopener noreferrer');
+          if (view.showOpenButton) {
+            const openLink = el('a', 'me-btn accent', view.isAlipayScheme ? '打开支付宝 App 购买 →' : '打开支付宝购买页 →');
+            openLink.setAttribute('href', view.payUrl);
+            if (view.openInNewTab) {
+              openLink.setAttribute('target', '_blank');
+              openLink.setAttribute('rel', 'noopener noreferrer');
+            }
+            acts.append(openLink);
+          }
           const copyBtn = el('button', 'me-btn', '复制购买链接');
           copyBtn.type = 'button';
           copyBtn.addEventListener('click', () => {
-            navigator.clipboard?.writeText(data.payUrl).then(() => { copyBtn.textContent = '已复制 ✓'; });
+            if (!view.payUrl) return;
+            navigator.clipboard?.writeText(view.payUrl).then(() => { copyBtn.textContent = '已复制 ✓'; });
           });
-          acts.append(openLink, copyBtn);
+          if (view.payUrl) acts.append(copyBtn);
           box.appendChild(acts);
-          if (data.qrCodeUrl) {
-            try {
-              const mod = await import('qrcode-generator');
-              const makeQr = mod.default || mod;
-              const qr = makeQr(0, 'M');
-              qr.addData(data.qrCodeUrl);
-              qr.make();
-              const svgWrap = el('div');
-              svgWrap.style.cssText = 'margin-top:12px;background:#fff;padding:12px;border-radius:6px;width:fit-content;';
-              svgWrap.innerHTML = qr.createSvgTag(5, 8);
-              box.appendChild(svgWrap);
-              box.appendChild(el('p', 'me-muted', '手机打开支付宝「扫一扫」，扫描上方二维码即可进入「EchoNote AI百科全书积分包」确认支付（请勿重复购买）。')).style.marginTop = '8px';
-            } catch {
-              const qrP = el('p', 'me-muted', `扫码链接：${data.qrCodeUrl}（复制到浏览器打开后用手机支付宝扫码）`);
-              qrP.style.margin = '10px 0 0';
-              box.appendChild(qrP);
-            }
-          }
-          // Try direct navigation when it is an https URL so mobile users land straight on Alipay.
-          if (String(data.payUrl).startsWith('https://') || String(data.payUrl).startsWith('alipays://')) {
-            window.open(data.payUrl, '_blank', 'noopener,noreferrer');
+          if (view.qrImageUrl) {
+            // purchase_qr_code 是支付宝二维码图片地址（show.htm?code=...），直接作为 <img> 展示；
+            // 不能把它当普通文本二次编码成二维码，否则扫到的是二维码图片网页而非支付页。
+            const imgWrap = el('div');
+            imgWrap.style.cssText = 'margin-top:12px;background:#fff;padding:12px;border-radius:6px;width:fit-content;';
+            const qrImg = el('img');
+            qrImg.setAttribute('src', view.qrImageUrl);
+            qrImg.setAttribute('alt', '支付宝购买二维码');
+            qrImg.setAttribute('width', '240');
+            qrImg.setAttribute('height', '240');
+            qrImg.setAttribute('referrerpolicy', 'no-referrer');
+            qrImg.style.cssText = 'display:block;width:240px;height:240px;';
+            imgWrap.appendChild(qrImg);
+            box.appendChild(imgWrap);
+            box.appendChild(el('p', 'me-muted', '请用手机打开支付宝「扫一扫」扫描上方二维码，进入「EchoNote AI百科全书积分包」确认支付（电脑端请勿直接打开 alipays:// 链接，以免出现空白页）。')).style.marginTop = '8px';
           }
         } catch (err: any) {
           showNowpayBanner(err?.message || '发起支付失败', 'warn');

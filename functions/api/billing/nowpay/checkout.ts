@@ -106,6 +106,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       payUrl: created.purchase_url,
       purchaseUrl: created.purchase_url,
       qrCodeUrl: created.purchase_qr_code || '',
+      qrImageUrl: created.purchase_qr_code || '',
       expireTime: created.expire_time || '',
       outRequestNo,
       skuId: skuId || null,
