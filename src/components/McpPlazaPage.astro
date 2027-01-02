@@ -155,16 +155,6 @@ for (const e of PUBLIC_MCP_CATALOG) transportCounts[e.transport] = (transportCou
     </div>
 
     <div class="mcp-card-grid" id="cat-grid"></div>
-    <section class="static-term-links" aria-label="全部 MCP 独立详情页" style="margin-top:24px">
-      <h2 style="font-size:1rem;margin-bottom:10px">MCP 独立词条静态目录（共 {totalCount} 条）</h2>
-      <ul style="columns:3 260px;column-gap:24px;list-style:none;padding:0;margin:0;font-size:.85rem">
-        {initialItems.map((it) => (
-          <li style="break-inside:avoid;margin-bottom:5px;line-height:1.45">
-            <a href={`/terms/${it.slug}/`} style="color:inherit;text-decoration:none">{it.code} {it.title}</a>
-          </li>
-        ))}
-      </ul>
-    </section>
     <div class="empty-state" id="cat-empty" hidden>没有找到匹配的 MCP 服务，换个关键词或点击「重置筛选」试试？</div>
   </div>
 

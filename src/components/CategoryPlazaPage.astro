@@ -83,16 +83,6 @@ const zhTitle = TYPE_LABELS[type];
     </div>
 
     <div class="card-grid cat-card-grid" id="cat-grid"></div>
-    <section class="static-term-links" aria-label={`${meta.title}全部独立详情页`} style="margin-top:24px">
-      <h2 class="sr-only" style="font-size:1rem;margin-bottom:10px">{meta.title}独立词条静态目录（共 {initialItems.length} 条）</h2>
-      <ul style="columns:3 260px;column-gap:24px;list-style:none;padding:0;margin:0;font-size:.85rem">
-        {initialItems.map((it) => (
-          <li style="break-inside:avoid;margin-bottom:5px;line-height:1.45">
-            <a href={`/terms/${it.slug}/`} style="color:inherit;text-decoration:none">{it.code} {it.title} · {it.title_en || it.title}</a>
-          </li>
-        ))}
-      </ul>
-    </section>
     <div class="empty-state" id="cat-empty" hidden data-i18n="cat.empty">没有找到匹配的精选，换个关键词或清除标签筛选试试？</div>
     <div class="empty-state cat-zero-state" id="cat-zero-state" hidden={initialItems.length > 0}>
       <p class="cat-zero-emoji" aria-hidden="true">{meta.emoji}</p>

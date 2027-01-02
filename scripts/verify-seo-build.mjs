@@ -92,6 +92,7 @@ const sitemapXml = fs.readFileSync(sitemapPath, 'utf-8');
 const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const locSet = new Set(locs);
 if (locs.length !== locSet.size) errors.push('sitemap.xml contains duplicate URLs');
+if (locs.length !== 2187) errors.push(`sitemap.xml expected 2187 URLs, got ${locs.length}`);
 if (!sitemapXml.startsWith('<?xml version="1.0"')) errors.push('sitemap.xml missing XML declaration');
 for (const it of seedItems) {
   const u1 = `https://note.echohaoran.top/terms/${it.slug}/`;
@@ -120,6 +121,65 @@ for (const [label, html] of [['zh home', homeHtml], ['en home', enHomeHtml]]) {
   if (html.includes('class="hg-promo"')) errors.push(`${label} contains promo cards`);
   if (!html.includes('town-canvas')) errors.push(`${label} missing 3D book canvas`);
 }
+const noStaticDirectoryPages = [
+  ['zh home', path.join(distDir, 'index.html')],
+  ['en home', path.join(distDir, 'en', 'index.html')],
+  ['zh bots', path.join(distDir, 'bots', 'index.html')],
+  ['zh skills', path.join(distDir, 'skills', 'index.html')],
+  ['zh mcps', path.join(distDir, 'mcps', 'index.html')],
+  ['zh prompts', path.join(distDir, 'prompts', 'index.html')],
+  ['zh tools', path.join(distDir, 'tools', 'index.html')],
+  ['en bots', path.join(distDir, 'en', 'bots', 'index.html')],
+  ['en skills', path.join(distDir, 'en', 'skills', 'index.html')],
+  ['en mcps', path.join(distDir, 'en', 'mcps', 'index.html')],
+  ['en prompts', path.join(distDir, 'en', 'prompts', 'index.html')],
+  ['en tools', path.join(distDir, 'en', 'tools', 'index.html')],
+  ['terms-index', path.join(distDir, 'terms-index', 'index.html')],
+  ['en terms-index', path.join(distDir, 'en', 'terms-index', 'index.html')],
+  ['privacy', path.join(distDir, 'privacy', 'index.html')],
+];
+for (const [label, file] of noStaticDirectoryPages) {
+  const html = fs.readFileSync(file, 'utf-8');
+  const rel = path.relative(distDir, file);
+  for (const token of [
+    '<h1',
+    'name="description"',
+    'rel="canonical"',
+    'type="application/ld+json"',
+    `data-cf-beacon='{"token": "${beaconToken}", "spa": true}'`,
+    'name="google-adsense-account" content="ca-pub-4408119496264681"',
+  ]) {
+    if (!html.includes(token)) errors.push(`${rel}: missing ${token}`);
+  }
+  if (html.includes('static-term-links') || html.includes('独立词条静态目录') || html.includes('home-static-directory')) {
+    errors.push(`${label} still contains static term directory block`);
+  }
+  if (html.includes('adsbygoogle.js') || html.includes('data-note-footer-ad')) {
+    errors.push(`${label} must not contain footer ad scripts/containers`);
+  }
+}
+for (const f of [
+  path.join(distDir, 'terms-index', 'index.html'),
+  path.join(distDir, 'en', 'terms-index', 'index.html'),
+]) {
+  const html = fs.readFileSync(f, 'utf-8');
+  if (!html.includes('/terms/')) errors.push(`${path.relative(distDir, f)} missing term links`);
+}
+for (const t of tools) {
+  for (const dir of ['tools', path.join('en', 'tools')]) {
+    const html = fs.readFileSync(path.join(distDir, dir, t.slug, 'index.html'), 'utf-8');
+    if (!html.includes('name="google-adsense-account" content="ca-pub-4408119496264681"')) {
+      errors.push(`${dir}/${t.slug}/ missing google-adsense-account meta`);
+    }
+    if (process.env.PUBLIC_ADSENSE_CLIENT && process.env.PUBLIC_ADSENSE_SLOT) {
+      if (!html.includes('data-note-footer-ad') || !html.includes('adsbygoogle.js')) {
+        errors.push(`${dir}/${t.slug}/ missing NoteFooterAd`);
+      }
+    }
+  }
+}
+const adsTxt = fs.readFileSync(path.join(distDir, 'ads.txt'), 'utf-8');
+if (!adsTxt.includes('google.com, pub-4408119496264681, DIRECT')) errors.push('ads.txt publisher record mismatch');
 const homeScripts = [...homeHtml.matchAll(/<script[^>]+src="([^"]+)"[^>]*>/g)].map((m) => m[1]).filter((s) => s.startsWith('/_astro/'));
 const homeModulesText = homeScripts.map((s) => fs.readFileSync(path.join(distDir, s), 'utf-8')).join('\n');
 if (!homeModulesText.includes('book3d')) errors.push('homepage 3D book script missing');
