@@ -153,7 +153,7 @@ const navItems = lang === 'en'
     <link rel="icon" type="image/svg+xml" href="/brand/favicon-meowai.svg" />
     <ClientRouter />
     <script type="application/ld+json" is:inline set:html={jsonLd} />
-    <script is:inline set:html={`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bfde6549e5c24066af4153cfff6a88f5", "spa": true}'><\/script>`}></script>
+    <Fragment set:html={`<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "bfde6549e5c24066af4153cfff6a88f5", "spa": true}'></script>`} />
   </head>
   <body>
     <header class="site-header" id="site-header" transition:persist="echonote-header" style="view-transition-name: echonote-header;">
