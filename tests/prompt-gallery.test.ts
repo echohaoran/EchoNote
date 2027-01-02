@@ -11,16 +11,16 @@ const require = createRequire(import.meta.url);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 
-test('prompt gallery: 4 image + 2 video + 4 three.js presets with unique PG codes', () => {
-  assert.equal(PROMPT_GALLERY_ITEMS.length, 10);
-  assert.equal(PROMPT_GALLERY_ITEMS.filter((i) => i.kind === 'image').length, 4);
+test('prompt gallery: 7 image + 2 video + 6 three.js presets with unique PG codes', () => {
+  assert.equal(PROMPT_GALLERY_ITEMS.length, 15);
+  assert.equal(PROMPT_GALLERY_ITEMS.filter((i) => i.kind === 'image').length, 7);
   assert.equal(PROMPT_GALLERY_ITEMS.filter((i) => i.kind === 'video').length, 2);
-  assert.equal(PROMPT_GALLERY_ITEMS.filter((i) => i.kind === '3d').length, 4);
+  assert.equal(PROMPT_GALLERY_ITEMS.filter((i) => i.kind === '3d').length, 6);
 
   const codes = new Set(PROMPT_GALLERY_ITEMS.map((i) => i.code));
   const slugs = new Set(PROMPT_GALLERY_ITEMS.map((i) => i.slug));
-  assert.equal(codes.size, 10);
-  assert.equal(slugs.size, 10);
+  assert.equal(codes.size, 15);
+  assert.equal(slugs.size, 15);
   for (const it of PROMPT_GALLERY_ITEMS) {
     assert.ok(it.code.startsWith('PG-'), `${it.code} must start with PG-`);
     assert.ok(!['P01', 'P02', 'P03', 'P04'].includes(it.code));
@@ -70,7 +70,7 @@ test('prompt gallery SQL: no BEGIN/COMMIT, no legacy codes, double-pass idempote
   db.exec(mig);
   db.exec(sql);
   const firstRows = db.prepare("SELECT slug, type, title, content, tags, status, featured FROM items ORDER BY slug").all();
-  assert.equal(firstRows.length, 10);
+  assert.equal(firstRows.length, 15);
   for (const r of firstRows) {
     assert.equal(r.type, 'prompt');
     assert.equal(r.status, 'approved');
@@ -82,7 +82,7 @@ test('prompt gallery SQL: no BEGIN/COMMIT, no legacy codes, double-pass idempote
   db.exec(`INSERT INTO items (slug, type, title, summary, content, tags) VALUES ('${PROMPT_GALLERY_ITEMS[0].slug}-test', 'tool', 'x', 'y', 'z', '[]')`);
   db.exec(sql);
   const count = db.prepare('SELECT COUNT(*) AS c FROM items').get() as { c: number };
-  assert.equal(count.c, 11);
+  assert.equal(count.c, 16);
   db.close();
 });
 
@@ -106,7 +106,7 @@ test('prompt gallery integrates into SEED_ITEMS, /api/items and MCP handlers', a
   const codes = data.items.map((i) => i.code);
   for (const it of PROMPT_GALLERY_ITEMS) assert.ok(codes.includes(it.code), `/api/items missing ${it.code}`);
   for (const legacy of ['P01', 'P02', 'P03', 'P04']) assert.ok(!codes.includes(legacy), `Legacy ${legacy} must be removed`);
-  assert.equal(data.items.length, 10);
+  assert.equal(data.items.length, 15);
 
   const mcpMod = await importTs(path.join(root, 'functions/mcp.ts'));
   const callRpc = (body: unknown) =>
@@ -121,11 +121,11 @@ test('prompt gallery integrates into SEED_ITEMS, /api/items and MCP handlers', a
   const statsRes = await callRpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'get_catalog_stats', arguments: {} } });
   const statsJson = (await statsRes.json()) as { result: { content: { text: string }[] } };
   const stats = JSON.parse(statsJson.result.content[0].text) as { total: number; counts: Record<string, number> };
-  assert.equal(stats.total, 1062);
-  assert.deepEqual(stats.counts, { bot: 112, skill: 871, tool: 0, mcp: 69, prompt: 10 });
+  assert.equal(stats.total, 1077);
+  assert.deepEqual(stats.counts, { bot: 117, skill: 876, tool: 0, mcp: 69, prompt: 15 });
 
   const allApiRes = await apiMod.onRequestGet({ request: new Request('http://localhost/api/items'), env: {} });
   const allApi = (await allApiRes.json()) as { items: { type: string; code?: string }[] };
-  assert.equal(allApi.items.length, 1062);
-  assert.equal(allApi.items.filter((i) => i.type === 'skill').length, 871);
+  assert.equal(allApi.items.length, 1077);
+  assert.equal(allApi.items.filter((i) => i.type === 'skill').length, 876);
 });

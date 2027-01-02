@@ -34,6 +34,7 @@ export interface PromptPreviewStrings {
   wireframe: string;
   reset: string;
   shape: string;
+  mode: string;
   webglFallback: string;
   directLink: string;
   previewTitle: string;
@@ -62,6 +63,7 @@ export const PREVIEW_STRINGS: Record<'zh' | 'en', PromptPreviewStrings> = {
     wireframe: '线框模式',
     reset: '重置视角',
     shape: '切换几何体',
+    mode: '切换形态',
     webglFallback: '当前浏览器未开启 WebGL 或 GPU 上下文不可用，已自动降级展示静态预览。你仍可完整复制中英文提示词在本地运行。',
     directLink: '直达此条目 ↗',
     previewTitle: '效果预览',
@@ -88,6 +90,7 @@ export const PREVIEW_STRINGS: Record<'zh' | 'en', PromptPreviewStrings> = {
     wireframe: 'Wireframe',
     reset: 'Reset view',
     shape: 'Switch shape',
+    mode: 'Switch mode',
     webglFallback: 'WebGL is unavailable in this browser or GPU context was lost. Showing a static fallback preview — you can still copy and run the prompts locally.',
     directLink: 'Direct link ↗',
     previewTitle: 'Visual Preview',
@@ -727,11 +730,11 @@ tips.appendChild(span);
     rotBtn.classList.toggle('active', controlsRef.current?.autoRotate ?? true);
     q('wire').textContent = s.wireframe;
     q('reset').textContent = s.reset;
-    q('shape').textContent = s.shape;
+    q('shape').textContent = it.sceneKey === 'mobius-knot' ? s.shape : s.mode;
 
     cleanupStage = mountPromptStage(stageMedia, toolbar, stageFoot, it, { sceneModulesPromise, controlsRef });
     const shapeBtn = q<HTMLButtonElement>('shape');
-    shapeBtn.style.display = it.sceneKey === 'mobius-knot' ? '' : 'none';
+    shapeBtn.style.display = it.sceneKey === 'mobius-knot' || it.sceneKey === 'magnetic-ferrofluid' || it.sceneKey === 'origami-lotus' ? '' : 'none';
 
     const prevIdx = list.findIndex((x) => x.id === it.id);
     prevBtn.hidden = list.length < 2;

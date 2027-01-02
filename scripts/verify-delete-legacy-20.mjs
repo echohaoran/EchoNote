@@ -13,14 +13,14 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { SEED_ITEMS } = await importTs(path.join(root, 'src/data/seed-items.ts'));
 const { SKILL_CATALOG } = await importTs(path.join(root, 'src/data/skills-catalog.ts'));
 
-assert.equal(SEED_ITEMS.length, 1062, 'SEED_ITEMS must contain exactly 1062 catalog entries');
+assert.equal(SEED_ITEMS.length, 1077, 'SEED_ITEMS must contain exactly 1077 catalog entries');
 const seedCounts = Object.fromEntries(
   Object.entries(
     SEED_ITEMS.reduce((acc, it) => { acc[it.type] = (acc[it.type] || 0) + 1; return acc; }, {}),
   ).sort(),
 );
-assert.deepEqual(seedCounts, { bot: 112, mcp: 69, prompt: 10, skill: 871 });
-assert.equal(SKILL_CATALOG.length, 871);
+assert.deepEqual(seedCounts, { bot: 117, mcp: 69, prompt: 15, skill: 876 });
+assert.equal(SKILL_CATALOG.length, 876);
 
 const LEGACY_20 = [
   ['maowbot-cat-companion-preset', 'bot'], ['openclaw-repo-guardian-preset', 'bot'], ['sql-performance-tuner-bot', 'bot'], ['product-socratic-coach-bot', 'bot'],
@@ -47,19 +47,19 @@ try {
 
   // Reconstruct pre-upgrade production state: 112 bots + 859 external skills + 69 MCPs = 1,040 new rows, plus legacy 20 = 1,060 rows.
   const preUpgradeCatalog = SEED_ITEMS.filter((it) => it.code && !String(it.code).startsWith('EN') && !String(it.code).startsWith('PG-'));
-  assert.equal(preUpgradeCatalog.length, 1040);
+  assert.equal(preUpgradeCatalog.length, 1045);
   for (const it of preUpgradeCatalog) insert.run(it.slug, it.type, it.title, it.summary, it.content, it.author_login || 'echohaoran');
   for (const [slug, type] of LEGACY_20) insert.run(slug, type, 'legacy ' + slug, 'legacy', 'legacy content', 'echohaoran');
   insert.run('community-user-post-0001', 'prompt', '社区投稿测试 Prompt', '用户投稿不应被清理', '社区正文内容', 'community-user');
 
   const before = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
-  assert.equal(before, 1061, 'Pre-upgrade + 1 community row must equal 1,061');
+  assert.equal(before, 1066, 'Pre-upgrade + 1 community row must equal 1,066');
 
   // Apply icon_seed migration (0003_add_icon_seed.sql). DDL: ALTER TABLE items ADD COLUMN icon_seed TEXT NOT NULL DEFAULT '';
   db.exec(migrationSql);
   const cols = db.prepare("PRAGMA table_info('items')").all().map((c) => c.name);
   assert.ok(cols.includes('icon_seed'), 'icon_seed column must exist after migration');
-  assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE icon_seed = ''").get().c), 1061);
+  assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE icon_seed = ''").get().c), 1066);
 
   const runUpgradeOnce = () => {
     db.exec(deleteSql);
@@ -69,13 +69,13 @@ try {
 
   runUpgradeOnce();
   const afterFirst = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
-  assert.equal(afterFirst, 1063, 'Post-upgrade rows must equal 1,062 catalog + 1 community = 1,063');
+  assert.equal(afterFirst, 1078, 'Post-upgrade rows must equal 1,077 catalog + 1 community = 1,078');
   const countsWithCommunity = Object.fromEntries(db.prepare('SELECT type, COUNT(*) AS c FROM items GROUP BY type').all().map((r) => [r.type, Number(r.c)]));
-  assert.deepEqual(countsWithCommunity, { bot: 112, mcp: 69, prompt: 11, skill: 871 });
+  assert.deepEqual(countsWithCommunity, { bot: 117, mcp: 69, prompt: 16, skill: 876 });
   const seedOnlyCounts = Object.fromEntries(
     db.prepare("SELECT type, COUNT(*) AS c FROM items WHERE slug != 'community-user-post-0001' GROUP BY type").all().map((r) => [r.type, Number(r.c)]),
   );
-  assert.deepEqual(seedOnlyCounts, { bot: 112, mcp: 69, prompt: 10, skill: 871 });
+  assert.deepEqual(seedOnlyCounts, { bot: 117, mcp: 69, prompt: 15, skill: 876 });
 
   // Every catalog slug present and approved in D1.
   for (const it of SEED_ITEMS) {
@@ -88,7 +88,7 @@ try {
   const beforeReplay = JSON.stringify(snapshotRows());
   runUpgradeOnce();
   const afterSecond = Number(db.prepare('SELECT COUNT(*) c FROM items').get().c);
-  assert.equal(afterSecond, 1063, 'Replay must still yield 1,063 rows');
+  assert.equal(afterSecond, 1078, 'Replay must still yield 1,063 rows');
   assert.equal(JSON.stringify(snapshotRows()), beforeReplay, 'Replay must not alter any row content or delete community post');
   assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE slug = 'community-user-post-0001'").get().c), 1);
   assert.equal(Number(db.prepare("SELECT COUNT(*) c FROM items WHERE slug = 'agent-chief-orchestrator' AND type = 'bot'").get().c), 1);

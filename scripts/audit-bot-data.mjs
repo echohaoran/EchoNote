@@ -12,23 +12,24 @@ const { SEED_ITEMS, normalizeItem } = await importTs(path.join(root, 'src/data/s
 const { BOT_ITEMS, BOT_GROUP_ORDER } = await importTs(path.join(root, 'src/data/bot-items.ts'));
 
 const bots = SEED_ITEMS.filter((it) => it.type === 'bot').map((it, i) => normalizeItem(it, i));
-assert.equal(BOT_ITEMS.length, 112, 'Expected 112 universal bot presets in BOT_ITEMS');
-assert.equal(bots.length, 112, 'Expected 112 total bots (legacy B01–B04 removed)');
+assert.equal(BOT_ITEMS.length, 112, 'Expected 112 base universal bot presets in BOT_ITEMS');
+assert.equal(bots.length, 117, 'Expected 117 total bots (112 base + 5 daily U005-U009)');
 
 const expectedCategories = {
-  底座: ['M01','M02','M03','M04','M05','M06','M07','M08','U003','U004'],
-  打工人: Array.from({ length: 17 }, (_, i) => `G${String(i + 1).padStart(2, '0')}`),
-  自媒体: [...Array.from({ length: 24 }, (_, i) => `C${String(i + 1).padStart(2, '0')}`), 'U001', 'U002'],
+  底座: ['M01','M02','M03','M04','M05','M06','M07','M08','U003','U004', 'U009'],
+  打工人: [...Array.from({ length: 17 }, (_, i) => `G${String(i + 1).padStart(2, '0')}`), 'U005', 'U006'],
+  自媒体: [...Array.from({ length: 24 }, (_, i) => `C${String(i + 1).padStart(2, '0')}`), 'U001', 'U002', 'U007'],
   电商: Array.from({ length: 7 }, (_, i) => `E${String(i + 1).padStart(2, '0')}`),
   财务: Array.from({ length: 5 }, (_, i) => `F${String(i + 1).padStart(2, '0')}`),
-  设计: Array.from({ length: 7 }, (_, i) => `S${String(i + 1).padStart(2, '0')}`),
+  设计: [...Array.from({ length: 7 }, (_, i) => `S${String(i + 1).padStart(2, '0')}`), 'U008'],
   生活: Array.from({ length: 27 }, (_, i) => `L${String(i + 1).padStart(2, '0')}`),
   拉群: Array.from({ length: 4 }, (_, i) => `T${String(i + 1).padStart(2, '0')}`),
   算力接入: Array.from({ length: 9 }, (_, i) => `K${String(i + 1).padStart(2, '0')}`),
 };
 const presetBots = bots;
 assert.ok(!BOT_GROUP_ORDER.includes('本机预设'), '本机预设 must be removed from BOT_GROUP_ORDER');
-assert.equal(presetBots.length, 112, 'Imported preset count must be 112');
+assert.equal(presetBots.length, 117, 'Total preset bot count must be 117');
+assert.ok(BOT_ITEMS.every((b) => presetBots.some((p) => p.code === b.code)), 'All 112 base BOT_ITEMS must remain in bots');
 const seenCodes = new Set();
 for (const [cat, codes] of Object.entries(expectedCategories)) {
   const inCat = presetBots.filter((b) => b.group === cat);
@@ -40,7 +41,7 @@ for (const [cat, codes] of Object.entries(expectedCategories)) {
   }
   assert.ok(inCat.every((b) => b.tags.includes(cat)), `Category tag missing on some ${cat} bots`);
 }
-assert.equal(seenCodes.size, 112);
+assert.equal(seenCodes.size, 117);
 
 const slugs = new Set();
 const ids = new Set();

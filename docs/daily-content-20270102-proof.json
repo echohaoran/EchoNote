@@ -1,0 +1,696 @@
+{
+  "date": "2027-01-02",
+  "branch": "feat/daily-content-20270102",
+  "baseline": {
+    "remoteCatalogPath": "/tmp/echonote-daily-20270102/catalog-items.json",
+    "remoteCatalogCount": 1062,
+    "remoteCatalogItems": 1062,
+    "localBaselineBotItems": 112,
+    "externalSkillsCount": 859,
+    "originalSkillsBaseline": 12,
+    "baselineSlugCollisionsWithNew15": []
+  },
+  "mcpSupplementalDedup": [
+    {
+      "query": "webhook signature",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "svg icon",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "pseudolocalization",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "rrule timezone",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "unicode normalization",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "需求歧义",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "指标口径",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "逐字稿",
+      "count": 5,
+      "titles": [
+        "agent-idea-to-draft | 灵感成稿 Bot",
+        "agent-course-qa-tutor | 课程答疑 Bot",
+        "agent-wechat-universal-catcher | 微信全能捕手(铁柱老师微信BOT优化版)",
+        "agent-livestream-recap | 直播复盘 Bot",
+        "ss-larksuite--cli-lark-meeting | lark-meeting"
+      ]
+    },
+    {
+      "query": "微文案",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "决策记录",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "ferrofluid",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "origami lotus",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "liquid chrome",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "caustics glass",
+      "count": 0,
+      "titles": []
+    },
+    {
+      "query": "mortise tenon lacquer",
+      "count": 0,
+      "titles": []
+    }
+  ],
+  "localOverlapChecks": [
+    {
+      "code": "EN13",
+      "keywords": [
+        "webhook",
+        "hmac",
+        "重放",
+        "验签"
+      ],
+      "baselineMatches": [
+        {
+          "code": "U003",
+          "slug": "agent-wake-on-done",
+          "title": "Wake on Done",
+          "type": "bot"
+        },
+        {
+          "code": "C10",
+          "slug": "agent-knowledge-base-feeder",
+          "title": "知识库投喂 Bot",
+          "type": "bot"
+        },
+        {
+          "code": "X490",
+          "slug": "ss-stripe--ai-upgrade-stripe",
+          "title": "upgrade-stripe",
+          "type": "skill"
+        },
+        {
+          "code": "X558",
+          "slug": "ss-clerk--skills-clerk-webhooks",
+          "title": "clerk-webhooks",
+          "type": "skill"
+        },
+        {
+          "code": "X582",
+          "slug": "ss-convex--agent-skills-convex-billing",
+          "title": "convex-billing",
+          "type": "skill"
+        }
+      ]
+    },
+    {
+      "code": "EN14",
+      "keywords": [
+        "svg",
+        "图标清洗",
+        "icon sanitize"
+      ],
+      "baselineMatches": [
+        {
+          "code": "X198",
+          "slug": "ss-higgsfield-ai--skills-higgsfield-generate",
+          "title": "higgsfield-generate",
+          "type": "skill"
+        },
+        {
+          "code": "X252",
+          "slug": "ss-higgsfield-ai--skills-higgsfield-brandkit",
+          "title": "higgsfield-brandkit",
+          "type": "skill"
+        },
+        {
+          "code": "X359",
+          "slug": "ss-greensock--gsap-skills-gsap-plugins",
+          "title": "gsap-plugins",
+          "type": "skill"
+        }
+      ]
+    },
+    {
+      "code": "EN15",
+      "keywords": [
+        "pseudolocal",
+        "伪本地",
+        "伪翻译"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "EN16",
+      "keywords": [
+        "rrule",
+        "dst",
+        "夏令时",
+        "recurring"
+      ],
+      "baselineMatches": [
+        {
+          "code": "F04",
+          "slug": "agent-subscription-sentinel",
+          "title": "订阅哨兵 Bot",
+          "type": "bot"
+        },
+        {
+          "code": "X456",
+          "slug": "ss-coreyhaines31--marketingskills-marketing-loops",
+          "title": "marketing-loops",
+          "type": "skill"
+        },
+        {
+          "code": "X569",
+          "slug": "ss-convex--agent-skills-convex-crons",
+          "title": "convex-crons",
+          "type": "skill"
+        },
+        {
+          "code": "X585",
+          "slug": "ss-convex--agent-skills-convex-self-heal",
+          "title": "convex-self-heal",
+          "type": "skill"
+        }
+      ]
+    },
+    {
+      "code": "EN17",
+      "keywords": [
+        "homoglyph",
+        "同形",
+        "unicode",
+        "zero-width"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "U005",
+      "keywords": [
+        "需求歧义",
+        "ambiguity detective",
+        "requirement ambiguity"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "U006",
+      "keywords": [
+        "指标口径",
+        "metric definition",
+        "口径对齐"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "U007",
+      "keywords": [
+        "逐字稿",
+        "精校",
+        "transcript polish"
+      ],
+      "baselineMatches": [
+        {
+          "code": "U002",
+          "slug": "agent-wechat-universal-catcher",
+          "title": "微信全能捕手(铁柱老师微信BOT优化版)",
+          "type": "bot"
+        },
+        {
+          "code": "X373",
+          "slug": "ss-larksuite--cli-lark-meeting",
+          "title": "lark-meeting",
+          "type": "skill"
+        }
+      ]
+    },
+    {
+      "code": "U008",
+      "keywords": [
+        "微文案",
+        "microcopy",
+        "ux writing"
+      ],
+      "baselineMatches": [
+        {
+          "code": "X470",
+          "slug": "ss-pbakaus--impeccable-clarify",
+          "title": "clarify",
+          "type": "skill"
+        }
+      ]
+    },
+    {
+      "code": "U009",
+      "keywords": [
+        "决策记录",
+        "decision log",
+        "决策官"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "PG-IMG-05",
+      "keywords": [
+        "光学玻璃",
+        "焦散",
+        "caustics",
+        "travertine"
+      ],
+      "baselineMatches": [
+        {
+          "code": "PG-VID-01",
+          "slug": "pg-vid-glass-cube-amber",
+          "title": "光学玻璃立方体与琥珀流光",
+          "type": "prompt"
+        }
+      ]
+    },
+    {
+      "code": "PG-IMG-06",
+      "keywords": [
+        "液态铬",
+        "chrome",
+        "郁金香",
+        "tulip"
+      ],
+      "baselineMatches": [
+        {
+          "code": "M67",
+          "slug": "chrome-devtools-mcp",
+          "title": "Chrome DevTools 调试与性能分析",
+          "type": "mcp"
+        },
+        {
+          "code": "PG-IMG-03",
+          "slug": "pg-img-rainy-tokyo-film",
+          "title": "雨夜东京便利店胶片街头",
+          "type": "prompt"
+        },
+        {
+          "code": "X160",
+          "slug": "ss-leonxlnx--taste-skill-minimalist-ui",
+          "title": "minimalist-ui",
+          "type": "skill"
+        },
+        {
+          "code": "X229",
+          "slug": "ss-stablyai--orca-computer-use",
+          "title": "computer-use",
+          "type": "skill"
+        },
+        {
+          "code": "X273",
+          "slug": "ss-liarjsdev--liarjs-skills-playwright-stealth-verify",
+          "title": "playwright-stealth-verify",
+          "type": "skill"
+        },
+        {
+          "code": "X418",
+          "slug": "ss-addyosmani--agent-skills-browser-testing-with-devtools",
+          "title": "browser-testing-with-devtools",
+          "type": "skill"
+        },
+        {
+          "code": "C192",
+          "slug": "ch-mvanhorn-remotion-server",
+          "title": "Remotion Server",
+          "type": "skill"
+        }
+      ]
+    },
+    {
+      "code": "PG-IMG-07",
+      "keywords": [
+        "榫卯",
+        "lacquer",
+        "mortise",
+        "大漆"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "PG-3D-05",
+      "keywords": [
+        "ferrofluid",
+        "磁流体"
+      ],
+      "baselineMatches": []
+    },
+    {
+      "code": "PG-3D-06",
+      "keywords": [
+        "origami",
+        "lotus",
+        "折纸莲花"
+      ],
+      "baselineMatches": []
+    }
+  ],
+  "dedupConclusion": "15 个新 slug 与基线 1062 条零冲突；英文核心关键词在 MCP search_items 查询中全部返回 0 条（中文「逐字稿」命中的 5 条为灵感成稿/课程答疑/微信捕手/直播复盘等，与「播客逐字稿保真精校与 shownotes」核心工作流不同）。",
+  "countsAfter": {
+    "SEED_ITEMS": 1077,
+    "seedCountsByType": {
+      "mcp": 69,
+      "prompt": 15,
+      "bot": 117,
+      "skill": 876
+    },
+    "BOT_ITEMS": 112,
+    "botsInSeedItems": 117,
+    "ORIGINAL_SKILLS": 17,
+    "SKILL_CATALOG": 876,
+    "PROMPT_GALLERY_ITEMS": 15,
+    "promptKinds": {
+      "image": 7,
+      "video": 2,
+      "3d": 6
+    }
+  },
+  "items": [
+    {
+      "code": "EN13",
+      "slug": "echonote-skill-webhook-signature-replay-guard",
+      "type": "skill",
+      "title": "Webhook 签名校验与重放防护验收（Webhook Signature Guard）",
+      "skillMdLength": 2419
+    },
+    {
+      "code": "EN14",
+      "slug": "echonote-skill-svg-icon-sanitize-component",
+      "type": "skill",
+      "title": "SVG 图标清洗与组件化封装规范（SVG Icon Sanitizer）",
+      "skillMdLength": 2861
+    },
+    {
+      "code": "EN15",
+      "slug": "echonote-skill-pseudolocalization-l10n-qa",
+      "type": "skill",
+      "title": "多语言伪本地化与界面截断测试（Pseudo-localization QA）",
+      "skillMdLength": 2553
+    },
+    {
+      "code": "EN16",
+      "slug": "echonote-skill-rrule-timezone-dst-audit",
+      "type": "skill",
+      "title": "周期规则跨时区与夏令时审计（Recurring Rule & DST Audit）",
+      "skillMdLength": 2690
+    },
+    {
+      "code": "EN17",
+      "slug": "echonote-skill-unicode-homoglyph-audit",
+      "type": "skill",
+      "title": "Unicode 规范化与隐形同形字符审计（Unicode Homoglyph Audit）",
+      "skillMdLength": 3020
+    },
+    {
+      "code": "U005",
+      "slug": "ambiguity-detective-bot",
+      "type": "bot",
+      "title": "需求歧义侦探 Bot",
+      "group": "打工人",
+      "contentLength": 1598
+    },
+    {
+      "code": "U006",
+      "slug": "metric-definition-translator-bot",
+      "type": "bot",
+      "title": "指标口径对齐 Bot",
+      "group": "打工人",
+      "contentLength": 1761
+    },
+    {
+      "code": "U007",
+      "slug": "podcast-transcript-editor-bot",
+      "type": "bot",
+      "title": "逐字稿精校 Bot",
+      "group": "自媒体",
+      "contentLength": 1721
+    },
+    {
+      "code": "U008",
+      "slug": "ux-microcopy-designer-bot",
+      "type": "bot",
+      "title": "体验微文案设计 Bot",
+      "group": "设计",
+      "contentLength": 2059
+    },
+    {
+      "code": "U009",
+      "slug": "decision-log-steward-bot",
+      "type": "bot",
+      "title": "关键决策记录官 Bot",
+      "group": "底座",
+      "contentLength": 1934
+    },
+    {
+      "code": "PG-IMG-05",
+      "slug": "pg-img-iridescent-glass-still-life",
+      "type": "prompt",
+      "kind": "image",
+      "title": "彩玻折光微距静物",
+      "media": "/prompts-media/img-05-glass-caustics.webp",
+      "sceneKey": null
+    },
+    {
+      "code": "PG-IMG-06",
+      "slug": "pg-img-liquid-chrome-botanical",
+      "type": "prompt",
+      "kind": "image",
+      "title": "液态铬金属郁金香雕塑",
+      "media": "/prompts-media/img-06-liquid-chrome-tulip.webp",
+      "sceneKey": null
+    },
+    {
+      "code": "PG-IMG-07",
+      "slug": "pg-img-lacquer-joinery-light",
+      "type": "prompt",
+      "kind": "image",
+      "title": "朱漆榫卯几何光束",
+      "media": "/prompts-media/img-07-lacquer-joinery.webp",
+      "sceneKey": null
+    },
+    {
+      "code": "PG-3D-05",
+      "slug": "pg-3d-magnetic-ferrofluid-dune",
+      "type": "prompt",
+      "kind": "3d",
+      "title": "磁流体共振沙丘（Three.js）",
+      "media": "/prompts-media/3d-poster-magnetic-ferrofluid.webp",
+      "sceneKey": "magnetic-ferrofluid"
+    },
+    {
+      "code": "PG-3D-06",
+      "slug": "pg-3d-origami-mechanical-lotus",
+      "type": "prompt",
+      "kind": "3d",
+      "title": "折纸机械莲花（Three.js）",
+      "media": "/prompts-media/3d-poster-origami-lotus.webp",
+      "sceneKey": "origami-lotus"
+    }
+  ],
+  "imageGeneration": {
+    "model": "gpt-image-2",
+    "endpointDescription": "本地 Magpie OpenAI 兼容网关 gpt-image-2（OpenAI /v1/images/generations 接口）",
+    "size": "1536x1024",
+    "totalWallMsParallel": 34785,
+    "note": "3 张图片使用各条 promptEn 原文并行请求生成；promptEn 与发送的 prompt 字符串逐字符相等；原始 PNG 仅存于 /tmp，未进入仓库；均已通过 view_image 目视检查。",
+    "images": [
+      {
+        "code": "PG-IMG-05",
+        "slug": "pg-img-iridescent-glass-still-life",
+        "rawPng": "/tmp/echonote-daily-20270102/raw/pg-img-iridescent-glass-still-life.png",
+        "rawSha256": "ae62bb3ffdd1b4c2b79c30325bdb3c966a3451e59e8b2c60f15bd46c8c68f40b",
+        "rawBytes": 2579091,
+        "rawDimensions": [
+          1536,
+          1024
+        ],
+        "promptSha256": "6df7fb325d93ed9b8d0c3c224dd551ffe4e70d990f2c10120c12852670a3c0ec",
+        "webp": "/prompts-media/img-05-glass-caustics.webp",
+        "webpBytes": 128938,
+        "webpDimensions": [
+          1280,
+          854
+        ],
+        "quality": 82,
+        "webpSha256": "d6d11af473d41cb79dafd42d1c65647a17b7fe73ed8e60f5e41d98bd78339dd0"
+      },
+      {
+        "code": "PG-IMG-06",
+        "slug": "pg-img-liquid-chrome-botanical",
+        "rawPng": "/tmp/echonote-daily-20270102/raw/pg-img-liquid-chrome-botanical.png",
+        "rawSha256": "57ef798645230afe2997141e5b2462c0004d9c4fe784d61fcf372723e732b2ec",
+        "rawBytes": 2083181,
+        "rawDimensions": [
+          1536,
+          1024
+        ],
+        "promptSha256": "fc31fa6e4a79215fefe6e29ff7982d4d2edbde24256bf7a375f28b0cd1ea28a0",
+        "webp": "/prompts-media/img-06-liquid-chrome-tulip.webp",
+        "webpBytes": 98676,
+        "webpDimensions": [
+          1280,
+          854
+        ],
+        "quality": 82,
+        "webpSha256": "2cc20edd31126e5b7e3de12f07005de2019bd37c4834cc90015f55ff01ae9f75"
+      },
+      {
+        "code": "PG-IMG-07",
+        "slug": "pg-img-lacquer-joinery-light",
+        "rawPng": "/tmp/echonote-daily-20270102/raw/pg-img-lacquer-joinery-light.png",
+        "rawSha256": "d5a9569c18874fa84a5c77dd5f30afb315b7dbf1cd72ea60b514cb278fa576d8",
+        "rawBytes": 2639427,
+        "rawDimensions": [
+          1536,
+          1024
+        ],
+        "promptSha256": "4b6a5f185f8c3158ef70d73804dc1e8818b5e5de708beb17b21a481f00db0a13",
+        "webp": "/prompts-media/img-07-lacquer-joinery.webp",
+        "webpBytes": 125272,
+        "webpDimensions": [
+          1280,
+          854
+        ],
+        "quality": 82,
+        "webpSha256": "67a9c28603eb5f2bf1dc3fbe8163e27cb31bc6629f4612fef938cfb347c69cb0"
+      }
+    ]
+  },
+  "threeDRendering": {
+    "chromiumVersion": "161.0.8219.4",
+    "webglInfo": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "vendor": "WebKit",
+      "renderer": "WebKit WebGL",
+      "unmaskedRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+    },
+    "scenes": [
+      {
+        "key": "magnetic-ferrofluid",
+        "slug": "pg-3d-magnetic-ferrofluid-dune",
+        "posterPng": "/tmp/echonote-daily-20270102/raw/pg-3d-magnetic-ferrofluid-dune-poster.png",
+        "wirePng": "/tmp/echonote-daily-20270102/raw/pg-3d-magnetic-ferrofluid-dune-wireframe.png",
+        "altPng": "/tmp/echonote-daily-20270102/raw/pg-3d-magnetic-ferrofluid-dune-mode-alt.png",
+        "lightPng": "/tmp/echonote-daily-20270102/raw/pg-3d-magnetic-ferrofluid-dune-light.png",
+        "rawSha256": "545c550e0e41b3392d809c799fa3931c77a82f8956bfe22706b3d2b727f04bac",
+        "rawBytes": 803792,
+        "pixelStdDev": 47.697,
+        "uniqueColorsSampled160x100": 5272,
+        "wireframeMeanDiff": 19.089,
+        "modeSwitchMeanDiff": 5.387,
+        "lightThemeMeanDiff": 100.686,
+        "webpPath": "public/prompts-media/3d-poster-magnetic-ferrofluid.webp",
+        "webpBytes": 48692,
+        "webpQuality": 84,
+        "webpDimensions": [
+          1280,
+          800
+        ]
+      },
+      {
+        "key": "origami-lotus",
+        "slug": "pg-3d-origami-mechanical-lotus",
+        "posterPng": "/tmp/echonote-daily-20270102/raw/pg-3d-origami-mechanical-lotus-poster.png",
+        "wirePng": "/tmp/echonote-daily-20270102/raw/pg-3d-origami-mechanical-lotus-wireframe.png",
+        "altPng": "/tmp/echonote-daily-20270102/raw/pg-3d-origami-mechanical-lotus-mode-alt.png",
+        "lightPng": "/tmp/echonote-daily-20270102/raw/pg-3d-origami-mechanical-lotus-light.png",
+        "rawSha256": "f735d373aa9dfe82078162ad81f174762462f82e86610e5f697312280d7408dd",
+        "rawBytes": 520605,
+        "pixelStdDev": 53.604,
+        "uniqueColorsSampled160x100": 4463,
+        "wireframeMeanDiff": 18.704,
+        "modeSwitchMeanDiff": 11.214,
+        "lightThemeMeanDiff": 100.298,
+        "webpPath": "public/prompts-media/3d-poster-origami-lotus.webp",
+        "webpBytes": 21316,
+        "webpQuality": 84,
+        "webpDimensions": [
+          1280,
+          800
+        ]
+      }
+    ],
+    "script": "scripts/render-daily-3d-posters.mjs",
+    "note": "在 headless Chromium 中用 createPromptScene 实机渲染，截图非纯色且与线框切换、形态切换、亮暗主题切换后的画面存在显著像素差；同时已在 astro build 后的真实 /prompts/ 页面用 Playwright 点开 PG-3D-06 弹窗确认 canvas 挂载与形态切换按钮显示正常。",
+    "livePageVerification": {
+      "page": "/prompts/ (astro preview)",
+      "itemTested": "PG-3D-06",
+      "modalOpen": true,
+      "canvasSize": [
+        1216,
+        352
+      ],
+      "shapeButtonVisible": true
+    }
+  },
+  "mediaBudget": {
+    "directoryTotalBytesAllFiles": 2755384,
+    "referencedMediaBytes": 2642059,
+    "budgetLimitBytes": 3145728,
+    "pngInPromptsMedia": []
+  },
+  "sqlVerification": {
+    "path": "scripts/d1/seed-daily-content-20270102.sql",
+    "bytes": 102779,
+    "sha256": "7d39427556aa681956ebc1105bce646a742b580cc4233bf0fcfe51e0830a23a4",
+    "hasBeginOrCommit": false,
+    "hasDeleteOrDrop": false,
+    "upsertCount": 15,
+    "rehearsalResult": {
+      "ok": true,
+      "pass1Rows": 15,
+      "pass2Identical": true,
+      "counts": {
+        "bot": 5,
+        "prompt": 5,
+        "skill": 5
+      },
+      "collisionProtectedSlug": "ambiguity-detective-bot",
+      "collisionTypeAfter": "tool"
+    }
+  },
+  "checks": {
+    "node scripts/audit-bot-data.mjs": "PASS (117 bots scanned, 0 sensitive hits, 0002 replay still 112)",
+    "node scripts/audit-daily-content-20270102.mjs": "PASS (15 items + SQL + media, 0 sensitive/banned hits)",
+    "node scripts/verify-daily-content-20270102.mjs": "PASS (double replay identical, tool-collision row untouched)",
+    "npx tsc --noEmit": "PASS",
+    "npm test": "PASS (50/50)",
+    "npm run build:seo (npm run build + npm run verify:seo)": "PASS (1077 zh terms, 1077 en terms, sitemap 2217 URLs, total dist files 2336)",
+    "node scripts/verify-delete-legacy-20.mjs": "PASS (updated counts 117/876/15, idempotent replay)"
+  }
+}
