@@ -303,6 +303,16 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
 
   <section class="section">
     <div class="section-head">
+      <h2 class="section-title">E · 支付宝「即刻收」充值通道状态（只读）</h2>
+      <span class="section-meta">仅展示凭据是否已配置（布尔状态），绝不输出密钥内容 · 数据源 GET /api/billing/nowpay/plans</span>
+    </div>
+    <div class="panel">
+      <div id="nowpay-status-rows" class="section-meta">正在读取即刻收配置状态…</div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
       <h2 class="section-title">C · 投稿审批工作台</h2>
       <span class="section-meta">审批通过后前台 /api/items 与搜索立即对外可见</span>
     </div>
@@ -522,6 +532,39 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
       li.append(left, el('span', 'rank-count', fmt(t.count)));
       topTargets.appendChild(li);
     });
+  }
+
+  async function loadNowpayStatus() {
+    try {
+      var data = await api('/api/billing/nowpay/plans');
+      var wrap = document.getElementById('nowpay-status-rows');
+      wrap.replaceChildren();
+      var cred = data.credentials || {};
+      var names = ['ALIPAY_APP_ID', 'ALIPAY_PRIVATE_KEY', 'ALIPAY_PUBLIC_KEY'];
+      names.forEach(function (name) {
+        var row = el('div', 'pricing-row');
+        row.appendChild(el('strong', '', name));
+        var ok = Boolean(cred[name]);
+        row.appendChild(el('span', '', ok ? '✓ 已配置' : '✗ 未配置'));
+        wrap.appendChild(row);
+      });
+      var pid = el('div', 'pricing-row');
+      pid.appendChild(el('strong', '', 'outProductId'));
+      pid.appendChild(el('span', '', String(data.outProductId || data.productId || '')));
+      wrap.appendChild(pid);
+      var state = el('div', 'pricing-row');
+      state.appendChild(el('strong', '', '接口就绪'));
+      state.appendChild(el('span', '', data.configured
+        ? ('凭据已配齐 · 商品状态 ' + String(data.capabilityStatus || '已查询') + ' · 来源 ' + String(data.source || ''))
+        : ('待补齐：' + (data.missingEnv || []).join(' / '))));
+      wrap.appendChild(state);
+      if (data.gatewayMessage) {
+        wrap.appendChild(el('p', 'section-meta', data.gatewayMessage));
+      }
+    } catch (err) {
+      var w = document.getElementById('nowpay-status-rows');
+      if (w) w.textContent = '即刻收状态读取失败：' + (err && err.message ? err.message : String(err));
+    }
   }
 
   function renderCounts(counts) {
@@ -745,7 +788,7 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
   document.getElementById('refresh-btn').addEventListener('click', async function () {
     statusLine.className = 'status-line';
     statusLine.textContent = '正在刷新…';
-    await Promise.all([loadOverview(), loadSubmissions(), loadPricing()]);
+    await Promise.all([loadOverview(), loadSubmissions(), loadPricing(), loadNowpayStatus()]);
     statusLine.textContent = '已刷新 · ' + new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' });
   });
 
@@ -754,7 +797,7 @@ pre.sub-pre { background: #0f0f11; border: 1px solid #26262c; border-radius: 4px
     window.location.href = '/admin';
   });
 
-  Promise.all([loadOverview(), loadSubmissions(), loadPricing()]).then(function () {
+  Promise.all([loadOverview(), loadSubmissions(), loadPricing(), loadNowpayStatus()]).then(function () {
     statusLine.className = 'status-line';
     statusLine.textContent = '管理员会话已验证 · 统计与投稿数据实时读取自 D1';
   });

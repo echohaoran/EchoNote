@@ -4,7 +4,6 @@ import '../styles/global.css';
 import '../styles/plaza-editorial.css';
 import { SEED_ITEMS, normalizeItem, GROUP_META } from '../data/seed-items';
 import GlobalSearch from '../components/GlobalSearch.astro';
-import BubbleFilter from '../components/BubbleFilter.astro';
 import DetailDrawer from '../components/DetailDrawer.astro';
 import type { PlazaItem } from '../data/seed-items';
 import { SITE_BRAND_ZH, SITE_BRAND_EN, CROSS_SITE_MATRIX } from '../lib/seo';
@@ -55,9 +54,6 @@ const ogImage = `${siteOrigin}/brand/meowai-plaza-visual.webp`;
 const htmlLang = lang === 'en' ? 'en' : 'zh-CN';
 const zhHref = zhUrl ? (zhUrl.startsWith('http') ? zhUrl : `${siteOrigin}${zhUrl}`) : null;
 const enHref = enUrl ? (enUrl.startsWith('http') ? enUrl : `${siteOrigin}${enUrl}`) : null;
-const bubbleSectionMap: Record<string, string> = { home: 'all', bot: 'bot', skill: 'skill', mcp: 'mcp', prompt: 'prompt', tool: 'tool' };
-const bubblePages = new Set(['/', '/en/', '/bots/', '/skills/', '/mcps/', '/prompts/', '/tools/', '/en/bots/', '/en/skills/', '/en/mcps/', '/en/prompts/', '/en/tools/']);
-const showBubbleBar = bubblePages.has(pathname);
 const listForSchema = collectionItems || (pathname === '/' ? SEED_ITEMS.map((it, i) => normalizeItem(it, i)) : null);
 
 const graph: Record<string, unknown>[] = [
@@ -180,8 +176,6 @@ const navItems = lang === 'en'
       </div>
     </header>
 
-    {showBubbleBar && <BubbleFilter lang={lang} active={bubbleSectionMap[activeSection] ?? ''} placement="top" />}
-
     <main class="page-main" style="view-transition-name: page-main;">
       <slot />
     </main>
@@ -292,8 +286,8 @@ const navItems = lang === 'en'
         }
       } catch {}
 
-      // 登录状态按钮（持久化节点重绘）
-      interface MeUser { login: string; avatar_url?: string; }
+      // 登录状态按钮（持久化节点重绘，Header 内联展示头像 / 积分余额 / 我的空间）
+      interface MeUser { login: string; avatar_url?: string; balance_points?: number | null; }
       let user: MeUser | null = null;
       function renderAuth() {
         const box = document.getElementById('auth-area');
@@ -305,21 +299,24 @@ const navItems = lang === 'en'
         const a = document.createElement('a');
         a.className = 'hg-auth-link logged'; a.href = '/me/';
         if (user.avatar_url) { const img = document.createElement('img'); img.src = user.avatar_url; img.alt = user.login; a.appendChild(img); }
+        if (typeof user.balance_points === 'number') {
+          const bal = document.createElement('span');
+          bal.className = 'hg-auth-points';
+          bal.textContent = getLang() === 'en' ? `${user.balance_points} pts` : `${user.balance_points} 积分`;
+          a.appendChild(bal);
+        }
         const span = document.createElement('span'); span.textContent = getLang() === 'en' ? 'My Space' : '我的空间';
         a.appendChild(span); box.replaceChildren(a);
       }
-      window.addEventListener('echonote:points-changed', () => {
-        document.querySelectorAll<HTMLElement>('[data-bubble-balance-text]').forEach((el) => {
-          const m = (el.textContent || '').match(/(\d+)/);
-          if (m) el.textContent = (getLang() === 'en') ? `${m[1]} pts` : `${m[1]} 积分`;
-        });
+      window.addEventListener('echonote:points-changed', (ev) => {
+        const detail = (ev as CustomEvent<{ balance?: number }>).detail;
+        if (user && detail && typeof detail.balance === 'number') {
+          user.balance_points = detail.balance;
+          renderAuth();
+        }
         fetch('/api/auth/me').then((r) => r.json()).then((d) => {
           const bal = d?.user?.balance_points;
-          if (typeof bal === 'number') {
-            document.querySelectorAll<HTMLElement>('[data-bubble-balance-text]').forEach((el) => {
-              el.textContent = (getLang() === 'en') ? `${bal} pts` : `${bal} 积分`;
-            });
-          }
+          if (user && typeof bal === 'number') { user.balance_points = bal; renderAuth(); }
         }).catch(() => {});
       });
 

@@ -2137,12 +2137,13 @@ html[data-theme="light"] .mcp-tab-copy:hover { background: #0c0c0e; color: #fff;
   height: 100%;
   object-fit: contain;
 }
-
-
-.hero-town { position: relative; }
-
-/* Bubble filter top bar breathing room on supported landing/list pages */
-.cat-page-wrap { padding-top: 156px !important; }
-@media (max-width: 900px) {
-  .cat-page-wrap { padding-top: 138px !important; }
+.hg-auth-points {
+  font: 700 11px/1 var(--font-mono, ui-monospace, monospace);
+  color: #d9e600;
+  padding-right: 6px;
+  border-right: 1px solid rgba(128, 128, 128, 0.28);
+}
+html[data-theme="light"] .hg-auth-points { color: #5b6400; }
+@media (max-width: 720px) {
+  .hg-auth-points { display: none; }
 }

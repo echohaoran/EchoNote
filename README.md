@@ -19,8 +19,8 @@ EchoNote（`https://note.echohaoran.top`）是一个开源的 **AI 百科词条�
   - 公开 Skill 与公开 MCP 默认 `price_points = 0` 永久免费，公开 MCP 远程调用不受付费墙影响。
   - 首次通过 GitHub OAuth 登录自动发放 **100 体验积分**（`welcome_granted` 标记 + `point_ledger.ref_key = 'welcome:u<id>'` 双重幂等，老用户重登绝不重复发分）。
   - 邀请拉新：分享 `https://<域名>/?ref=<邀请码>`，好友通过该链接**首次注册登录**时，好友得 100 首登积分，邀请人再获 **+100 积分**（`ref_key = 'referral:u<referrerId>:u<newUserId>'`，防自邀、防重复绑定，绑定关系终身仅一次）。
-  - 积分解锁原创付费项：当管理员将原创项 `is_official = 1` 并设置 `price_points > 0`（如 `10` 积分 = ¥0.1）时，未解锁访客仅看到标题、简介、标签与解锁提示；调用 `POST /api/items/:slug/unlock` 原子扣减余额（`ref_key = 'unlock:u<id>:<slug>'` 幂等，重复解锁不重复扣费，管理员、作者本人免扣）。充值通道预留了 `POST /api/billing/nowpay/webhook` 骨架，未配置支付宝「即刻收」凭据前页面清晰提示可通过首登赠送与邀请好友获取积分。
-- **简洁气泡筛选**：首页 `/`、`/en/` 与各主要分类页顶部挂载圆角气泡条（全部 · Bot · Skill · MCP · Prompt · 工具），登录后动态显示「我的私有」气泡与积分余额胶囊，支持移动端横向丝滑滚动。
+  - 积分解锁原创付费项：当管理员将原创项 `is_official = 1` 并设置 `price_points > 0`（如 `10` 积分 = ¥0.1）时，未解锁访客仅看到标题、简介、标签与解锁提示；调用 `POST /api/items/:slug/unlock` 原子扣减余额（`ref_key = 'unlock:u<id>:<slug>'` 幂等，重复解锁不重复扣费，管理员、作者本人免扣）。积分充值通过支付宝「即刻收」（NowPay Direct · `alipay.aipay.nowpaydirect.*`）直连完成：在 `/me/` 选择档位 → `POST /api/billing/nowpay/checkout` 获取托管购买链接 → 支付返回 `https://note.echohaoran.top/me/?pay=return` 后自动触发（或手动点击）`POST /api/billing/nowpay/sync`，服务端 `quota.query` 查询剩余积分额度，再以持久化的幂等 `out_request_no` 调用 `quota.verify` 核销（处理中/超时用原请求号 `quota.refresh` 与原参数恢复），确认 `SUCCEEDED` 后通过 `point_ledger.ref_key = 'nowpay:<out_request_no>'` 强幂等写入 `user_wallets` 与 `point_ledger`（`reason = 'recharge_nowpay'`）。未配置支付宝凭据时 `/me/` 清晰提示「即刻收接口已就绪，待配置支付宝应用凭据后即可发起支付」，不影响首登送 100 与邀请返 100 积分。
+- **干净 Header 与个人中心**：首页 `/`、`/en/` 与各分类页保持纯粹 3D 立体书与 Header 导航，无顶部气泡条；登录后 Header 内联显示用户头像、积分余额与「我的空间」入口，积分充值在 `/me/` 页面完成。
 - **域名锁定的 `/admin` 管理台**：仅官方域名（代码默认 `note.echohaoran.top`，见 `functions/_lib/admin.ts` 的 `OFFICIAL_HOST`）+ `ADMIN_GITHUB_LOGINS` 白名单双重校验；支持访问量/交互量统计、投稿审批、`is_official` / `price_points`（快捷 0/10/50/100 或任意整数）/ `visibility` 单项定价，以及板块默认定价（带「公开采集与 MCP 保持免费」安全护栏）。
 
 ---
@@ -30,8 +30,7 @@ EchoNote（`https://note.echohaoran.top`）是一个开源的 **AI 百科词条�
 ```
 src/
   data/seed-items.ts        1,062 条内置目录与 PlazaItem 类型
-  layouts/BaseLayout.astro  导航 + 简洁气泡筛选条 + 登录态与积分胶囊 + JSON-LD
-  components/BubbleFilter.astro  圆角气泡筛选组件（克制工业黑白灰 + #f3ff00）
+  layouts/BaseLayout.astro  干净 Header 导航 + 登录态头像/积分/我的空间入口 + JSON-LD
   pages/me/index.astro      「我的空间」个人中心（积分、流水、邀请码、私有库 CRUD、已解锁项）
 functions/
   _middleware.ts            ?ref=<CODE> 邀请码写入短期 HttpOnly Cookie
@@ -47,7 +46,11 @@ functions/
   api/items/index.ts        公开词条列表（强制 visibility='public'）与投稿
   api/items/[slug]/unlock.ts 词条解锁查询与积分扣减解锁
   api/admin/pricing.ts      板块定价读取/保存及可选批量应用到原创项
-  api/billing/nowpay/webhook.ts  支付宝「即刻收」预留骨架（未配置凭据时返回准备中）
+  _lib/alipay-nowpay.ts    纯 Web Crypto RSA2 网关客户端（兼容 PKCS#8 / PKCS#1 私钥、自动验签响应）
+  _lib/nowpay-billing.ts   即刻收 quota.query / verify / refresh 核销与 D1 幂等入账
+  api/billing/nowpay/plans.ts    GET 档位与凭据状态（未配密钥回退默认 4 档）
+  api/billing/nowpay/checkout.ts POST 生成真实购买链接（需登录 + 同源 Origin）
+  api/billing/nowpay/sync.ts     POST 核销并入账（需登录 + 同源 Origin）
 db/migrations/              幂等迁移 SQL（同步副本位于 migrations/）
 migrations/                 Wrangler D1 migrations apply 使用的编号迁移
 ```
@@ -120,6 +123,11 @@ npx wrangler d1 migrations apply my-echonote-db --remote
 | `GITHUB_CLIENT_SECRET` | 是 | GitHub OAuth App 的 Client Secret（加密保存） |
 | `SESSION_SECRET` | 是 | 随机生成的 ≥32 位长字符串（如 `openssl rand -hex 32`），用于 HMAC-SHA256 签名 Session Cookie |
 | `ADMIN_GITHUB_LOGINS` | 是 | 管理员 GitHub 用户名白名单，多个用英文逗号分隔，例如 `your_github_login` |
+| `ALIPAY_NOWPAY_PRODUCT_ID` | 否 | 即刻收小程序商品详情页复制的 `out_product_id`（默认 `DIRECT_c9d43845498f381785c4c7a4b221cb37`） |
+| `ALIPAY_APP_ID` | 充值必填 | 支付宝开放平台应用 `app_id`（须与即刻收商品所属商户一致，且已开通即刻收接口权限） |
+| `ALIPAY_PRIVATE_KEY` | 充值必填 | 应用私钥（支持 PKCS#8 `BEGIN PRIVATE KEY` 或 PKCS#1 `BEGIN RSA PRIVATE KEY`，PEM 或裸 Base64，Encrypt 保存） |
+| `ALIPAY_PUBLIC_KEY` | 充值必填 | **支付宝公钥**（开放平台「接口加签方式」中查看，非应用公钥；PEM `BEGIN PUBLIC KEY` 或裸 Base64，Encrypt 保存） |
+| `ALIPAY_GATEWAY_URL` | 否 | 网关地址，默认 `https://openapi.alipay.com/gateway.do`（沙箱联调时可覆盖） |
 
 > **自部署注意官方域名**：`/admin` 页面与 `/api/admin/*` 默认强制校验 `OFFICIAL_HOST = note.echohaoran.top`（防止 `*.pages.dev` 绕过）。若你希望在自己的自定义域名上使用 `/admin`，请将 `functions/_lib/admin.ts` 中的 `OFFICIAL_HOST` 改为你的域名；不修改时 `/admin` 返回 403 不影响任何前台功能。改完环境变量后请在 Pages 后台触发一次 **Retry deployment** 使其生效。
 
@@ -153,3 +161,21 @@ npm run verify:seo     # 校验 2,124 词条页 + 46 工具页 + sitemap 2,187 U
 
 ## License
 MIT — 欢迎 Fork、自部署与贡献。
+
+---
+
+## 7. 支付宝「即刻收」积分包充值联调说明（2027-01-02）
+
+采用官方 **即刻收直连模式**（`https://aipay.alipay.com/docs/vibe-pay/nowpay/direct/nowpay-direct.md`）：
+
+- **官方接口清单**（业务参数全部放入 `biz_content` JSON，公共参数 `charset=UTF-8`、`sign_type=RSA2`、`version=1.0`、`format=json`，`POST application/x-www-form-urlencoded`）：
+  - `alipay.aipay.nowpaydirect.charge.query`：入参 `out_product_id`；返回 `capability_status`（仅 `ENABLED` 允许新增购买）、`billing_mode`（积分包为 `QUANTITY`）、`quota_unit`（`POINT`）与 `charging_options[]`（`sku_id` / `display_name` / `price` / `quota_amount`）。
+  - `alipay.aipay.nowpaydirect.purchase.create`：入参 `out_request_no`、`out_product_id`、`external_buyer_id`（本站统一为 `echonote_u<user.id>`）、可选 `sku_id`、可选 `callback_url`（HTTPS，本站为 `https://note.echohaoran.top/me/?pay=return`）；返回 `purchase_url`、`purchase_qr_code`、`expire_time`。应用不传价格，价格由即刻收托管购买页校验。
+  - `alipay.aipay.nowpaydirect.quota.query`：入参 `out_product_id`、`external_buyer_id`；返回 `quota_unit`、`total`、`used`、`remaining`（`remaining` 已扣除预占，不能直接 `total - used`）。
+  - `alipay.aipay.nowpaydirect.quota.verify`：入参 `out_request_no`、`out_product_id`、`external_buyer_id`、显式正整数 `amount`、`consume_reason`（≤256 字符）；只有 `code=10000` 且 `consume_status=SUCCEEDED` 才确认核销成功。
+  - `alipay.aipay.nowpaydirect.quota.refresh`：入参原 `out_request_no`、`out_product_id`、`external_buyer_id`；用于超时、`PROCESSING` 或结果未知时恢复原核销结果，绝不换号重扣。
+- **安全与幂等保证**：
+  - 网关返回必须先通过 `ALIPAY_PUBLIC_KEY` 做 RSA2 验签（按响应原文提取业务 JSON 字符串参与验签），验签失败直接拒绝入账。
+  - 核销前先落库 `nowpay_consume_requests`（`CREATE TABLE IF NOT EXISTS` 自动建表，无新增迁移负担）保存原 `out_request_no`、`amount`、`consume_reason`；若服务中断或返回 `pending: true`，下次同步会优先用原请求号和原参数恢复。
+  - 确认核销成功后才调用 `creditPoints` 入账，`point_ledger.ref_key = 'nowpay:<out_request_no>'` 唯一约束保证网络重放、双击或并发请求绝不重复加分。
+- **Echo 配置步骤**：在 Cloudflare Pages `echonote` → Settings → Environment variables（Production，勾选 Encrypt）填入 `ALIPAY_APP_ID`、`ALIPAY_PRIVATE_KEY`、`ALIPAY_PUBLIC_KEY` 并重新部署（Retry deployment）后，登录 `https://note.echohaoran.top/me/` 购买 ¥1.00 Lite 档（100 积分）测试闭环；管理员也可在 `https://note.echohaoran.top/admin` 的「E · 支付宝『即刻收』充值通道状态」面板确认三项凭据均已配置。
