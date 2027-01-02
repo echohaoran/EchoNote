@@ -67,8 +67,8 @@ const enTermPages = fs.readdirSync(enTermsDir, { withFileTypes: true }).filter((
 const toolPages = tools.filter((t) => fs.existsSync(path.join(distDir, 'tools', t.slug, 'index.html')));
 const enToolPages = tools.filter((t) => fs.existsSync(path.join(distDir, 'en', 'tools', t.slug, 'index.html')));
 
-if (zhTermPages.length !== 1062 || seedItems.length !== 1062) errors.push(`zh term pages count mismatch: ${zhTermPages.length} vs 1062`);
-if (enTermPages.length !== 1062) errors.push(`en term pages count mismatch: ${enTermPages.length} vs 1062`);
+if (zhTermPages.length !== 1077 || seedItems.length !== 1077) errors.push(`zh term pages count mismatch: ${zhTermPages.length} vs 1077`);
+if (enTermPages.length !== 1077) errors.push(`en term pages count mismatch: ${enTermPages.length} vs 1077`);
 if (toolPages.length !== 23) errors.push(`zh tool pages count mismatch: ${toolPages.length} vs 23`);
 if (enToolPages.length !== 23) errors.push(`en tool pages count mismatch: ${enToolPages.length} vs 23`);
 
@@ -92,7 +92,7 @@ const sitemapXml = fs.readFileSync(sitemapPath, 'utf-8');
 const locs = [...sitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 const locSet = new Set(locs);
 if (locs.length !== locSet.size) errors.push('sitemap.xml contains duplicate URLs');
-if (locs.length !== 2187) errors.push(`sitemap.xml expected 2187 URLs, got ${locs.length}`);
+if (locs.length !== 2217) errors.push(`sitemap.xml expected 2217 URLs, got ${locs.length}`);
 if (!sitemapXml.startsWith('<?xml version="1.0"')) errors.push('sitemap.xml missing XML declaration');
 for (const it of seedItems) {
   const u1 = `https://note.echohaoran.top/terms/${it.slug}/`;

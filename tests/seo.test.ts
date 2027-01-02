@@ -2,15 +2,15 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { importTs } from '../scripts/_ts-loader.mjs';
 
-test('seo: all 1062 entries have unique slugs, bilingual fields, 3-5 related terms and real blog URLs', async () => {
+test('seo: all 1077 entries have unique slugs, bilingual fields, 3-5 related terms and real blog URLs', async () => {
   const seed = await importTs('src/data/seed-items.ts');
   const seo = await importTs('src/lib/seo.ts');
   const toolsMod = await importTs('src/lib/tools/catalog.ts');
 
   const items = seed.SEED_ITEMS.map((it, i) => seed.normalizeItem(it, i));
-  assert.equal(items.length, 1062);
+  assert.equal(items.length, 1077);
   assert.equal(toolsMod.TOOLS.length, 23);
-  assert.equal(new Set(items.map((i) => i.slug)).size, 1062);
+  assert.equal(new Set(items.map((i) => i.slug)).size, 1077);
   assert.equal(new Set(toolsMod.TOOLS.map((t) => t.slug)).size, 23);
 
   for (const item of items) {

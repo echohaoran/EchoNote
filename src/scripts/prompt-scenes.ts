@@ -42,6 +42,8 @@ export function createPromptScene(container: HTMLElement, key: PromptSceneKey, t
   if (key === 'acrylic-vinyl') initialPos.set(5.4, 4.6, 7.2);
   else if (key === 'lighthouse-island') { initialPos.set(8.2, 6.2, 10.2); targetPos.set(0, 1.5, 0); }
   else if (key === 'gyroscope-core') initialPos.set(0.8, 2.4, 9.4);
+  else if (key === 'magnetic-ferrofluid') { initialPos.set(5.8, 5.2, 7.6); targetPos.set(0, 0.35, 0); }
+  else if (key === 'origami-lotus') { initialPos.set(0.4, 4.3, 6.9); targetPos.set(0, 1.0, 0); }
   else { initialPos.set(0, 1.5, 8.8); targetPos.set(0, 0.0, 0); }
   camera.position.copy(initialPos);
 
@@ -441,6 +443,268 @@ export function createPromptScene(container: HTMLElement, key: PromptSceneKey, t
       core.rotation.x = Math.sin(t * 0.6) * 0.35;
       coreMat.emissiveIntensity = 2.0 + Math.sin(t * 2.4) * 0.35;
       stars.rotation.y = t * 0.025;
+    });
+  } else if (key === 'magnetic-ferrofluid') {
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(30, 64),
+      new THREE.MeshStandardMaterial({ color: THEMES.dark.floor, roughness: 0.32, metalness: 0.35 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.62;
+    floor.receiveShadow = true;
+    floor.name = 'floor';
+    scene.add(floor);
+
+    const basin = new THREE.Mesh(
+      new THREE.CylinderGeometry(4.35, 4.05, 0.42, 96, 1),
+      new THREE.MeshStandardMaterial({ color: 0x1c202b, metalness: 0.85, roughness: 0.26 }),
+    );
+    basin.position.y = -0.41;
+    basin.receiveShadow = true;
+    scene.add(basin);
+
+    const rimRing = new THREE.Mesh(
+      new THREE.TorusGeometry(4.32, 0.045, 16, 128),
+      new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 1.1, metalness: 0.6, roughness: 0.25 }),
+    );
+    rimRing.rotation.x = Math.PI / 2;
+    rimRing.position.y = -0.2;
+    scene.add(rimRing);
+
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry(4.22, 96),
+      new THREE.MeshPhysicalMaterial({ color: 0x08090d, metalness: 0.92, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.05 }),
+    );
+    pool.rotation.x = -Math.PI / 2;
+    pool.position.y = -0.19;
+    pool.receiveShadow = true;
+    scene.add(pool);
+
+    const spikeGeo = new THREE.ConeGeometry(0.068, 1.0, 6, 1);
+    spikeGeo.translate(0, 0.5, 0);
+    const spikeMat = new THREE.MeshPhysicalMaterial({
+      color: 0x232834, metalness: 1.0, roughness: 0.14,
+      clearcoat: 1.0, clearcoatRoughness: 0.06, iridescence: 0.65, iridescenceIOR: 1.38,
+    });
+    const GRID = 37;
+    const offsets: Array<{ x: number; z: number; edge: number }> = [];
+    const half = (GRID - 1) / 2;
+    for (let i = 0; i < GRID; i++) {
+      for (let j = 0; j < GRID; j++) {
+        const x = (i - half) * 0.112;
+        const z = (j - half) * 0.112;
+        const r = Math.hypot(x, z);
+        if (r <= 4.05) offsets.push({ x, z, edge: Math.min(1, (4.05 - r) / 0.55) });
+      }
+    }
+    const spikes = new THREE.InstancedMesh(spikeGeo, spikeMat, offsets.length);
+    spikes.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    spikes.castShadow = false;
+    spikes.receiveShadow = true;
+    spikes.frustumCulled = false;
+    scene.add(spikes);
+
+    const magnetCyan = new THREE.PointLight(0x22d3ee, 18, 14, 2);
+    magnetCyan.position.set(2.5, 2.6, 2.0);
+    scene.add(magnetCyan);
+    const magnetMagenta = new THREE.PointLight(0xe879f9, 16, 14, 2);
+    magnetMagenta.position.set(-2.6, 2.4, -1.8);
+    scene.add(magnetMagenta);
+    const magnetMarkers: THREE.Mesh[] = [];
+    const markerGeo = new THREE.OctahedronGeometry(0.11, 0);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+    for (let i = 0; i < 3; i++) {
+      const mk = new THREE.Mesh(markerGeo, i === 1 ? new THREE.MeshBasicMaterial({ color: 0xe879f9 }) : markerMat);
+      scene.add(mk);
+      magnetMarkers.push(mk);
+    }
+
+    const dummy = new THREE.Object3D();
+    let ferroMode: 'orbital' | 'standing' = 'orbital';
+    shapeToggle = () => {
+      ferroMode = ferroMode === 'orbital' ? 'standing' : 'orbital';
+    };
+    updatables.push((t) => {
+      const magnets: Array<[number, number]> = [];
+      for (let m = 0; m < 3; m++) {
+        const a = t * (0.55 + m * 0.17) + m * 2.09;
+        const rad = ferroMode === 'orbital' ? 1.35 + 0.35 * Math.sin(t * 0.7 + m) : 1.1 + 0.9 * Math.sin(t * 1.1 + m * 1.3);
+        const mx = Math.cos(a) * rad;
+        const mz = Math.sin(a) * rad;
+        magnets.push([mx, mz]);
+        magnetMarkers[m].position.set(mx, 2.1 + Math.sin(t * 2 + m) * 0.18, mz);
+        magnetMarkers[m].rotation.y = t * 1.8;
+      }
+      magnetCyan.position.set(magnets[0][0], 2.6, magnets[0][1]);
+      magnetMagenta.position.set(magnets[1][0], 2.4, magnets[1][1]);
+      for (let k = 0; k < offsets.length; k++) {
+        const { x, z, edge } = offsets[k];
+        let field = 0;
+        for (let m = 0; m < 3; m++) {
+          const dx = x - magnets[m][0];
+          const dz = z - magnets[m][1];
+          const d2 = dx * dx + dz * dz;
+          field += Math.exp(-d2 * 2.4) * 0.95;
+        }
+        const r = Math.hypot(x, z);
+        const wave = Math.sin(r * 5.2 - t * 4.0) * 0.5 + 0.5;
+        const interference = ferroMode === 'standing'
+          ? (Math.cos(x * 3.4 + t * 1.8) * Math.cos(z * 3.4 - t * 1.4)) * 0.5 + 0.5
+          : wave * 0.45 + field * 0.85;
+        const h = Math.max(0.08, (0.16 + interference * 1.15 + field * 0.65) * edge);
+        dummy.position.set(x, -0.19, z);
+        dummy.rotation.set(
+          Math.sin(z * 2.1 + t * 1.6) * 0.12 * interference,
+          (k % 6) * 0.5,
+          Math.cos(x * 2.1 + t * 1.5) * 0.12 * interference,
+        );
+        dummy.scale.set(0.85 + interference * 0.25, h, 0.85 + interference * 0.25);
+        dummy.updateMatrix();
+        spikes.setMatrixAt(k, dummy.matrix);
+      }
+      spikes.instanceMatrix.needsUpdate = true;
+    });
+  } else if (key === 'origami-lotus') {
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(30, 64),
+      new THREE.MeshStandardMaterial({ color: THEMES.dark.floor, roughness: 0.38, metalness: 0.2 }),
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.62;
+    floor.receiveShadow = true;
+    floor.name = 'floor';
+    scene.add(floor);
+
+    const pond = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.3, 3.4, 0.12, 96),
+      new THREE.MeshPhysicalMaterial({ color: 0x0e1b26, metalness: 0.55, roughness: 0.12, clearcoat: 1 }),
+    );
+    pond.position.y = -0.56;
+    pond.receiveShadow = true;
+    scene.add(pond);
+    const rippleMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9, transparent: true, opacity: 0.28 });
+    for (const rr of [1.9, 2.5, 3.08]) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.012, 8, 96), rippleMat);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -0.495;
+      scene.add(ring);
+    }
+
+    const stem = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.13, 0.75, 16),
+      new THREE.MeshStandardMaterial({ color: 0x3f6b5a, roughness: 0.5, metalness: 0.15 }),
+    );
+    stem.position.y = -0.12;
+    scene.add(stem);
+
+    const makePetalGeometry = (w: number, h: number, fold: number): THREE.BufferGeometry => {
+      const B: [number, number, number] = [0, 0, 0];
+      const L: [number, number, number] = [-w, h * 0.46, 0];
+      const R: [number, number, number] = [w, h * 0.46, 0];
+      const C: [number, number, number] = [0, h * 0.45, fold];
+      const T: [number, number, number] = [0, h, h * 0.07];
+      const tris = [
+        [B, C, L, 0.9],
+        [B, R, C, 1.0],
+        [L, C, T, 1.0],
+        [C, R, T, 1.08],
+      ] as const;
+      const pos: number[] = [];
+      const col: number[] = [];
+      for (const [a, b, c, shade] of tris) {
+        for (const p of [a, b, c]) {
+          pos.push(p[0], p[1], p[2]);
+          col.push(shade, shade, shade);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.computeVertexNormals();
+      return geo;
+    };
+
+    const lotus = new THREE.Group();
+    lotus.position.y = 0.26;
+    scene.add(lotus);
+    const calyx = new THREE.Mesh(
+      new THREE.ConeGeometry(0.48, 0.55, 12),
+      new THREE.MeshStandardMaterial({ color: 0x2f6b58, roughness: 0.45, metalness: 0.2, flatShading: true }),
+    );
+    calyx.rotation.x = Math.PI;
+    calyx.position.y = -0.24;
+    lotus.add(calyx);
+
+    interface PetalItem { hinge: THREE.Group; openAngle: number; closedAngle: number; phase: number; tier: number; mesh: THREE.Mesh; }
+    const petals: PetalItem[] = [];
+    const tierSpecs = [
+      { count: 8, w: 0.72, h: 2.15, fold: 0.22, radius: 0.3, open: 1.42, closed: 0.22, color: 0xe11d48, offset: 0 },
+      { count: 8, w: 0.6, h: 1.85, fold: 0.2, radius: 0.2, open: 1.05, closed: 0.18, color: 0xf43f5e, offset: Math.PI / 8 },
+      { count: 6, w: 0.44, h: 1.45, fold: 0.16, radius: 0.11, open: 0.68, closed: 0.12, color: 0xfb7185, offset: Math.PI / 6 },
+    ];
+    tierSpecs.forEach((spec, tier) => {
+      const mat = new THREE.MeshStandardMaterial({
+        color: spec.color, vertexColors: true, side: THREE.DoubleSide,
+        roughness: 0.34, metalness: 0.14, flatShading: true,
+      });
+      const geo = makePetalGeometry(spec.w, spec.h, spec.fold);
+      for (let i = 0; i < spec.count; i++) {
+        const azimuth = spec.offset + (i / spec.count) * Math.PI * 2;
+        const holder = new THREE.Group();
+        holder.position.set(0, tier * 0.04, 0);
+        holder.rotation.y = azimuth;
+        const hinge = new THREE.Group();
+        hinge.position.z = spec.radius;
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        hinge.add(mesh);
+        holder.add(hinge);
+        lotus.add(holder);
+        petals.push({ hinge, openAngle: spec.open, closedAngle: spec.closed, phase: i * 0.13, tier, mesh });
+      }
+    });
+
+    const stamenGroup = new THREE.Group();
+    lotus.add(stamenGroup);
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.45, metalness: 0.8, roughness: 0.25 });
+    const pod = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), goldMat);
+    pod.position.y = 0.32;
+    stamenGroup.add(pod);
+    const filamentGeo = new THREE.CylinderGeometry(0.016, 0.022, 0.5, 6);
+    const tipGeo = new THREE.SphereGeometry(0.05, 10, 8);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2;
+      const fil = new THREE.Mesh(filamentGeo, goldMat);
+      fil.position.set(Math.cos(a) * 0.34, 0.34, Math.sin(a) * 0.34);
+      fil.rotation.z = -Math.cos(a) * 0.35;
+      fil.rotation.x = Math.sin(a) * 0.35;
+      const tip = new THREE.Mesh(tipGeo, new THREE.MeshBasicMaterial({ color: 0xffe8a3 }));
+      tip.position.set(Math.cos(a) * 0.44, 0.58, Math.sin(a) * 0.44);
+      stamenGroup.add(fil, tip);
+    }
+    const heartLight = new THREE.PointLight(0xffb347, 9, 8, 2);
+    heartLight.position.set(0, 0.95, 0);
+    lotus.add(heartLight);
+    const lotusRim = new THREE.PointLight(0x38bdf8, 11, 16, 2);
+    lotusRim.position.set(-4.5, 2.2, -3.5);
+    scene.add(lotusRim);
+
+    let lotusMode: 'breathing' | 'bloomed' = 'breathing';
+    shapeToggle = () => {
+      lotusMode = lotusMode === 'breathing' ? 'bloomed' : 'breathing';
+    };
+    updatables.push((t, dt) => {
+      lotus.rotation.y += dt * 0.12;
+      for (const p of petals) {
+        const wave = 0.5 + 0.5 * Math.sin(t * 0.85 - p.tier * 0.95 + p.phase * 0.35);
+        const k = lotusMode === 'bloomed' ? 1 : 0.14 + 0.86 * wave;
+        const angle = THREE.MathUtils.lerp(p.closedAngle, p.openAngle, k);
+        p.hinge.rotation.x = angle;
+      }
+      const budLift = lotusMode === 'bloomed' ? 0.06 : Math.sin(t * 0.85) * 0.08;
+      stamenGroup.position.y = budLift;
+      stamenGroup.scale.setScalar(0.86 + (lotusMode === 'bloomed' ? 0.14 : 0.14 * (0.5 + 0.5 * Math.sin(t * 0.85))));
     });
   } else {
     const floor = new THREE.Mesh(

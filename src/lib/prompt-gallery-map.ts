@@ -8,7 +8,7 @@ import {
 export type ApiItemRow = Record<string, unknown>;
 
 const STATIC_BY_SLUG = new Map(PROMPT_GALLERY_ITEMS.map((it) => [it.slug, it]));
-const SCENE_KEYS = new Set<string>(['acrylic-vinyl', 'lighthouse-island', 'gyroscope-core', 'mobius-knot']);
+const SCENE_KEYS = new Set<string>(['acrylic-vinyl', 'lighthouse-island', 'gyroscope-core', 'mobius-knot', 'magnetic-ferrofluid', 'origami-lotus']);
 const KIND_SET = new Set<string>(['image', 'video', '3d']);
 
 function asString(v: unknown, fallback = ''): string {

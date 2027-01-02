@@ -89,11 +89,11 @@ test('skill-shuffle: default mix is deterministic and interleaves sources from f
   assert.ok(first12.slice(0, 6).filter((x) => x.origin === 'skills.sh').length <= 3);
 });
 
-test('original skills EN01–EN12: count, codes, slugs, SKILL.md structure and secret scan', () => {
-  assert.equal(ORIGINAL_SKILLS.length, 12);
-  const expectedCodes = Array.from({ length: 12 }, (_, i) => `EN${String(i + 1).padStart(2, '0')}`);
+test('original skills EN01–EN17: count, codes, slugs, SKILL.md structure and secret scan', () => {
+  assert.equal(ORIGINAL_SKILLS.length, 17);
+  const expectedCodes = Array.from({ length: 17 }, (_, i) => `EN${String(i + 1).padStart(2, '0')}`);
   assert.deepEqual(ORIGINAL_SKILLS.map((s) => s.code), expectedCodes);
-  assert.equal(new Set(ORIGINAL_SKILLS.map((s) => s.slug)).size, 12);
+  assert.equal(new Set(ORIGINAL_SKILLS.map((s) => s.slug)).size, 17);
 
   for (const s of ORIGINAL_SKILLS) {
     assert.ok(s.slug.startsWith('echonote-skill-'), `${s.code} slug prefix`);
@@ -124,8 +124,8 @@ test('original skills EN01–EN12: count, codes, slugs, SKILL.md structure and s
   for (const code of ['S01', 'S02', 'S03', 'S04']) {
     assert.ok(!SKILL_CATALOG.some((it) => it.code === code), `legacy ${code} removed from SKILL_CATALOG`);
   }
-  assert.equal(SKILL_CATALOG.length, 871);
-  assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'original').length, 12);
+  assert.equal(SKILL_CATALOG.length, 876);
+  assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'original').length, 17);
   assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'skills.sh').length, 628);
   assert.equal(SKILL_CATALOG.filter((s) => s.origin === 'clawhub').length, 231);
 });
@@ -135,11 +135,11 @@ test('seed SQL is idempotent and runs twice cleanly on SQLite', () => {
   db.exec(fs.readFileSync(path.join(root, 'migrations/0001_init.sql'), 'utf8'));
   const sql = fs.readFileSync(path.join(root, 'scripts/d1/seed-echonote-original-skills.sql'), 'utf8');
   assert.ok(!/^\s*BEGIN\b/im.test(sql) && !/^\s*COMMIT\b/im.test(sql), 'no BEGIN/COMMIT wrapper');
-  assert.ok((sql.match(/ON CONFLICT\(slug\) DO UPDATE/g) || []).length === 12);
+  assert.ok((sql.match(/ON CONFLICT\(slug\) DO UPDATE/g) || []).length === 17);
   db.exec(sql);
   db.exec(sql);
   const count = db.prepare("SELECT COUNT(*) as c FROM items WHERE type = 'skill'").get() as { c: number };
-  assert.equal(count.c, 12);
+  assert.equal(count.c, 17);
   const titles = db.prepare('SELECT title, content FROM items WHERE slug = ?').get(ORIGINAL_SKILLS[0].slug) as { title: string; content: string };
   assert.equal(titles.title, ORIGINAL_SKILLS[0].title);
   assert.equal(titles.content, ORIGINAL_SKILLS[0].skillMd);

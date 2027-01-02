@@ -1,5 +1,6 @@
 export type ItemType = 'prompt' | 'skill' | 'tool' | 'mcp' | 'bot';
 import { BOT_ITEMS } from './bot-items';
+import { DAILY_BOTS_20270102 } from './daily-bots-20270102';
 import { PROMPT_GALLERY_PLAZA_ITEMS } from './prompt-gallery';
 import { ORIGINAL_SKILLS } from './original-skills';
 
@@ -70,15 +71,15 @@ export const GROUP_META: Record<ItemType, CategoryMeta> = {
   bot: {
     title: 'BOT 机器人', title_en: 'BOT Agents', shortTitle: 'BOT', short_en: 'Bots', emoji: '■',
     desc: '有性格、有边界、有验收标准的智能体预设。', desc_en: 'Persona & rule presets for your custom agents and bots.',
-    longDesc: '112 个通用 Bot 预设，覆盖底座、打工人、自媒体、电商、财务、设计、生活等场景，明确边界与验收标准，可直接用作自定义 GPT、Claude Project 或 Agent 人设。',
-    long_en: '112 universal bot presets across workflows, content, ecommerce, finance, design and daily life — bounded personas ready for Custom GPTs, Claude Projects or agents.',
+    longDesc: '117 个通用 Bot 预设，覆盖底座、打工人、自媒体、电商、财务、设计、生活等场景，明确边界与验收标准，可直接用作自定义 GPT、Claude Project 或 Agent 人设。',
+    long_en: '117 universal bot presets across workflows, content, ecommerce, finance, design and daily life — bounded personas ready for Custom GPTs, Claude Projects or agents.',
     prefix: 'B', path: '/bots/', softBg: '#e1ecff', tileColor: 0xdbe7ff, bodyColor: 0x2563eb, shapeZh: '方块 = BOT', shapeEn: 'Cube = Bot',
   },
   skill: {
     title: 'Skill 技能包', title_en: 'Skills', shortTitle: 'Skill', short_en: 'Skills', emoji: '◆',
     desc: '流程、规范与自检清单打包好的 SOP 技能配方。', desc_en: 'Packaged SOP skills: workflows, rules and self-checklists.',
-    longDesc: '共 871 条技能：12 条 EchoNote 原创实用技能（EN01–EN12）+ skills.sh 628 条与 ClawHub 231 条公开社区索引。第三方技能安装前请审阅源码与权限。',
-    long_en: '871 skills: 12 EchoNote original skills (EN01–EN12) plus 628 from skills.sh and 231 from ClawHub public indexes. Review third-party source and permissions before installing.',
+    longDesc: '共 876 条技能：17 条 EchoNote 原创实用技能（EN01–EN17）+ skills.sh 628 条与 ClawHub 231 条公开社区索引。第三方技能安装前请审阅源码与权限。',
+    long_en: '876 skills: 17 EchoNote original skills (EN01–EN17) plus 628 from skills.sh and 231 from ClawHub public indexes. Review third-party source and permissions before installing.',
     prefix: 'S', path: '/skills/', softBg: '#efe8ff', tileColor: 0xe9e2ff, bodyColor: 0x8b5cf6, shapeZh: '晶石 = Skill', shapeEn: 'Gem = Skill',
   },
   tool: {
@@ -98,8 +99,8 @@ export const GROUP_META: Record<ItemType, CategoryMeta> = {
   prompt: {
     title: 'Prompt 提示词', title_en: 'Prompts', shortTitle: 'Prompt', short_en: 'Prompts', emoji: '●',
     desc: '复制进对话框就能用的高分 Prompt。', desc_en: 'Battle-tested prompts ready to copy & paste.',
-    longDesc: '10 条视觉效果提示词预设：4 张 AI 生图样图、2 段 5 秒短视频与 4 个可交互 Three.js 3D 场景，附完整中英文 Prompt、参数与使用贴士。',
-    long_en: '10 visual prompt presets: 4 AI image samples, 2 five-second videos and 4 interactive Three.js 3D scenes with full bilingual prompts and specs.',
+    longDesc: '15 条视觉效果提示词预设：7 张 AI 生图样图、2 段 5 秒短视频与 6 个可交互 Three.js 3D 场景，附完整中英文 Prompt、参数与使用贴士。',
+    long_en: '15 visual prompt presets: 7 AI image samples, 2 five-second videos and 6 interactive Three.js 3D scenes with full bilingual prompts and specs.',
     prefix: 'P', path: '/prompts/', softBg: '#ffe9f1', tileColor: 0xffd6e6, bodyColor: 0xff6fa5, shapeZh: '圆球 = Prompt', shapeEn: 'Sphere = Prompt',
   },
 };
@@ -139,13 +140,13 @@ export const SEED_ITEMS: PlazaItem[] = [
   ...PUBLIC_MCP_PLAZA_ITEMS,
 ];
 
-// Merge 10 visual prompt gallery presets (PG-IMG-01..04, PG-VID-01..02, PG-3D-01..04).
+// Merge 15 visual prompt gallery presets (PG-IMG-01..07, PG-VID-01..02, PG-3D-01..06).
 SEED_ITEMS.push(...PROMPT_GALLERY_PLAZA_ITEMS);
 
-// Merge 112 platform-agnostic bot presets.
-SEED_ITEMS.push(...BOT_ITEMS);
+// Merge 117 platform-agnostic bot presets (112 base + 5 daily presets U005–U009).
+SEED_ITEMS.push(...BOT_ITEMS, ...DAILY_BOTS_20270102);
 
-// Merge 12 EchoNote original skills (EN01–EN12).
+// Merge 17 EchoNote original skills (EN01–EN17).
 ORIGINAL_SKILLS.forEach((skill, idx) => {
   SEED_ITEMS.push(
     normalizeItem(
