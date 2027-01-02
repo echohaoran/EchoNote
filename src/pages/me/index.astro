@@ -539,23 +539,21 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
           } else {
             note.hidden = true;
           }
-          const grid = document.getElementById('nowpay-plans')!;
-          grid.replaceChildren();
-          for (const plan of data.plans || []) {
-            const card = el('div', 'nowpay-card');
-            card.setAttribute('data-plan-card', String(plan.key || ''));
-            card.appendChild(el('strong', '', plan.name || plan.displayName || '积分包'));
-            card.appendChild(el('b', '', `¥${Number(plan.price || plan.priceYuan || 0).toFixed(2)}`));
-            card.appendChild(el('span', '', `${Number(plan.points || 0).toLocaleString('en-US').replace(/,/g, '')} 积分`));
-            const btn = el('button', 'me-btn accent', '支付宝购买');
-            btn.type = 'button';
-            btn.setAttribute('data-plan-key', String(plan.key || ''));
-            btn.addEventListener('click', () => {
-              startNowpayCheckout(plan.key || '', btn);
-            }, sig);
-            card.appendChild(btn);
-            grid.appendChild(card);
-          }
+          const cards = Array.from(document.querySelectorAll<HTMLElement>('#nowpay-plans .nowpay-card'));
+          (data.plans || []).forEach((plan: any, idx: number) => {
+            const card = cards.find((c) => c.dataset.planCard === plan.key) || cards[idx];
+            if (!card) return;
+            const key = String(plan.key || card.dataset.planCard || '');
+            card.dataset.planCard = key;
+            const strong = card.querySelector('strong');
+            if (strong) strong.textContent = plan.name || plan.displayName || strong.textContent;
+            const b = card.querySelector('b');
+            if (b) b.textContent = `¥${Number(plan.price || plan.priceYuan || 0).toFixed(2)}`;
+            const span = card.querySelector('span');
+            if (span) span.textContent = `${Number(plan.points || 0).toLocaleString('en-US').replace(/,/g, '')} 积分`;
+            const btn = card.querySelector<HTMLButtonElement>('.nowpay-buy-btn') || card.querySelector('button');
+            if (btn) btn.dataset.planKey = key;
+          });
         } catch (err: any) {
           document.getElementById('nowpay-badge')!.textContent = '档位加载失败';
         }
